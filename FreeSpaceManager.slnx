@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FreeSpaceManager.Core/FreeSpaceManager.Core.csproj" />
+    <Project Path="src/FreeSpaceManager.Windows/FreeSpaceManager.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FreeSpaceManager.Core.Tests/FreeSpaceManager.Core.Tests.csproj" />
+    <Project Path="tests/FreeSpaceManager.Windows.Tests/FreeSpaceManager.Windows.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ScanBench/ScanBench.csproj" />
+  </Folder>
+</Solution>
