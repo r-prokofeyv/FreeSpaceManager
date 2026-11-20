@@ -11,7 +11,7 @@
 | TFM | `net10.0-windows10.0.26100.0` | SDK Windows 11 24H2 |
 | TargetPlatformMinVersion | `10.0.22621.0` (Windows 11 22H2) | ADR-002 |
 | Архитектуры | `win-x64` (основная), `win-arm64` (собирается, не тестируется) | |
-| Упаковка | Unpackaged: `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `SelfContained=true` | ADR-003 |
+| Упаковка | Unpackaged: `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `SelfContained=true`; `EnableMsixTooling=true` (без него PRI приложения не попадает в папку publish — I0, S3) | ADR-003 |
 | Публикация | Папка, `PublishReadyToRun=true`; Native AOT — эксперимент P2 | |
 | Манифест | `app.manifest`: `asInvoker`, `longPathAware=true`, DPI `PerMonitorV2`, supportedOS Win10/11 | |
 | Версия приложения | SemVer в `Directory.Build.props` (`Version`), показывается в «О программе» | NFR-BUILD-01 |
@@ -32,9 +32,9 @@
 | Microsoft.Graphics.Win2D | 1.4.0 | App | GPU-рендер диаграмм | |
 | WinUI.TableView | 1.5.2 | App | Сортируемые/фильтруемые таблицы | для AOT — `[GeneratedBindableCustomProperty]` |
 | Microsoft.Extensions.Hosting | последняя **10.0.x** (10.0.15) | App | DI, конфигурация, ILogger | не поднимать до 11.x |
-| Serilog.Extensions.Hosting, Serilog.Sinks.File | актуальные стабильные (Serilog 4.4.0) | App | Файловые логи | версии фиксируются в I0 |
-| MSTest | 4.5.x | tests | Тесты на Microsoft.Testing.Platform | ADR-011 |
-| Microsoft.Testing.Extensions.CodeCoverage | актуальная стабильная | tests | Покрытие (`--coverage`) | ADR-011 |
+| Serilog, Serilog.Extensions.Hosting, Serilog.Sinks.File | 4.4.0 / 10.0.0 / 7.0.0 | App | Файловые логи | Extensions.Hosting 10.0.0 — линия Microsoft.Extensions 10.x (11.0.0 тянет 11.x) |
+| MSTest | 4.5.3 | tests | Тесты на Microsoft.Testing.Platform | ADR-011 |
+| Microsoft.Testing.Extensions.CodeCoverage | 18.12.0 | tests | Покрытие (`--coverage`) | ADR-011 |
 | System.IO.Hashing | актуальная 10.x | Core (P3) | XxHash3 для дубликатов | только P3 |
 
 **Не используются:** коммерческие чарт-библиотеки (Syncfusion/Telerik/ComponentOne), LiveCharts2/ScottPlot (нет sunburst/treemap), Toolkit DataGrid (не портирован в 8.x), XAML `Path` для сегментов, SkiaSharp (CPU-рендер в `SKXamlCanvas`), WinUIEx (min-size и иконка есть в `AppWindow`), `Microsoft.VisualBasic.FileIO` для удаления (ADR-013).

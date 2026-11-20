@@ -29,9 +29,19 @@
 
 ### ADR-008. P/Invoke и COM через CsWin32 — Требует проверки (I0, S2)
 **Решение (предварительно):** все Win32/COM — через `Microsoft.Windows.CsWin32` в режиме, совместимом с trimming. Если COM-генерация не подходит — ручные интерфейсы `[GeneratedComInterface]`/`ComWrappers`. `Microsoft.VisualBasic.FileIO` не используется (ADR-013).
+**Итог спайка S2 (2026-11-20, `spikes/Spike.S2.Delete`):**
+- Рабочая конфигурация CsWin32 0.3: `<CsWin32RunAsBuildTask>true</CsWin32RunAsBuildTask>` + `NativeMethods.json`: `allowMarshaling: true`, `comInterop.useComSourceGenerators: true`, `preserveSigMethods` для `IFileOperation` и `IFileOperationProgressSink`. Генерируются `[GeneratedComInterface]`; sink реализуется как `[GeneratedComClass] partial class`; CLSID — `FileOperation.CreateInstance<IFileOperation>()`. Ручные `ComImport`-интерфейсы не понадобились. Проект собран с `DisableRuntimeMarshalling` и `IsAotCompatible` без предупреждений.
+- Trimming: `PublishTrimmed=true` — **0 предупреждений** от нашего кода и кода CsWin32; trimmed-сборка отработала все сценарии без Корзины идентично обычной. 35 предупреждений IL2081 — из проекции Windows SDK (`WinRT.Runtime`, `Microsoft.Windows.SDK.NET`, CsWinRT), которую тянет TFM `net10.0-windows10.0.26100.0`; для P1 не важно (trimming не используется, ADR-003), учесть в P2-11 (AOT).
+- `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` через CsWin32: `FileId` (128 бит), `EndOfFile`, `AllocationSize`, атрибуты, `ReparsePointTag` получены; пути > 260 через `\\?\` работают; `EndOfFile` совпадает с `FileInfo.Length`.
+- Структуры с архитектурно-зависимой упаковкой (например, `SHQUERYRBINFO`) генерируются только при заданной архитектуре: в `FreeSpaceManager.Windows` понадобится `<CsWin32PlatformTarget>x64</CsWin32PlatformTarget>` (упаковка x64 и arm64 совпадает) или RID. Конфигурацию COM-генерации переносить в `FreeSpaceManager.Windows` — при реализации shell-операций (I5).
+- Статус остаётся «Требует проверки» до подтверждения владельцем.
 
-### ADR-009. UI-зависимости: CommunityToolkit.WinUI 8.2 + WinUI.TableView — Требует проверки (I0, S1)
+### ADR-009. UI-зависимости: CommunityToolkit.WinUI 8.2 + WinUI.TableView — Требует проверки (I0, S1 пройден; ждёт подтверждения владельца)
 **Решение (предварительно):** SettingsControls, Sizers 8.2; таблицы — WinUI.TableView 1.5.
+**Итог спайка S1 (2026-11-20, `spikes/Spike.S1.Controls`):** на WinAppSDK 2.7.0 + .NET 10 (unpackaged, self-contained) собираются без предупреждений, загружаются и отрисовываются: `SettingsCard`, `SettingsExpander` (8.2.251219), `GridSplitter` (8.2.251219), Win2D `CanvasControl` (1.4.0, вызван `Draw`, `ReadyToDraw=True`), `WinUI.TableView` (1.5.2, 1000 строк, текстовая и числовая колонки). Несовместимостей не найдено, переход на 8.3-preview не нужен.
+Наблюдение: XAML-компилятор генерирует сеттеры для типов строк, используемых в `{Binding}` (XamlTypeInfo) → у моделей строк TableView не должно быть `required`/`init`-свойств (CS9035/CS8852).
+Не проверено автоматически: перетаскивание `GridSplitter`, сортировка и фильтр TableView, AOT (`[GeneratedBindableCustomProperty]`, P2) — ручной чек-лист `docs/checklists/i0-s1-controls.md`.
+Предлагается перевести в «Принято» после подтверждения владельцем.
 
 ### ADR-010. Честная семантика «освобождено» — Принято
 **Решение:** после удаления в Корзину — «Перемещено в Корзину X — место освободится после её очистки» + «Открыть Корзину». Модель обновляется сразу. Отмена и очистка Корзины из приложения — P3.
@@ -45,6 +55,14 @@
 ### ADR-013. Безопасность удаления — Требует проверки (I0 S2 / I5)
 **Контекст:** если объект нельзя переместить в Корзину, shell удаляет его безвозвратно (с подтверждением или молча, в зависимости от флагов). Ревью 2026-11-20, F-01/F-02.
 **Решение:** многоуровневая защита (03 §5.7): (1) предпроверка Корзины тома и длины пути — непригодные объекты исключаются и предлагаются только через «Удалить навсегда» с двухшаговым подтверждением; (2) флаги `FOF_SILENT | FOF_NOERRORUI | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING` + `FOFX_RECYCLEONDELETE`; (3) страховка в `PreDeleteItem`; (4) проверка «перемещено/уничтожено» в `PostDeleteItem`; (5) сверка FileId перед удалением. `Microsoft.VisualBasic.FileIO` и `SHFileOperation` не используются. Поведение страховки фиксируется здесь после S2.
+**Итог спайка S2 (2026-11-20, только в `%TEMP%\FsmSpike-<GUID>`, том C: NTFS с Корзиной) — Требует проверки:**
+1. **Диалоги shell:** во всех сценариях (в Корзину, навсегда, вето, занятый файл) видимых окон процесса не появилось (опрос `EnumWindows` каждые 10 мс во время `PerformOperations`). Проверено без `SetOwnerWindow` (консоль); с окном приложения — повторить в I5 (`docs/checklists/deletion.md`).
+2. **`PreDeleteItem.dwFlags`:** в Корзину — `0x282` (есть `TSF_DELETE_RECYCLE_IF_POSSIBLE` = 0x80), навсегда — `0x202`. Флаг надёжно отличает режимы на томе с Корзиной.
+3. **`PostDeleteItem`:** перемещение в Корзину — `hrDelete=0x00270008` (`COPYENGINE_S_DONT_PROCESS_CHILDREN`, успех) и `psiNewlyCreated` = `C:\$Recycle.Bin\<SID>\$R….txt`; удаление навсегда — тот же `hrDelete`, `psiNewlyCreated=null`. **Успех проверять через `SUCCEEDED(hr)`, не `hr == S_OK`.** Различение «перемещено/уничтожено» по `psiNewlyCreated` подтверждено.
+4. **Вето в `PreDeleteItem` (ответ на вопрос 03 §5.7 п.5):** отменить один объект и продолжить **нельзя**. Ненулевой код возврата помечает объект неудачным (`PostDeleteItem.hrDelete` = возвращённый код), а **все следующие объекты операции не обрабатываются**; уже обработанные остаются удалёнными. `PerformOperations` возвращает код вето. `GetAnyOperationsAborted` = `TRUE` только для `COPYENGINE_E_USER_CANCELLED` (0x80270000), для `E_ABORT`/`E_FAIL`/`HRESULT_FROM_WIN32(ERROR_CANCELLED)` = `FALSE`. Значит, работает запасной вариант 03 §5.7 п.5: при срабатывании страховки отменить остаток операции и повторить её без этого объекта. Для вето предлагается `COPYENGINE_E_USER_CANCELLED`.
+5. **Занятый файл (навсегда):** `hrDelete=0x80270027` (`COPYENGINE_E_SHARING_VIOLATION_SRC`), файл на месте, диалога нет; `PerformOperations` = `S_OK`, но `GetAnyOperationsAborted = TRUE` → итог операции брать **по объектам из `PostDeleteItem`**, а не из `PerformOperations`.
+6. **Не проверено — ждёт владельца (до реализации удаления в I5):** вызывается ли `PreDeleteItem` без `TSF_DELETE_RECYCLE_IF_POSSIBLE` **до** безвозвратного удаления на томе без Корзины (флешка/VHD); в этом окружении такого тома нет, создать VHD без прав администратора нельзя.
+В Корзине оставлен один файл спайка: `FsmSpike-de92f700-0ec0-4355-b205-531edbf04152.txt`.
 
 ### ADR-014. Политика обхода reparse-точек и облачных папок — Принято
 **Контекст:** каталоги OneDrive сами являются reparse-точками с облачным тегом; перечисление незагруженного каталога подтягивает список имён (не содержимое).
