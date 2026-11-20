@@ -1,0 +1,70 @@
+using System.Diagnostics;
+using FreeSpaceManager.App.Services;
+using FreeSpaceManager.App.ViewModels;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace FreeSpaceManager.App.Views;
+
+internal sealed partial class MainWindow : Window
+{
+    private readonly ILogger<MainWindow> _logger;
+    private bool _firstLoadedLogged;
+    private bool _errorDialogOpen;
+
+    public MainWindow(MainViewModel viewModel, ILogger<MainWindow> logger)
+    {
+        ViewModel = viewModel;
+        _logger = logger;
+        InitializeComponent();
+
+        Title = Strings.Get("AppDisplayName");
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+    }
+
+    public MainViewModel ViewModel { get; }
+
+    /// <summary>Показывает диалог необработанной ошибки (03 §5.11). Безопасно вызывать с любого потока.</summary>
+    public void ShowErrorDialog(Exception exception)
+    {
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            if (_errorDialogOpen || RootGrid.XamlRoot is null)
+            {
+                return;
+            }
+
+            _errorDialogOpen = true;
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = RootGrid.XamlRoot,
+                    Title = Strings.Get("ErrorDialogTitle"),
+                    Content = Strings.Format("ErrorDialogContentFormat", exception.Message, AppHost.LogDirectory),
+                    CloseButtonText = Strings.Get("ErrorDialogClose"),
+                };
+                await dialog.ShowAsync();
+            }
+            finally
+            {
+                _errorDialogOpen = false;
+            }
+        });
+    }
+
+    private void OnRootLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_firstLoadedLogged)
+        {
+            return;
+        }
+
+        _firstLoadedLogged = true;
+        using var process = Process.GetCurrentProcess();
+        var elapsed = DateTime.Now - process.StartTime;
+        LogMessages.FirstLoaded(_logger, (long)elapsed.TotalMilliseconds);
+    }
+}
