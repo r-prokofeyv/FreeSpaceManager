@@ -36,8 +36,15 @@ public partial class App : Application
     private void OnXamlUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
         LogMessages.UnhandledException(_logger, "XAML", e.Exception);
+        if (_window is null)
+        {
+            // Окно не создано — показать диалог негде; не оставляем «невидимый» процесс.
+            AppHost.Flush();
+            return;
+        }
+
         e.Handled = true;
-        _window?.ShowErrorDialog(e.Exception);
+        _window.ShowErrorDialog(e.Exception);
     }
 
     private void OnDomainUnhandledException(object sender, System.UnhandledExceptionEventArgs e)
