@@ -84,6 +84,13 @@ public sealed partial class FileTree
         _nodes[index].Flags |= flags & ~NodeTraits.Removed;
     }
 
+    /// <summary>Снимает флаги узла (например, <see cref="NodeTraits.Incomplete"/> после полного чтения каталога).</summary>
+    public void RemoveFlags(NodeId id, NodeTraits flags)
+    {
+        int index = Resolve(id);
+        _nodes[index].Flags &= ~(flags & ~NodeTraits.Removed);
+    }
+
     /// <summary>
     /// Завершение построения: атрибуция жёстких ссылок (если <paramref name="attributeHardLinks"/>),
     /// агрегация снизу вверх, сортировка детей (03 §5.1).
