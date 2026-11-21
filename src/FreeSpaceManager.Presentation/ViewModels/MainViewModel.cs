@@ -146,6 +146,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _lastScanPath = path;
 
         // Старое дерево отбрасывается до скана: память освобождается, сбор — после скана (perf.md, I1 п. 9).
+        var previousTree = WeakTreeOf(Results);
+        Results?.Detach();
         Results = null;
         Progress.Reset(path);
         Screen = AppScreen.Scanning;
@@ -195,8 +197,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         // Полный сбор с возвратом памяти ОС (I1: иначе Private Bytes зависят от истории сканов).
         await Task.Run(_compactor.Compact, CancellationToken.None);
+        if (previousTree is not null)
+        {
+            _log.PreviousTreeReleased(!previousTree.TryGetTarget(out _));
+        }
 
-        Results = new ResultsViewModel(result, _display);
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);
     }
@@ -243,6 +249,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        Results?.Detach();
         Results = null;
         Screen = AppScreen.Start;
         _ = Start.LoadVolumesAsync();
@@ -299,6 +306,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _log.UnaccountedNotShown(unaccounted.Difference);
         }
     }
+
+    /// <summary>
+    /// Слабая ссылка на дерево — в отдельном синхронном методе: локальная переменная в async-методе поднимается
+    /// в поле автомата и держала бы старый результат весь скан.
+    /// </summary>
+    private static WeakReference<Core.Model.FileTree>? WeakTreeOf(ResultsViewModel? results) =>
+        results is null ? null : new WeakReference<Core.Model.FileTree>(results.Tree);
 
     private void ShowStartError(string message)
     {

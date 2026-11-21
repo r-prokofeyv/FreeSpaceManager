@@ -62,8 +62,11 @@ public sealed class ContentRowViewModel
 
     public long LastWrite { get; }
 
-    /// <summary>Доля от фокуса для полосы, 0…100.</summary>
-    public double Percent => DisplayFormat.Fraction(Size, _focusSize) * 100;
+    /// <summary>Доля от фокуса для полосы, 0…1.</summary>
+    public double Fraction => DisplayFormat.Fraction(Size, _focusSize);
+
+    /// <summary>Доля от фокуса, 0…100.</summary>
+    public double Percent => Fraction * 100;
 
     public string SizeText => _sizeText ??= _display.Size(Size);
 
@@ -72,6 +75,9 @@ public sealed class ContentRowViewModel
     public string FilesText => _filesText ??= FileCount < 0 ? string.Empty : _display.Strings.Format("Focus_FilesFormat", _display.Count(FileCount));
 
     public string ModifiedText => _modifiedText ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
+
+    /// <summary>Имя элемента для UI Automation и Экранного диктора (NFR-A11Y-01): «имя, размер, %».</summary>
+    public override string ToString() => Name + ", " + SizeText + ", " + PercentText;
 }
 
 /// <summary>
@@ -81,14 +87,16 @@ public sealed class ContentRowViewModel
 /// </summary>
 public sealed partial class ContentListViewModel : ObservableObject
 {
-    private readonly FileTree _tree;
     private readonly DisplayContext _display;
     private readonly SizeModeSelector _size;
     private readonly Action<NodeId> _navigate;
+    private readonly Action<int, TimeSpan>? _applied;
+    private FileTree _tree;
     private int _request;
 
-    internal ContentListViewModel(FileTree tree, DisplayContext display, SizeModeSelector size, Action<NodeId> navigate)
+    internal ContentListViewModel(FileTree tree, DisplayContext display, SizeModeSelector size, Action<NodeId> navigate, Action<int, TimeSpan>? applied = null)
     {
+        _applied = applied;
         _tree = tree;
         _display = display;
         _size = size;
@@ -165,6 +173,16 @@ public sealed partial class ContentListViewModel : ObservableObject
     [RelayCommand]
     public void ActivateSelected() => Activate(null);
 
+    /// <summary>Отбрасывание результата: незавершённые расчёты игнорируются, строки отпускаются.</summary>
+    internal void Detach()
+    {
+        _request++;
+        Focus = NodeId.None;
+        Items = [];
+        SelectedItem = null;
+        _tree = ResultsViewModel.DetachedTree;
+    }
+
     private async Task RefreshAsync()
     {
         int request = ++_request;
@@ -181,8 +199,10 @@ public sealed partial class ContentListViewModel : ObservableObject
         var rows = await Task.Run(() => Build(focus, column, descending));
         if (request == _request && version == _tree.ModelVersion)
         {
-            Items = rows;
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            Items = rows; // привязанный ListView получает новый источник синхронно — замер его стоимости в UI-потоке
             SelectedItem = null;
+            _applied?.Invoke(rows.Count, System.Diagnostics.Stopwatch.GetElapsedTime(started));
         }
     }
 

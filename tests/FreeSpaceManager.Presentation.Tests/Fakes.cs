@@ -94,6 +94,10 @@ internal sealed class FakeLog : IScanLog
 
     public void CommandLineOptionIgnored(string argument) => Add($"ignored {argument}");
 
+    public void PreviousTreeReleased(bool released) => Add($"previous-released {released}");
+
+    public void ContentApplied(int rows, TimeSpan elapsed) => Add($"content-applied {rows}");
+
     private void Add(string s)
     {
         lock (Entries)

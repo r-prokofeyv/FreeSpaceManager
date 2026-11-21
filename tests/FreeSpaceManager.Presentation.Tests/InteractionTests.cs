@@ -146,6 +146,65 @@ public sealed class InteractionTests
     }
 
     [TestMethod]
+    [TestProperty("Requirement", "NFR-PERF-02")]
+    public async Task Detach_ReleasesRowsAndCollections_RowsNoLongerReachModel()
+    {
+        var r = Results();
+        await r.ContentLoad;
+        var big = r.FolderTree.Rows[1];
+        int focusEvents = 0;
+        r.PropertyChanged += (_, e) => focusEvents += e.PropertyName == nameof(ResultsViewModel.Focus) ? 1 : 0;
+
+        var original = r.Tree;
+        r.Detach();
+
+        Assert.AreNotSame(original, r.Tree, "the scan tree is released even if the view model is still referenced");
+        Assert.AreSame(ResultsViewModel.DetachedTree, r.Tree);
+        r.NavigateTo(Trees.Find(original, "big")); // узлы старого дерева больше не действительны
+        r.GoUp();
+        await r.Content.LoadAsync(r.Tree.Root);
+        Assert.IsEmpty(r.Content.Items);
+        Assert.IsEmpty(r.FolderTree.Rows);
+        Assert.IsNull(r.FolderTree.SelectedRow);
+        Assert.IsEmpty(r.Content.Items);
+        Assert.IsEmpty(r.Breadcrumbs);
+        big.Toggle(); // строка, удержанная XAML, больше не достаёт до модели
+        Assert.IsFalse(big.IsExpanded);
+        Assert.AreEqual(0, focusEvents);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-PERF-02")]
+    public async Task Rescan_DetachesPreviousResults()
+    {
+        var (vm, _) = CreateMain();
+        using (vm)
+        {
+            await vm.ScanPathAsync(@"D:\Work");
+            var first = vm.Results!;
+            var row = first.FolderTree.Rows[1];
+            await vm.RescanAsync();
+            Assert.IsEmpty(first.FolderTree.Rows);
+            row.Toggle();
+            Assert.IsFalse(row.IsExpanded);
+
+            var second = vm.Results!;
+            await vm.GoHomeAsync();
+            Assert.IsEmpty(second.FolderTree.Rows);
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-A11Y-01")]
+    public async Task Rows_ToString_IsAccessibleName()
+    {
+        var r = Results();
+        await r.ContentLoad;
+        Assert.AreEqual("big, 700 B", r.FolderTree.Rows[1].ToString());
+        Assert.AreEqual("big, 700 B, 70.0%", r.Content.Items[0].ToString());
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FR-MODEL-01")]
     public void NodeIdsOnly_RowsExposeIds()
     {

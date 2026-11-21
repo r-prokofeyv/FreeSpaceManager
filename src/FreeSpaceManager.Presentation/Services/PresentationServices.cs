@@ -53,4 +53,10 @@ public interface IScanLog
     void UnaccountedSkipped(string volumeRoot, int status);
 
     void CommandLineOptionIgnored(string argument);
+
+    /// <summary>Диагностика памяти: освобождено ли предыдущее дерево к моменту сбора после нового скана (I1 п. 9).</summary>
+    void PreviousTreeReleased(bool released);
+
+    /// <summary>Диагностика NFR-PERF-04: сколько строк «Содержимого» применено к списку и сколько это заняло в UI-потоке.</summary>
+    void ContentApplied(int rows, TimeSpan elapsed);
 }
