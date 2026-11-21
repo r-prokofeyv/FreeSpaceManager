@@ -39,7 +39,7 @@ public sealed record ScanTarget(string Path);
 /// <summary>Параметры скана.</summary>
 public sealed record ScanOptions
 {
-    /// <summary>Учитывать жёсткие ссылки (FR-SCAN-09).</summary>
+    /// <summary>Учитывать жёсткие ссылки (FR-SCAN-09). По умолчанию выключено (ADR-007: накладные расходы &gt; 30%).</summary>
     public bool CountHardLinks { get; init; }
 
     public HardLinkMethod HardLinkMethod { get; init; }
