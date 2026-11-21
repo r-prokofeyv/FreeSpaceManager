@@ -68,6 +68,10 @@ public sealed record ScanProgress(long Files, long Directories, long Logical, lo
 public sealed record ScanError(string Path, int Win32Error);
 
 /// <summary>Счётчики скана для диагностики и ScanBench.</summary>
+/// <param name="AllocationRefined">
+/// Файлы, у которых размер на диске из записи каталога (0) уточнён отдельным запросом (WOF, см. <see cref="ReparsePolicy.NeedsAllocationProbe"/>).
+/// </param>
+/// <param name="AllocationProbes">Отдельные запросы ради уточнения размера (сверх запросов числа ссылок).</param>
 public sealed record ScanStatistics(
     long Files,
     long Directories,
@@ -76,7 +80,9 @@ public sealed record ScanStatistics(
     long ReparseLinksNotFollowed,
     long CloudFiles,
     int Parallelism,
-    HardLinkMethod? HardLinkMethodUsed);
+    HardLinkMethod? HardLinkMethodUsed,
+    long AllocationRefined,
+    long AllocationProbes);
 
 /// <summary>Результат скана: дерево (завершённое) и сведения об ошибках.</summary>
 public sealed record ScanResult(

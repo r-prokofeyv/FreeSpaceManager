@@ -112,7 +112,7 @@ public interface IScanner
 | Каталог | `IsReparseTagNameSurrogate(tag)` (MOUNT_POINT/junction, SYMLINK и др. суррогаты) | Не обходить; лист 0 Б, значок ссылки, тултип с целью (P2) |
 | Каталог | облачный тег `IO_REPARSE_TAG_CLOUD*` | Обходить (если не включена настройка «не раскрывать незагруженные» и стоит `RECALL_ON_DATA_ACCESS` → лист `IsCloudNotLoaded`) |
 | Каталог | прочие не-суррогатные теги | Обходить; тег логировать на Debug |
-| Файл | любой тег | Лист; размеры из записи каталога (WOF/DEDUP/CLOUD — реальный; SYMLINK, APPEXECLINK, LX_SYMLINK — как есть) |
+| Файл | любой тег | Лист; размеры из записи каталога (WOF/DEDUP/CLOUD — реальный, у WOF с уточнением, см. ниже; SYMLINK, APPEXECLINK, LX_SYMLINK — как есть) |
 | Файл | `RECALL_ON_DATA_ACCESS` / `RECALL_ON_OPEN` / `OFFLINE` | Никогда не открывать (ни для hard links, ни для чего-либо) |
 
 **Жёсткие ссылки (FR-SCAN-09):** для обычных файлов (не reparse, не облачных) число ссылок:
@@ -120,7 +120,7 @@ public interface IScanner
 2. иначе — `CreateFileW(FILE_READ_ATTRIBUTES, FILE_FLAG_OPEN_REPARSE_POINT)` + `GetFileInformationByHandleEx(FileStandardInfo)` — **без доступа к данным**.
 При `NumberOfLinks > 1` (vol, FileId) и путь регистрируются в потокобезопасном словаре групп; атрибуция «владельца» — после скана (минимальный путь). Замер обоих путей → `docs/perf.md`, ADR-007.
 
-**Сжатые/разреженные/WOF:** `AllocationSize` из перечисления корректен; `GetCompressedFileSizeW` не нужен. Проверить интеграционным тестом (`compact /c`, `compact /exe:lzx` на временном файле).
+**Сжатые/разреженные/WOF:** для NTFS-сжатых и sparse-файлов `AllocationSize` из перечисления корректен. Для WOF-сжатых (`compact /exe:…`, CompactOS) — **нет**: `wof.sys` скрывает reparse-точку (в записи каталога нет ни атрибута, ни тега), а `AllocationSize` = 0, тогда как `GetFileInformationByName`, `FileStandardInfo` и `GetCompressedFileSizeW` дают реальный размер (проверено в I1, 2026-11-21). Поэтому (решение владельца в I1, «вариант B»): если обычный локальный файл (`ReparsePolicy.MayQueryLinkCount`, не sparse) больше предела резидентных данных (1 КБ) и имеет `AllocationSize` = 0, размер на диске уточняется отдельным запросом тем же способом, что и число ссылок (FR-SCAN-09: `GetFileInformationByName` без хэндла, иначе хэндл с `FILE_READ_ATTRIBUTES`). При включённом учёте ссылок — из того же запроса. Облачные файлы не запрашиваются. Покрыто интеграционным тестом (`compact /c`, `compact /exe:lzx`). DEDUP, вероятно, ведёт себя так же **[не проверено]**.
 
 **MftScanner (P2):** `\\.\X:` → `FSCTL_GET_NTFS_VOLUME_DATA` → run-list `$MFT` → последовательное чтение крупными блоками → fixups → `$STANDARD_INFORMATION`, `$FILE_NAME` (без DOS-имён; hard links — бесплатно), `$DATA` (resident → 0 allocated; non-resident → размеры), `$ATTRIBUTE_LIST` → дерево по parent FRN. Только NTFS + админ. Собственная реализация; референсы — только идеи (WinDirStat — GPLv3, код не копировать; `ntfs-reader` на Rust — MIT/Apache, структура). Обязательный сравнительный тест с ApiScanner.
 

@@ -28,6 +28,7 @@
 - `FSCTL_ENUM_USN_DATA` не даёт размеров → для MFT-режима нужен разбор `$MFT`.
 - Атрибуты облачных заглушек: `RECALL_ON_DATA_ACCESS` (0x400000), `RECALL_ON_OPEN` (0x40000), `OFFLINE` (0x1000); файлы с ними нельзя открывать/читать. У **каталога** `RECALL_ON_DATA_ACCESS` означает, что его содержимое виртуализировано: перечисление подтягивает из облака список (не содержимое файлов).
 - Reparse: каталоги OneDrive (CfAPI) сами несут облачный тег → критерий «не обходить» — только теги-суррогаты имени (`IsReparseTagNameSurrogate`: junction, symlink). Файлы с WOF/DEDUP/CLOUD-тегами — реальные файлы, считать. Политика — ADR-014, таблица — 03 §5.2.
+- WOF (`compact /exe:lzx`): `wof.sys` скрывает reparse-точку — в `FileIdExtdDirectoryInfo` атрибуты без `REPARSE_POINT`, тег 0, `AllocationSize` = 0; `GetFileInformationByName(FileStatByNameInfo)`, `FileStandardInfo`, `GetCompressedFileSizeW` дают сжатый размер (файл 1,1 МБ → 12 288 Б). Проверено в I1 (Win11 26200), см. 03 §5.2.
 - Hard links: `GetFileInformationByName(FileStatByNameInfo)` (без хэндла; помечено prerelease; минимальная ОС в документации не указана — ожидается Win11 24H2+ **[не проверено]**) или хэндл с `FILE_READ_ATTRIBUTES` + `FileStandardInfo`.
 - Неучтённое место = занято (`GetDiskFreeSpaceExW`) − сумма скана.
 - .NET 5+ System.IO сам поддерживает длинные пути; для своих P/Invoke — префикс `\\?\` и `longPathAware` в манифесте.

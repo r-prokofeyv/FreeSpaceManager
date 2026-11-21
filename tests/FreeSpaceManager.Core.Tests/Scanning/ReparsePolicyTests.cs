@@ -68,6 +68,24 @@ public sealed class ReparsePolicyTests
     }
 
     [TestMethod]
+    [TestProperty("Requirement", "FR-SCAN-04")]
+    [DataRow(A.Archive, 1_000_000L, 0L, true)] // WOF: wof.sys скрывает reparse-точку, AllocationSize = 0
+    [DataRow(A.Archive, 1_000_000L, 4096L, false)]
+    [DataRow(A.Archive, 1024L, 0L, false)] // может быть резидентным
+    [DataRow(A.Archive, 1025L, 0L, true)]
+    [DataRow(A.Archive, 0L, 0L, false)]
+    [DataRow(A.Archive | A.SparseFile, 1_000_000L, 0L, false)] // sparse без данных — законный 0
+    [DataRow(A.Archive | A.Compressed, 1_000_000L, 0L, true)]
+    [DataRow(FileReparse, 1_000_000L, 0L, false)]
+    [DataRow(A.Archive | A.RecallOnDataAccess, 1_000_000L, 0L, false)] // облачные не открываются
+    [DataRow(A.Archive | A.Offline, 1_000_000L, 0L, false)]
+    [DataRow(Dir, 1_000_000L, 0L, false)]
+    public void NeedsAllocationProbe_OnlySuspiciousRegularFiles(uint attributes, long logical, long allocated, bool expected)
+    {
+        Assert.AreEqual(expected, ReparsePolicy.NeedsAllocationProbe(attributes, logical, allocated));
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-07")]
     [DataRow(FileReparse, T.Cloud, true)]
     [DataRow(FileReparse, T.Cloud3, true)]

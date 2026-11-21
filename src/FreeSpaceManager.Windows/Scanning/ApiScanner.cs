@@ -51,7 +51,10 @@ public sealed class ApiScanner : IScanner
         private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly Stopwatch _stopwatch = new();
         private WorkDeque<WorkItem>[] _queues = [];
-        private HardLinkMethod? _linkMethod;
+        private bool _countLinks;
+        private HardLinkMethod _probeMethod;
+        private long _allocationRefined;
+        private long _allocationProbes;
         private bool _closed;
         private bool _rootAccessible = true;
         private long _pending;
@@ -80,7 +83,8 @@ public sealed class ApiScanner : IScanner
         {
             _stopwatch.Start();
             int parallelism = Math.Max(1, _options.Parallelism ?? ScanParallelism.For(StorageProbe.Detect(_displayRoot), Environment.ProcessorCount));
-            _linkMethod = _options.CountHardLinks ? HardLinkProbe.Resolve(_options.HardLinkMethod) : null;
+            _countLinks = _options.CountHardLinks;
+            _probeMethod = FileStatProbe.Resolve(_countLinks ? _options.HardLinkMethod : HardLinkMethod.Auto);
             _queues = new WorkDeque<WorkItem>[parallelism];
             for (int i = 0; i < parallelism; i++)
             {
@@ -136,7 +140,9 @@ public sealed class ApiScanner : IScanner
                 _linksNotFollowed,
                 _cloudFiles,
                 parallelism,
-                _linkMethod);
+                _countLinks ? _probeMethod : null,
+                _allocationRefined,
+                _allocationProbes);
             return new ScanResult(_tree, cancelled, _rootAccessible, _errorCount, _errors.AsReadOnly(), _stopwatch.Elapsed, statistics);
         }
 
@@ -228,10 +234,7 @@ public sealed class ApiScanner : IScanner
             bool tagsKnown = reader.TagsKnown;
             bool separator = !item.Path.EndsWith('\\');
 
-            if (_linkMethod is { } method)
-            {
-                ProbeLinks(item.Path, separator, reader, context, method);
-            }
+            ProbeFiles(item.Path, separator, reader, context);
 
             context.NewDirectories.Clear();
             lock (_lock)
@@ -319,14 +322,24 @@ public sealed class ApiScanner : IScanner
             }
         }
 
-        /// <summary>Число ссылок — только для обычных файлов (не reparse, не облачные): FR-SCAN-07, FR-SCAN-09.</summary>
-        private unsafe void ProbeLinks(string directory, bool separator, DirectoryReader reader, WorkerContext context, HardLinkMethod method)
+        /// <summary>
+        /// Отдельный запрос сведений — только для обычных файлов (не reparse, не облачные): FR-SCAN-07.
+        /// Число ссылок — если включён их учёт (FR-SCAN-09); размер на диске — если запись каталога дала
+        /// подозрительный 0 (<see cref="ReparsePolicy.NeedsAllocationProbe"/>, WOF).
+        /// </summary>
+        private unsafe void ProbeFiles(string directory, bool separator, DirectoryReader reader, WorkerContext context)
         {
             var entries = reader.Entries;
             for (int i = 0; i < entries.Count; i++)
             {
                 var e = entries[i];
                 if (!ReparsePolicy.MayQueryLinkCount(e.Attributes))
+                {
+                    continue;
+                }
+
+                bool refine = ReparsePolicy.NeedsAllocationProbe(e.Attributes, e.EndOfFile, e.AllocationSize);
+                if (!_countLinks && !refine)
                 {
                     continue;
                 }
@@ -349,28 +362,35 @@ public sealed class ApiScanner : IScanner
                 name.CopyTo(buffer[pos..]);
                 buffer[pos + name.Length] = '\0';
 
-                uint links;
+                int error;
+                FileStat stat;
+                var method = _probeMethod;
                 fixed (char* path = buffer)
                 {
-                    if (method == HardLinkMethod.ByName)
-                    {
-                        int error = HardLinkProbe.TryByName(path, out links);
-                        if (Win32Error.IsUnsupportedClass(error))
-                        {
-                            // ФС не поддерживает FileStatByNameInfo — до конца скана по хэндлу.
-                            _linkMethod = HardLinkMethod.ByHandle;
-                            method = HardLinkMethod.ByHandle;
-                            HardLinkProbe.TryByHandle(path, out links);
-                        }
-                    }
-                    else
-                    {
-                        HardLinkProbe.TryByHandle(path, out links);
-                    }
+                    error = FileStatProbe.Query(path, ref method, out stat);
                 }
 
-                Interlocked.Increment(ref _linkProbes);
-                e.LinkCount = links;
+                if (method != _probeMethod)
+                {
+                    _probeMethod = method;
+                }
+
+                if (_countLinks)
+                {
+                    Interlocked.Increment(ref _linkProbes);
+                    e.LinkCount = stat.Links;
+                }
+                else
+                {
+                    Interlocked.Increment(ref _allocationProbes);
+                }
+
+                if (refine && error == Win32Error.Success && stat.Allocation > 0)
+                {
+                    Interlocked.Increment(ref _allocationRefined);
+                    e.AllocationSize = stat.Allocation;
+                }
+
                 entries[i] = e;
             }
         }
