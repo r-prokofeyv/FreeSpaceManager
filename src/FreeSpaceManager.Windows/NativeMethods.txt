@@ -22,3 +22,5 @@ GetVolumePathName
 GetVolumeNameForVolumeMountPoint
 GetDriveType
 GetLogicalDrives
+GetDiskFreeSpace
+SetThreadErrorMode

@@ -4,7 +4,9 @@ using System.Globalization;
 using FreeSpaceManager.Core;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
+using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Windows.Scanning;
+using FreeSpaceManager.Windows.Volumes;
 
 using ScanBench;
 
@@ -162,8 +164,31 @@ namespace ScanBench
             var root = last!.Tree.GetInfo(last.Tree.Root);
             long nodes = root.FileCount + root.DirCount + 1;
             Console.WriteLine($"Private Bytes after full GC with tree loaded: {Mb(after)} (delta {Mb(after - baseline)}, {(after - baseline) / (double)nodes:F0} B/node, {nodes:N0} nodes, name chars {last.Tree.NameChars:N0})");
+            PrintGcHeap();
+            await PrintUnaccountedAsync(path, last).ConfigureAwait(false);
             GC.KeepAlive(last);
             return 0;
+        }
+
+        /// <summary>FR-SCAN-10 для скана корня тома: занято по тому − сумма «на диске».</summary>
+        private static async Task PrintUnaccountedAsync(string path, ScanResult result)
+        {
+            var volumes = new VolumeService();
+            string? volumeRoot = volumes.GetVolumeRoot(path);
+            if (volumeRoot is null || !UnaccountedSpace.IsVolumeRoot(path, volumeRoot))
+            {
+                return;
+            }
+
+            var volume = await volumes.GetVolumeInfoAsync(volumeRoot, CancellationToken.None).ConfigureAwait(false);
+            if (volume.Status != VolumeStatus.Ready)
+            {
+                Console.WriteLine($"Volume {volumeRoot}: {volume.Status} ({volume.Win32Error})");
+                return;
+            }
+
+            var u = UnaccountedSpace.Apply(result.Tree, volume);
+            Console.WriteLine($"Volume {volumeRoot} {volume.FileSystem}: used {Gb(volume.UsedBytes)}, unaccounted {Gb(u.Difference)} ({u.Difference * 100.0 / volume.UsedBytes:F1}% of used){(u.NeedsWarning ? " — WARNING: scan sum exceeds used space" : string.Empty)}");
         }
 
         public static async Task<int> LinksAsync(Options o)
@@ -274,6 +299,7 @@ namespace ScanBench
             long after = PrivateBytesAfterGc();
             long nodes = fileCount + dirCount;
             Console.WriteLine($"Private Bytes: {Mb(after)} (model delta {Mb(after - baseline)}, {(after - baseline) / (double)nodes:F0} B/node)");
+            PrintGcHeap();
             GC.KeepAlive(tree);
             return 0;
         }
@@ -344,11 +370,19 @@ namespace ScanBench
             return node;
         }
 
+        private static void PrintGcHeap()
+        {
+            var gc = GC.GetGCMemoryInfo(GCKind.FullBlocking);
+            Console.WriteLine($"GC: managed live {Mb(GC.GetTotalMemory(forceFullCollection: false))}, heap {Mb(gc.HeapSizeBytes)}, committed {Mb(gc.TotalCommittedBytes)}, fragmented {Mb(gc.FragmentedBytes)}, server GC {System.Runtime.GCSettings.IsServerGC}");
+        }
+
         private static long PrivateBytesAfterGc()
         {
+            // Полный GC; Aggressive — ещё и возвращает ОС свободную закоммиченную память (иначе в Private Bytes
+            // остаются временные аллокации скана и предыдущих прогонов).
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
-            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             using var process = Process.GetCurrentProcess();
             return process.PrivateMemorySize64;
         }
