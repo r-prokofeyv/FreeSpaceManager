@@ -14,6 +14,9 @@ namespace FreeSpaceManager.Windows.Scanning;
 /// </summary>
 public sealed class ApiScanner : IScanner
 {
+    /// <summary>Доступен ли <c>GetFileInformationByName</c> (иначе число ссылок — через хэндл).</summary>
+    public static bool HardLinkByNameAvailable => FileStatProbe.ByNameAvailable;
+
     public ScannerKind Kind => ScannerKind.Api;
 
     public bool CanScan(ScanTarget target)
@@ -128,7 +131,9 @@ public sealed class ApiScanner : IScanner
                 await _done.Task.ConfigureAwait(false);
             }
 
+            var completeStarted = _stopwatch.Elapsed;
             await Task.Run(() => _tree.Complete(_options.CountHardLinks, _options.SortMode)).ConfigureAwait(false);
+            var completeElapsed = _stopwatch.Elapsed - completeStarted;
             _stopwatch.Stop();
             ReportProgress();
 
@@ -142,7 +147,8 @@ public sealed class ApiScanner : IScanner
                 parallelism,
                 _countLinks ? _probeMethod : null,
                 _allocationRefined,
-                _allocationProbes);
+                _allocationProbes,
+                completeElapsed);
             return new ScanResult(_tree, cancelled, _rootAccessible, _errorCount, _errors.AsReadOnly(), _stopwatch.Elapsed, statistics);
         }
 
