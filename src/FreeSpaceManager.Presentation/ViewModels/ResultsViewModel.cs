@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
@@ -50,6 +51,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         IsAccessErrorsBarOpen = result.ErrorCount > 0;
         Focus = Tree.Root;
         UpdateBreadcrumbs();
+        UpdateFocusSummary();
         ContentLoad = Content.LoadAsync(Focus);
     }
 
@@ -71,6 +73,16 @@ public sealed partial class ResultsViewModel : ObservableObject
     public partial NodeId Focus { get; private set; }
 
     public bool CanGoUp => !Focus.IsNone && Focus != Tree.Root;
+
+    /// <summary>Сводка фокуса в центральной зоне (до диаграммы I3): имя, размер, число файлов (04 §3, центр).</summary>
+    [ObservableProperty]
+    public partial string FocusName { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string FocusSizeText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string FocusFilesText { get; private set; } = string.Empty;
 
     /// <summary>«Скан: N файлов · X · 0:24» (04 §2).</summary>
     public string StatusText { get; }
@@ -110,6 +122,7 @@ public sealed partial class ResultsViewModel : ObservableObject
             Focus = id;
             FolderTree.Reveal(id);
             UpdateBreadcrumbs();
+            UpdateFocusSummary();
             ContentLoad = Content.LoadAsync(id);
         }
         finally
@@ -127,12 +140,21 @@ public sealed partial class ResultsViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
     public void NavigateToBreadcrumb(int index)
     {
         if (index >= 0 && index < Breadcrumbs.Count)
         {
             NavigateTo(Breadcrumbs[index].Id);
         }
+    }
+
+    private void UpdateFocusSummary()
+    {
+        var info = Tree.GetInfo(Focus);
+        FocusName = Focus == Tree.Root ? Tree.RootPath : Tree.GetName(Focus).ToString();
+        FocusSizeText = _display.Size(info.Allocated);
+        FocusFilesText = _display.Strings.Format("Focus_FilesFormat", _display.Count(info.FileCount));
     }
 
     private void UpdateBreadcrumbs()

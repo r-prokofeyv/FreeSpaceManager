@@ -11,4 +11,82 @@
 
 Подробности записаны в журнал: {1}</value></data>
   <data name="ErrorDialogClose" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="Size_Suffixes" xml:space="preserve"><value>Б;КБ;МБ;ГБ;ТБ;ПБ</value></data>
+  <data name="Start_Title.Text" xml:space="preserve"><value>Что анализировать?</value></data>
+  <data name="Start_Volumes.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Диски</value></data>
+  <data name="Start_BrowseButton.Content" xml:space="preserve"><value>Анализировать папку…</value></data>
+  <data name="Start_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Выбрать папку (Ctrl+O)</value></data>
+  <data name="Start_PathBox.PlaceholderText" xml:space="preserve"><value>Путь к папке, диску или сетевой папке (\\server\share)</value></data>
+  <data name="Start_PathBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Путь для анализа</value></data>
+  <data name="Start_AnalyzeButton.Content" xml:space="preserve"><value>Анализировать</value></data>
+  <data name="Start_DropHint.Text" xml:space="preserve"><value>Перетащите папку сюда</value></data>
+  <data name="Drop_Caption" xml:space="preserve"><value>Анализировать</value></data>
+  <data name="Drop_NotFolder" xml:space="preserve"><value>Перетащите папку или диск — файлы не анализируются.</value></data>
+  <data name="Volume_Loading" xml:space="preserve"><value>Получение сведений…</value></data>
+  <data name="Volume_NotResponding" xml:space="preserve"><value>Не отвечает</value></data>
+  <data name="Volume_Unavailable" xml:space="preserve"><value>Недоступен</value></data>
+  <data name="Volume_TitleFormat" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Volume_FreeFormat" xml:space="preserve"><value>Свободно {0} из {1}</value></data>
+  <data name="Volume_KindNetwork" xml:space="preserve"><value>Сеть</value></data>
+  <data name="Volume_KindUsb" xml:space="preserve"><value>USB</value></data>
+  <data name="Volume_KindSsd" xml:space="preserve"><value>SSD</value></data>
+  <data name="Volume_KindHdd" xml:space="preserve"><value>HDD</value></data>
+  <data name="Volume_Slow.Text" xml:space="preserve"><value>медленно</value></data>
+  <data name="PathError_Empty" xml:space="preserve"><value>Введите путь к папке или диску.</value></data>
+  <data name="PathError_Relative" xml:space="preserve"><value>Нужен полный путь, например D:\Work или \\server\share.</value></data>
+  <data name="PathError_Shell" xml:space="preserve"><value>Пути вида shell:… не поддерживаются — укажите папку на диске.</value></data>
+  <data name="PathError_FileUri" xml:space="preserve"><value>Адреса file://… не поддерживаются — укажите путь вида D:\Work.</value></data>
+  <data name="PathError_Scheme" xml:space="preserve"><value>Интернет-адреса не поддерживаются — укажите папку на диске или в сети.</value></data>
+  <data name="PathError_InvalidChars" xml:space="preserve"><value>Путь содержит недопустимые символы.</value></data>
+  <data name="PathError_Unsupported" xml:space="preserve"><value>Такая форма пути не поддерживается.</value></data>
+  <data name="ScanError_RootFormat" xml:space="preserve"><value>Не удалось открыть «{0}»: {1}</value></data>
+  <data name="ScanError_Failed" xml:space="preserve"><value>Сканирование не удалось: {0}</value></data>
+  <data name="Win32_NotFound" xml:space="preserve"><value>путь не найден</value></data>
+  <data name="Win32_AccessDenied" xml:space="preserve"><value>нет доступа</value></data>
+  <data name="Win32_SharingViolation" xml:space="preserve"><value>объект занят другим процессом</value></data>
+  <data name="Win32_NotReady" xml:space="preserve"><value>устройство не готово</value></data>
+  <data name="Win32_NetworkPath" xml:space="preserve"><value>сетевой путь недоступен</value></data>
+  <data name="Win32_NotDirectory" xml:space="preserve"><value>это не папка</value></data>
+  <data name="Win32_OtherFormat" xml:space="preserve"><value>ошибка Windows {0}</value></data>
+  <data name="Progress_Scanning" xml:space="preserve"><value>Сканирование…</value></data>
+  <data name="Progress_Cancelling" xml:space="preserve"><value>Отмена… подготовка частичного результата</value></data>
+  <data name="Progress_Finishing" xml:space="preserve"><value>Подготовка результата…</value></data>
+  <data name="Progress_FilesLabel.Text" xml:space="preserve"><value>Файлы</value></data>
+  <data name="Progress_FoldersLabel.Text" xml:space="preserve"><value>Папки</value></data>
+  <data name="Progress_SizeLabel.Text" xml:space="preserve"><value>Объём</value></data>
+  <data name="Progress_TimeLabel.Text" xml:space="preserve"><value>Время</value></data>
+  <data name="Progress_CancelButton.Content" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Results_HomeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Новый анализ</value></data>
+  <data name="Results_HomeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Новый анализ</value></data>
+  <data name="Results_TreeToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать или скрыть дерево папок</value></data>
+  <data name="Results_TreeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Дерево папок</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>На уровень вверх (Backspace, Alt+↑)</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>На уровень вверх</value></data>
+  <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Анализировать папку… (Ctrl+O)</value></data>
+  <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализировать папку</value></data>
+  <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Пересканировать (F5)</value></data>
+  <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Пересканировать</value></data>
+  <data name="Results_CancelledBar.Title" xml:space="preserve"><value>Скан прерван</value></data>
+  <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Данные неполные: показано то, что успели просканировать.</value></data>
+  <data name="Results_AccessErrorsFormat" xml:space="preserve"><value>Ошибок доступа: {0} — размеры могут быть занижены.</value></data>
+  <data name="Results_ShowErrorsButton.Content" xml:space="preserve"><value>Показать</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ошибки доступа</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ошибки доступа</value></data>
+  <data name="Results_ErrorsTruncated.Text" xml:space="preserve"><value>Показаны первые 10 000 ошибок.</value></data>
+  <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Дерево папок</value></data>
+  <data name="Results_ContentHeader.Text" xml:space="preserve"><value>Содержимое</value></data>
+  <data name="Results_ContentList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Содержимое</value></data>
+  <data name="Content_NameHeader.Text" xml:space="preserve"><value>Имя</value></data>
+  <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Размер</value></data>
+  <data name="Content_FilesHeader.Text" xml:space="preserve"><value>Файлов</value></data>
+  <data name="Content_ModifiedHeader.Text" xml:space="preserve"><value>Изменён</value></data>
+  <data name="Status_ScanFormat" xml:space="preserve"><value>Скан: {0} файлов · {1} · {2}</value></data>
+  <data name="Focus_FilesFormat" xml:space="preserve"><value>{0} файлов</value></data>
+  <data name="Node_Unaccounted" xml:space="preserve"><value>Системное / неучтённое</value></data>
+  <data name="Node_UnaccountedHint" xml:space="preserve"><value>Занятое место тома, не покрытое сканом: метаданные NTFS, теневые копии, недоступные папки, зарезервированное хранилище.</value></data>
+  <data name="Node_LinkHint" xml:space="preserve"><value>Ссылка на другую папку (junction или символическая ссылка) — не обходится.</value></data>
+  <data name="Node_CloudNotLoadedHint" xml:space="preserve"><value>Облачная папка не загружена — размер неизвестен.</value></data>
+  <data name="Node_IncompleteHint" xml:space="preserve"><value>Просканировано не полностью (нет доступа) — размер может быть больше.</value></data>
+  <data name="Node_HardLinkHint" xml:space="preserve"><value>Жёсткая ссылка: размер учтён в другом месте.</value></data>
+  <data name="Settings_CorruptReset" xml:space="preserve"><value>Файл настроек был повреждён и заменён настройками по умолчанию (копия — settings.json.bak).</value></data>
 </root>
