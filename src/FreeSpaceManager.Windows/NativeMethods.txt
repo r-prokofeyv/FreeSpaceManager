@@ -24,3 +24,8 @@ GetDriveType
 GetLogicalDrives
 GetDiskFreeSpace
 SetThreadErrorMode
+EnumDisplayMonitors
+GetMonitorInfo
+MONITORINFO
+GetDpiForMonitor
+MONITOR_DPI_TYPE

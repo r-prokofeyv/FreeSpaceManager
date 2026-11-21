@@ -12,4 +12,46 @@ internal static partial class LogMessages
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Critical, Message = "Unhandled exception ({Source})")]
     public static partial void UnhandledException(ILogger logger, string source, Exception? exception);
+
+    [LoggerMessage(EventId = 10, Level = LogLevel.Information, Message = "Scan started: volume root {IsVolumeRoot}, UNC {IsUnc}")]
+    public static partial void ScanStarted(ILogger logger, bool isVolumeRoot, bool isUnc);
+
+    [LoggerMessage(EventId = 11, Level = LogLevel.Debug, Message = "Scan path: {Path}")]
+    public static partial void ScanPath(ILogger logger, string path);
+
+    [LoggerMessage(EventId = 12, Level = LogLevel.Information, Message = "Scan finished: {Files} files, {Directories} directories, {Nodes} nodes, {Errors} errors, cancelled {Cancelled}, {ElapsedMs} ms (aggregation {CompleteMs} ms), {Parallelism} threads")]
+    public static partial void ScanCompleted(ILogger logger, long files, long directories, int nodes, long errors, bool cancelled, long elapsedMs, long completeMs, int parallelism);
+
+    [LoggerMessage(EventId = 13, Level = LogLevel.Error, Message = "Scan failed")]
+    public static partial void ScanFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 14, Level = LogLevel.Warning, Message = "Unaccounted space not shown: used minus scanned = {Difference} bytes (FR-SCAN-10)")]
+    public static partial void UnaccountedNotShown(ILogger logger, long difference);
+
+    [LoggerMessage(EventId = 15, Level = LogLevel.Warning, Message = "Unaccounted space skipped: volume information unavailable (status {Status})")]
+    public static partial void UnaccountedSkipped(ILogger logger, int status);
+
+    [LoggerMessage(EventId = 16, Level = LogLevel.Information, Message = "Command line option ignored (not implemented yet): {Option}")]
+    public static partial void CommandLineOptionIgnored(ILogger logger, string option);
+
+    [LoggerMessage(EventId = 17, Level = LogLevel.Information, Message = "Memory compacted (GC Aggressive) in {ElapsedMs} ms, private bytes {PrivateMb} MB")]
+    public static partial void MemoryCompacted(ILogger logger, long elapsedMs, long privateMb);
+
+    [LoggerMessage(EventId = 20, Level = LogLevel.Information, Message = "Settings: {Status}")]
+    public static partial void SettingsLoaded(ILogger logger, FreeSpaceManager.Core.Settings.SettingsLoadStatus status);
+
+    [LoggerMessage(EventId = 21, Level = LogLevel.Warning, Message = "Settings could not be saved after 3 attempts")]
+    public static partial void SettingsSaveFailed(ILogger logger);
+
+    [LoggerMessage(EventId = 30, Level = LogLevel.Information, Message = "UI lag probe enabled: interval {IntervalMs} ms, stall threshold {ThresholdMs} ms")]
+    public static partial void LagProbeEnabled(ILogger logger, int intervalMs, int thresholdMs);
+
+    [LoggerMessage(EventId = 31, Level = LogLevel.Warning, Message = "UI stall: dispatcher gap {GapMs} ms (blocked ≈ {BlockedMs} ms) during '{Phase}'")]
+    public static partial void UiStall(ILogger logger, long gapMs, long blockedMs, string phase);
+
+    [LoggerMessage(EventId = 32, Level = LogLevel.Information, Message = "UI lag summary '{Phase}': {DurationMs} ms, {Ticks} ticks, max gap {MaxGapMs} ms, p99 gap {P99GapMs} ms, stalls > {ThresholdMs} ms: {Stalls}")]
+    public static partial void UiLagSummary(ILogger logger, string phase, long durationMs, int ticks, long maxGapMs, long p99GapMs, int thresholdMs, int stalls);
+
+    [LoggerMessage(EventId = 33, Level = LogLevel.Information, Message = "Start screen: {Count} volume cards in first frame, {ElapsedMs} ms from process start")]
+    public static partial void VolumesShown(ILogger logger, int count, long elapsedMs);
 }

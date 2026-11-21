@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
@@ -73,7 +74,8 @@ public sealed partial class StartViewModel : ObservableObject
         return Task.WhenAll(loads);
     }
 
-    /// <summary>Скан пути из поля ввода.</summary>
+    /// <summary>Скан пути из поля ввода (кнопка «Анализировать», Enter в поле).</summary>
+    [RelayCommand]
     public Task SubmitPathAsync() => _scan(PathText);
 
     /// <summary>Для привязки событий через x:Bind (кнопка «Анализировать», Enter в поле).</summary>

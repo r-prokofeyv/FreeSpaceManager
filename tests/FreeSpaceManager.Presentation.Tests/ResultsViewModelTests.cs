@@ -116,7 +116,7 @@ public sealed class ResultsViewModelTests
         Assert.AreEqual("700 B", big.SizeText);
         Assert.AreEqual("70.0%", big.PercentText);
         Assert.AreEqual(70, big.Percent, 1e-9);
-        Assert.AreEqual("2", big.FilesText);
+        Assert.AreEqual("Focus_FilesFormat(2)", big.FilesText);
         Assert.AreEqual(NodeVisuals.FolderGlyph, big.Glyph);
         var z = items[1];
         Assert.AreEqual(string.Empty, z.FilesText);

@@ -11,4 +11,82 @@
 
 Details are written to the log: {1}</value></data>
   <data name="ErrorDialogClose" xml:space="preserve"><value>Close</value></data>
+  <data name="Size_Suffixes" xml:space="preserve"><value>B;KB;MB;GB;TB;PB</value></data>
+  <data name="Start_Title.Text" xml:space="preserve"><value>What to analyze?</value></data>
+  <data name="Start_Volumes.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Drives</value></data>
+  <data name="Start_BrowseButton.Content" xml:space="preserve"><value>Analyze folder…</value></data>
+  <data name="Start_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Choose a folder (Ctrl+O)</value></data>
+  <data name="Start_PathBox.PlaceholderText" xml:space="preserve"><value>Path to a folder, drive or network share (\\server\share)</value></data>
+  <data name="Start_PathBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Path to analyze</value></data>
+  <data name="Start_AnalyzeButton.Content" xml:space="preserve"><value>Analyze</value></data>
+  <data name="Start_DropHint.Text" xml:space="preserve"><value>Drop a folder here</value></data>
+  <data name="Drop_Caption" xml:space="preserve"><value>Analyze</value></data>
+  <data name="Drop_NotFolder" xml:space="preserve"><value>Drop a folder or a drive — files cannot be analyzed.</value></data>
+  <data name="Volume_Loading" xml:space="preserve"><value>Getting information…</value></data>
+  <data name="Volume_NotResponding" xml:space="preserve"><value>Not responding</value></data>
+  <data name="Volume_Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Volume_TitleFormat" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Volume_FreeFormat" xml:space="preserve"><value>{0} free of {1}</value></data>
+  <data name="Volume_KindNetwork" xml:space="preserve"><value>Network</value></data>
+  <data name="Volume_KindUsb" xml:space="preserve"><value>USB</value></data>
+  <data name="Volume_KindSsd" xml:space="preserve"><value>SSD</value></data>
+  <data name="Volume_KindHdd" xml:space="preserve"><value>HDD</value></data>
+  <data name="Volume_Slow.Text" xml:space="preserve"><value>slow</value></data>
+  <data name="PathError_Empty" xml:space="preserve"><value>Enter a path to a folder or drive.</value></data>
+  <data name="PathError_Relative" xml:space="preserve"><value>A full path is required, for example D:\Work or \\server\share.</value></data>
+  <data name="PathError_Shell" xml:space="preserve"><value>shell:… paths are not supported — specify a folder on a drive.</value></data>
+  <data name="PathError_FileUri" xml:space="preserve"><value>file://… addresses are not supported — use a path like D:\Work.</value></data>
+  <data name="PathError_Scheme" xml:space="preserve"><value>Web addresses are not supported — specify a folder on a drive or network.</value></data>
+  <data name="PathError_InvalidChars" xml:space="preserve"><value>The path contains invalid characters.</value></data>
+  <data name="PathError_Unsupported" xml:space="preserve"><value>This path form is not supported.</value></data>
+  <data name="ScanError_RootFormat" xml:space="preserve"><value>Could not open "{0}": {1}</value></data>
+  <data name="ScanError_Failed" xml:space="preserve"><value>Scan failed: {0}</value></data>
+  <data name="Win32_NotFound" xml:space="preserve"><value>path not found</value></data>
+  <data name="Win32_AccessDenied" xml:space="preserve"><value>access denied</value></data>
+  <data name="Win32_SharingViolation" xml:space="preserve"><value>in use by another process</value></data>
+  <data name="Win32_NotReady" xml:space="preserve"><value>device not ready</value></data>
+  <data name="Win32_NetworkPath" xml:space="preserve"><value>network path unavailable</value></data>
+  <data name="Win32_NotDirectory" xml:space="preserve"><value>not a folder</value></data>
+  <data name="Win32_OtherFormat" xml:space="preserve"><value>Windows error {0}</value></data>
+  <data name="Progress_Scanning" xml:space="preserve"><value>Scanning…</value></data>
+  <data name="Progress_Cancelling" xml:space="preserve"><value>Cancelling… preparing partial result</value></data>
+  <data name="Progress_Finishing" xml:space="preserve"><value>Preparing result…</value></data>
+  <data name="Progress_FilesLabel.Text" xml:space="preserve"><value>Files</value></data>
+  <data name="Progress_FoldersLabel.Text" xml:space="preserve"><value>Folders</value></data>
+  <data name="Progress_SizeLabel.Text" xml:space="preserve"><value>Size</value></data>
+  <data name="Progress_TimeLabel.Text" xml:space="preserve"><value>Time</value></data>
+  <data name="Progress_CancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Results_HomeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>New analysis</value></data>
+  <data name="Results_HomeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New analysis</value></data>
+  <data name="Results_TreeToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show or hide the folder tree</value></data>
+  <data name="Results_TreeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder tree</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Up one level (Backspace, Alt+Up)</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Up one level</value></data>
+  <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Analyze folder… (Ctrl+O)</value></data>
+  <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Analyze folder</value></data>
+  <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Rescan (F5)</value></data>
+  <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rescan</value></data>
+  <data name="Results_CancelledBar.Title" xml:space="preserve"><value>Scan cancelled</value></data>
+  <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Data is incomplete: showing what was scanned so far.</value></data>
+  <data name="Results_AccessErrorsFormat" xml:space="preserve"><value>Access errors: {0} — sizes may be understated.</value></data>
+  <data name="Results_ShowErrorsButton.Content" xml:space="preserve"><value>Show</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Access errors</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Access errors</value></data>
+  <data name="Results_ErrorsTruncated.Text" xml:space="preserve"><value>Showing the first 10,000 errors.</value></data>
+  <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder tree</value></data>
+  <data name="Results_ContentHeader.Text" xml:space="preserve"><value>Contents</value></data>
+  <data name="Results_ContentList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Contents</value></data>
+  <data name="Content_NameHeader.Text" xml:space="preserve"><value>Name</value></data>
+  <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Size</value></data>
+  <data name="Content_FilesHeader.Text" xml:space="preserve"><value>Files</value></data>
+  <data name="Content_ModifiedHeader.Text" xml:space="preserve"><value>Modified</value></data>
+  <data name="Status_ScanFormat" xml:space="preserve"><value>Scan: {0} files · {1} · {2}</value></data>
+  <data name="Focus_FilesFormat" xml:space="preserve"><value>{0} files</value></data>
+  <data name="Node_Unaccounted" xml:space="preserve"><value>System / unaccounted</value></data>
+  <data name="Node_UnaccountedHint" xml:space="preserve"><value>Used volume space not covered by the scan: NTFS metadata, shadow copies, inaccessible folders, reserved storage.</value></data>
+  <data name="Node_LinkHint" xml:space="preserve"><value>Link to another folder (junction or symbolic link) — not followed.</value></data>
+  <data name="Node_CloudNotLoadedHint" xml:space="preserve"><value>Cloud folder is not downloaded — size unknown.</value></data>
+  <data name="Node_IncompleteHint" xml:space="preserve"><value>Not fully scanned (access denied) — actual size may be larger.</value></data>
+  <data name="Node_HardLinkHint" xml:space="preserve"><value>Hard link: size is counted elsewhere.</value></data>
+  <data name="Settings_CorruptReset" xml:space="preserve"><value>The settings file was damaged and has been reset to defaults (copy saved as settings.json.bak).</value></data>
 </root>

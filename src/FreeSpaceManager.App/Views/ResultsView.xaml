@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="FreeSpaceManager.App.Views.ResultsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:FreeSpaceManager.Presentation.ViewModels"
+    xmlns:b="using:FreeSpaceManager.App.Behaviors"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls">
+
+    <!-- Основное окно (04 §2): навигация, дерево | диаграмма (I3) | детали, статус-бар; InfoBar ошибок (04 §2.3). -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Навигация: новый скан, вверх, хлебные крошки, «Папка…», пересканировать. -->
+        <Grid Padding="8,4" ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Uid="Results_HomeButton" Click="{x:Bind Main.GoHome}" Style="{StaticResource SubtleButtonStyle}">
+                <FontIcon FontSize="16" Glyph="&#xE80F;" />
+            </Button>
+            <Button x:Uid="Results_TreeToggle" Grid.Column="1" Click="OnToggleTreePane" Style="{StaticResource SubtleButtonStyle}">
+                <FontIcon FontSize="16" Glyph="&#xE700;" />
+            </Button>
+            <Button
+                x:Uid="Results_UpButton"
+                Grid.Column="2"
+                Click="{x:Bind ViewModel.GoUp}"
+                IsEnabled="{x:Bind ViewModel.CanGoUp, Mode=OneWay}"
+                Style="{StaticResource SubtleButtonStyle}">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="Back" />
+                    <KeyboardAccelerator Key="Up" Modifiers="Menu" />
+                </Button.KeyboardAccelerators>
+                <FontIcon FontSize="16" Glyph="&#xE74A;" />
+            </Button>
+            <BreadcrumbBar
+                Grid.Column="3"
+                Margin="8,0"
+                VerticalAlignment="Center"
+                b:BreadcrumbBehaviors.ItemClickCommand="{x:Bind ViewModel.NavigateToBreadcrumbCommand, Mode=OneWay}"
+                ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay}" />
+            <Button x:Uid="Results_BrowseButton" Grid.Column="4" Click="{x:Bind Main.BrowseFolder}" Style="{StaticResource SubtleButtonStyle}">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="O" Modifiers="Control" />
+                </Button.KeyboardAccelerators>
+                <FontIcon FontSize="16" Glyph="&#xE838;" />
+            </Button>
+            <Button x:Uid="Results_RescanButton" Grid.Column="5" Click="{x:Bind Main.Rescan}" Style="{StaticResource SubtleButtonStyle}">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="F5" />
+                </Button.KeyboardAccelerators>
+                <FontIcon FontSize="16" Glyph="&#xE72C;" />
+            </Button>
+        </Grid>
+
+        <!-- InfoBar под навигацией (04 §2.3). -->
+        <StackPanel Grid.Row="1" Padding="8,0" Spacing="4">
+            <InfoBar
+                x:Uid="Results_CancelledBar"
+                IsOpen="{x:Bind ViewModel.IsCancelledBarOpen, Mode=TwoWay}"
+                Severity="Warning" />
+            <InfoBar
+                IsOpen="{x:Bind ViewModel.IsAccessErrorsBarOpen, Mode=TwoWay}"
+                Message="{x:Bind ViewModel.AccessErrorsMessage, Mode=OneWay}"
+                Severity="Warning">
+                <InfoBar.ActionButton>
+                    <Button x:Uid="Results_ShowErrorsButton">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <ListView
+                                    MaxWidth="720"
+                                    MaxHeight="420"
+                                    ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay}"
+                                    SelectionMode="None">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ScanErrorItem">
+                                            <StackPanel Padding="0,4">
+                                                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Path}" TextWrapping="Wrap" />
+                                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Message}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </InfoBar.ActionButton>
+            </InfoBar>
+        </StackPanel>
+
+        <!-- Три зоны: дерево (≈280) | диаграмма | детали (≈360); GridSplitter, ширины — в DIP (FR-SET-01). -->
+        <Grid x:Name="PanesGrid" Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="TreeColumn" Width="280" MinWidth="0" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MinWidth="160" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="DetailsColumn" Width="360" MinWidth="240" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Дерево папок (FR-LIST-05): плоский виртуализированный список. -->
+            <ListView
+                x:Name="TreeList"
+                x:Uid="Results_Tree"
+                b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.FolderTree.ExpandSelectedCommand, Mode=OneWay}"
+                b:ListBehaviors.AutoScrollToSelection="True"
+                b:ListBehaviors.LeftCommand="{x:Bind ViewModel.FolderTree.CollapseSelectedCommand, Mode=OneWay}"
+                b:ListBehaviors.RightCommand="{x:Bind ViewModel.FolderTree.ExpandSelectedCommand, Mode=OneWay}"
+                ItemsSource="{x:Bind ViewModel.FolderTree.Rows, Mode=OneWay}"
+                SelectedItem="{x:Bind ViewModel.FolderTree.SelectedRow, Mode=TwoWay}"
+                SelectionMode="Single">
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="MinHeight" Value="32" />
+                        <Setter Property="Padding" Value="4,0,8,0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TreeRowViewModel">
+                        <Grid ToolTipService.ToolTip="{x:Bind ToolTip}" AutomationProperties.Name="{x:Bind Name}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border Width="{x:Bind Indent}" />
+                            <Button
+                                Grid.Column="1"
+                                Width="24"
+                                Height="24"
+                                Padding="0"
+                                Click="{x:Bind Toggle}"
+                                IsTabStop="False"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                Visibility="{x:Bind HasChildren}">
+                                <FontIcon FontSize="10" Glyph="{x:Bind ChevronGlyph, Mode=OneWay}" />
+                            </Button>
+                            <FontIcon Grid.Column="2" Margin="2,0,6,0" FontSize="14" Glyph="{x:Bind Glyph}" />
+                            <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="4"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind SizeText}" />
+                            <ProgressBar
+                                Grid.Row="1"
+                                Grid.Column="2"
+                                Grid.ColumnSpan="3"
+                                MinHeight="2"
+                                Margin="0,0,0,3"
+                                Maximum="100"
+                                Value="{x:Bind Percent}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <tk:GridSplitter x:Name="TreeSplitter" Grid.Column="1" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
+
+            <!-- Зона диаграммы (sunburst — I3). Пока — сводка фокуса, как центр диаграммы (04 §3). -->
+            <StackPanel
+                Grid.Column="2"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="4">
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="{x:Bind ViewModel.FocusName, Mode=OneWay}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <TextBlock HorizontalAlignment="Center" Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind ViewModel.FocusSizeText, Mode=OneWay}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.FocusFilesText, Mode=OneWay}" />
+            </StackPanel>
+
+            <tk:GridSplitter Grid.Column="3" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
+
+            <!-- Детали: «Содержимое» (FR-LIST-01). Остальные вкладки — I4. -->
+            <Grid Grid.Column="4" Padding="0,0,8,0" RowSpacing="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Uid="Results_ContentHeader" Margin="8,4,0,0" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <Grid Grid.Row="1" ColumnSpacing="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="{x:Bind ViewModel.Content.SortByName}" Style="{StaticResource SubtleButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock x:Uid="Content_NameHeader" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.NameSortGlyph, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Click="{x:Bind ViewModel.Content.SortBySize}" Style="{StaticResource SubtleButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock x:Uid="Content_SizeHeader" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SizeSortGlyph, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Click="{x:Bind ViewModel.Content.SortByFiles}" Style="{StaticResource SubtleButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock x:Uid="Content_FilesHeader" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.FilesSortGlyph, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Click="{x:Bind ViewModel.Content.SortByModified}" Style="{StaticResource SubtleButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock x:Uid="Content_ModifiedHeader" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.ModifiedSortGlyph, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <ListView
+                    x:Uid="Results_ContentList"
+                    Grid.Row="2"
+                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.Content.ActivateSelectedCommand, Mode=OneWay}"
+                    ItemsSource="{x:Bind ViewModel.Content.Items, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.Content.SelectedItem, Mode=TwoWay}"
+                    SelectionMode="Single">
+                    <ListView.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="8,4" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContentRowViewModel">
+                            <Grid ColumnSpacing="8" ToolTipService.ToolTip="{x:Bind ToolTip}" AutomationProperties.Name="{x:Bind Name}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="20" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <FontIcon FontSize="14" Glyph="{x:Bind Glyph}" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
+                                <ProgressBar
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Grid.ColumnSpan="3"
+                                    MinHeight="2"
+                                    Margin="0,2"
+                                    Maximum="100"
+                                    Value="{x:Bind Percent}" />
+                                <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="12">
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText}" />
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ModifiedText}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Grid>
+
+        <!-- Статус-бар (04 §2): итоги скана, ⚠ ошибки доступа со списком (FR-SCAN-05). «Отложенное» — I5. -->
+        <Grid Grid.Row="3" Padding="12,4" ColumnSpacing="12" Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
+            <Button
+                x:Uid="Results_ErrorsStatusButton"
+                Grid.Column="1"
+                Padding="8,2"
+                Style="{StaticResource SubtleButtonStyle}"
+                Visibility="{x:Bind ViewModel.HasErrors, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" Glyph="&#xE7BA;" />
+                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.ErrorCountText, Mode=OneWay}" />
+                </StackPanel>
+                <Button.Flyout>
+                    <Flyout Placement="TopEdgeAlignedRight">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Uid="Results_ErrorsTruncated" Style="{StaticResource CaptionTextBlockStyle}" Visibility="{x:Bind ViewModel.ErrorListTruncated, Mode=OneWay}" />
+                            <ListView
+                                MaxWidth="720"
+                                MaxHeight="420"
+                                ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay}"
+                                SelectionMode="None">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ScanErrorItem">
+                                        <StackPanel Padding="0,4">
+                                            <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Path}" TextWrapping="Wrap" />
+                                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Message}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

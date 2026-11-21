@@ -1,7 +1,16 @@
-using FreeSpaceManager.App.ViewModels;
 using FreeSpaceManager.App.Views;
+using FreeSpaceManager.Core.Scanning;
+using FreeSpaceManager.Core.Settings;
+using FreeSpaceManager.Core.Volumes;
+using FreeSpaceManager.Presentation.Services;
+using FreeSpaceManager.Presentation.ViewModels;
+using FreeSpaceManager.Windows.Scanning;
+using FreeSpaceManager.Windows.Volumes;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.UI.Dispatching;
+
 using Serilog;
 using Serilog.Events;
 
@@ -19,13 +28,16 @@ internal static class AppHost
 
     public static string LogDirectory { get; } = Path.Combine(DataDirectory, "logs");
 
-    public static IHost Build()
+    /// <summary>Уровень Debug (полные пути в журнале, NFR-LOG-01) — по переменной окружения <c>FSM_LOG_DEBUG=1</c>.</summary>
+    private static bool DebugLogging => Environment.GetEnvironmentVariable("FSM_LOG_DEBUG") == "1";
+
+    public static IHost Build(DispatcherQueue dispatcherQueue)
     {
         Directory.CreateDirectory(LogDirectory);
         DeleteOldLogs();
 
         Log.Logger = new LoggerConfiguration()
-            .MinimumLevel.Information()
+            .MinimumLevel.Is(DebugLogging ? LogEventLevel.Debug : LogEventLevel.Information)
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .WriteTo.File(
@@ -43,6 +55,19 @@ internal static class AppHost
             DisableDefaults = true,
         });
         builder.Services.AddSerilog(dispose: true);
+
+        builder.Services.AddSingleton<IScanner, ApiScanner>();
+        builder.Services.AddSingleton<IVolumeService>(_ => new VolumeService());
+        builder.Services.AddSingleton(new SettingsStore(DataDirectory));
+        builder.Services.AddSingleton<WindowPlacementService>();
+
+        builder.Services.AddSingleton<IUiDispatcher>(new DispatcherQueueUiDispatcher(dispatcherQueue));
+        builder.Services.AddSingleton<IStringProvider, ResourceStringProvider>();
+        builder.Services.AddSingleton<FolderPickerService>();
+        builder.Services.AddSingleton<IFolderPicker>(sp => sp.GetRequiredService<FolderPickerService>());
+        builder.Services.AddSingleton<IMemoryCompactor, GcMemoryCompactor>();
+        builder.Services.AddSingleton<IScanLog, ScanLog>();
+
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();

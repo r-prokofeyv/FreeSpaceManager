@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
@@ -112,6 +113,42 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         if (!_syncing && value is not null)
         {
             _focusRequested(value.Id);
+        }
+    }
+
+    /// <summary>→ — раскрыть выбранную папку (стандартная навигация дерева).</summary>
+    [RelayCommand]
+    public void ExpandSelected()
+    {
+        if (SelectedRow is { } row)
+        {
+            Expand(row);
+        }
+    }
+
+    /// <summary>← — свернуть выбранную папку или перейти к родителю.</summary>
+    [RelayCommand]
+    public void CollapseSelected()
+    {
+        if (SelectedRow is not { } row)
+        {
+            return;
+        }
+
+        if (row.IsExpanded)
+        {
+            Collapse(row);
+            return;
+        }
+
+        int index = Rows.IndexOf(row);
+        for (int i = index - 1; i >= 0; i--)
+        {
+            if (Rows[i].Depth < row.Depth)
+            {
+                SelectedRow = Rows[i];
+                return;
+            }
         }
     }
 

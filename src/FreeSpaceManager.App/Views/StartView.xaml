@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="FreeSpaceManager.App.Views.StartView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:FreeSpaceManager.Presentation.ViewModels"
+    xmlns:b="using:FreeSpaceManager.App.Behaviors">
+
+    <!-- Стартовый экран (04 §2.1): тома (FR-SCAN-01), «Анализировать папку…», поле пути, зона drop (FR-SCAN-02). -->
+    <ScrollViewer>
+        <StackPanel MaxWidth="1040" Padding="24,16,24,24" Spacing="16">
+            <TextBlock x:Uid="Start_Title" Style="{StaticResource SubtitleTextBlockStyle}" />
+
+            <InfoBar
+                Severity="Error"
+                IsOpen="{x:Bind ViewModel.HasError, Mode=TwoWay}"
+                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+
+            <ItemsView
+                x:Uid="Start_Volumes"
+                ItemsSource="{x:Bind ViewModel.Volumes}"
+                SelectionMode="None">
+                <ItemsView.Layout>
+                    <UniformGridLayout
+                        ItemsStretch="Fill"
+                        MinColumnSpacing="8"
+                        MinItemHeight="104"
+                        MinItemWidth="280"
+                        MinRowSpacing="8" />
+                </ItemsView.Layout>
+                <ItemsView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:VolumeItemViewModel">
+                        <ItemContainer AutomationProperties.Name="{x:Bind Title, Mode=OneWay}">
+                            <Button
+                                Padding="12,10"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Top"
+                                AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
+                                Click="{x:Bind Scan}">
+                                <Grid ColumnSpacing="12" RowSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <FontIcon Grid.RowSpan="3" VerticalAlignment="Top" FontSize="28" Glyph="{x:Bind Glyph}" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                                        Text="{x:Bind Title, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                        <TextBlock
+                                            x:Uid="Volume_Slow"
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Visibility="{x:Bind IsSlow}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind KindText, Mode=OneWay}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind FileSystem, Mode=OneWay}" />
+                                    </StackPanel>
+
+                                    <ProgressBar
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Grid.ColumnSpan="2"
+                                        Margin="0,6,0,2"
+                                        Maximum="100"
+                                        Value="{x:Bind UsedPercent, Mode=OneWay}"
+                                        Visibility="{x:Bind HasData, Mode=OneWay}" />
+                                    <ProgressRing
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Width="16"
+                                        Height="16"
+                                        Margin="0,6,0,2"
+                                        HorizontalAlignment="Left"
+                                        IsActive="{x:Bind IsLoading, Mode=OneWay}"
+                                        Visibility="{x:Bind IsLoading, Mode=OneWay}" />
+
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Grid.ColumnSpan="2"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind StatusText, Mode=OneWay}" />
+                                </Grid>
+                            </Button>
+                        </ItemContainer>
+                    </DataTemplate>
+                </ItemsView.ItemTemplate>
+            </ItemsView>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Uid="Start_BrowseButton" Click="{x:Bind Main.BrowseFolder}" Style="{StaticResource AccentButtonStyle}">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="O" Modifiers="Control" />
+                    </Button.KeyboardAccelerators>
+                </Button>
+            </StackPanel>
+
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    x:Uid="Start_PathBox"
+                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.SubmitPathCommand}"
+                    IsSpellCheckEnabled="False"
+                    Text="{x:Bind ViewModel.PathText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button x:Uid="Start_AnalyzeButton" Grid.Column="1" Command="{x:Bind ViewModel.SubmitPathCommand}" />
+            </Grid>
+
+            <Border
+                Padding="24"
+                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource OverlayCornerRadius}">
+                <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="12">
+                    <FontIcon FontSize="20" Glyph="&#xE896;" />
+                    <TextBlock x:Uid="Start_DropHint" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

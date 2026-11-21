@@ -83,6 +83,25 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool CanRescan => Screen != AppScreen.Scanning && _lastScanPath is not null;
 
+    /// <summary>Общее уведомление окна (например, сброс повреждённых настроек — FR-SET-03).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string Notice { get; private set; } = string.Empty;
+
+    public bool HasNotice
+    {
+        get => Notice.Length > 0;
+        set
+        {
+            if (!value)
+            {
+                Notice = string.Empty;
+            }
+        }
+    }
+
+    public void ShowNotice(string message) => Notice = message ?? string.Empty;
+
     /// <summary>Скан завершён и результат показан (для замера NFR-PERF-04 и тестов).</summary>
     public event EventHandler? ScanFinished;
 
@@ -237,8 +256,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public async void GoHome() => await GoHomeAsync();
 
-    /// <summary>Сброшенная папка (drop) — FR-SCAN-02.</summary>
-    public async void ScanDropped(string path) => await ScanPathAsync(path);
+    /// <summary>Сброшенный объект (drop, FR-SCAN-02): папка — скан; не папка (<see langword="null"/>) — уведомление.</summary>
+    public async Task ScanDroppedAsync(string? folderPath)
+    {
+        if (folderPath is null)
+        {
+            ShowNotice(_display.Strings.GetString("Drop_NotFolder"));
+            return;
+        }
+
+        await ScanPathAsync(folderPath);
+    }
 
     public void Dispose()
     {

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
@@ -68,7 +69,7 @@ public sealed class ContentRowViewModel
 
     public string PercentText => _percentText ??= DisplayFormat.Percent(Size, _focusSize, _display.Culture);
 
-    public string FilesText => _filesText ??= FileCount < 0 ? string.Empty : _display.Count(FileCount);
+    public string FilesText => _filesText ??= FileCount < 0 ? string.Empty : _display.Strings.Format("Focus_FilesFormat", _display.Count(FileCount));
 
     public string ModifiedText => _modifiedText ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
 }
@@ -160,7 +161,8 @@ public sealed partial class ContentListViewModel : ObservableObject
         }
     }
 
-    /// <summary>Для событий x:Bind (двойной клик, Enter) — активирует выбранную строку.</summary>
+    /// <summary>Двойной клик, Enter — активирует выбранную строку (команда для поведения списка в App).</summary>
+    [RelayCommand]
     public void ActivateSelected() => Activate(null);
 
     private async Task RefreshAsync()

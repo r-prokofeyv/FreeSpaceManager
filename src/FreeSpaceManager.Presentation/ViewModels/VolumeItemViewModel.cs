@@ -44,6 +44,14 @@ public sealed partial class VolumeItemViewModel : ObservableObject
 
     public DriveKind DriveKind { get; }
 
+    /// <summary>Значок (Segoe Fluent Icons): сетевой диск E8CE, USB E88E, локальный диск EDA2.</summary>
+    public string Glyph => DriveKind switch
+    {
+        DriveKind.Network => "\uE8CE",
+        DriveKind.Removable => "\uE88E",
+        _ => "\uEDA2",
+    };
+
     /// <summary>Сетевые тома помечены «медленно» (FR-SCAN-01, ADR-015).</summary>
     public bool IsSlow => DriveKind == DriveKind.Network;
 
