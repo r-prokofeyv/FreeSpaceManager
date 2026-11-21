@@ -47,9 +47,17 @@ public sealed partial class ResultsView : UserControl
 
     private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is ResultsView view && e.NewValue is not null)
+        // Обновлять и при null: иначе списки держат строки старого дерева во время следующего скана,
+        // и сбор памяти после скана не освобождает его (Private Bytes 345 → 633 МБ на втором скане C:\).
+        // Синхронная раскладка, пока экран ещё видим (Results обнуляется до смены экрана): свёрнутый ListView
+        // не проходит раскладку и не отпускает контейнеры и источник до следующего показа.
+        if (d is ResultsView view)
         {
             view.Bindings.Update();
+            if (e.NewValue is null)
+            {
+                view.UpdateLayout();
+            }
         }
     }
 

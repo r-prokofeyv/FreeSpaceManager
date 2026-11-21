@@ -13,8 +13,8 @@ public sealed partial class TreeRowViewModel : ObservableObject
     /// <summary>Отступ на уровень, DIP.</summary>
     public const double IndentStep = 16;
 
-    private readonly FolderTreeViewModel _owner;
     private readonly DisplayContext _display;
+    private FolderTreeViewModel? _owner;
     private readonly long _size;
     private string? _sizeText;
 
@@ -70,7 +70,16 @@ public sealed partial class TreeRowViewModel : ObservableObject
     public string ChevronGlyph => !HasChildren ? string.Empty : IsExpanded ? "" : "";
 
     /// <summary>Для <c>Click</c> через x:Bind.</summary>
-    public void Toggle() => _owner.Toggle(this);
+    public void Toggle() => _owner?.Toggle(this);
+
+    /// <summary>
+    /// Отпускает модель дерева: XAML может удерживать строки (контейнеры, CCW) и после смены источника,
+    /// а строка через владельца держала бы весь результат скана (утечка ~1 дерева между сканами, I2).
+    /// </summary>
+    internal void Detach() => _owner = null;
+
+    /// <summary>Имя элемента для UI Automation и Экранного диктора (NFR-A11Y-01): «имя, размер».</summary>
+    public override string ToString() => Name + ", " + SizeText;
 }
 
 /// <summary>Выбор размера узла по режиму (FR-SCAN-08; в I2 — всегда «На диске»).</summary>
@@ -82,7 +91,7 @@ internal delegate long SizeModeSelector(in NodeInfo info);
 /// </summary>
 public sealed partial class FolderTreeViewModel : ObservableObject
 {
-    private readonly FileTree _tree;
+    private FileTree _tree;
     private readonly DisplayContext _display;
     private readonly SizeModeSelector _size;
     private readonly Action<NodeId> _focusRequested;
@@ -268,6 +277,20 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         }
 
         return row;
+    }
+
+    /// <summary>Отбрасывание результата: строки отпускают модель, список и выбор очищаются.</summary>
+    internal void Detach()
+    {
+        foreach (var row in Rows)
+        {
+            row.Detach();
+        }
+
+        _syncing = true;
+        SelectedRow = null;
+        Rows.ReplaceAll([]);
+        _tree = ResultsViewModel.DetachedTree;
     }
 
     private int IndexOf(TreeRowViewModel row, int from, int to)

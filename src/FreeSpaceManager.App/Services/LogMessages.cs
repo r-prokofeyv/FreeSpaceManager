@@ -37,6 +37,12 @@ internal static partial class LogMessages
     [LoggerMessage(EventId = 17, Level = LogLevel.Information, Message = "Memory compacted (GC Aggressive) in {ElapsedMs} ms, private bytes {PrivateMb} MB")]
     public static partial void MemoryCompacted(ILogger logger, long elapsedMs, long privateMb);
 
+    [LoggerMessage(EventId = 18, Level = LogLevel.Information, Message = "Previous scan tree released before compaction: {Released}")]
+    public static partial void PreviousTreeReleased(ILogger logger, bool released);
+
+    [LoggerMessage(EventId = 19, Level = LogLevel.Information, Message = "Contents applied: {Rows} rows in {ElapsedMs} ms on UI thread")]
+    public static partial void ContentApplied(ILogger logger, int rows, long elapsedMs);
+
     [LoggerMessage(EventId = 20, Level = LogLevel.Information, Message = "Settings: {Status}")]
     public static partial void SettingsLoaded(ILogger logger, FreeSpaceManager.Core.Settings.SettingsLoadStatus status);
 

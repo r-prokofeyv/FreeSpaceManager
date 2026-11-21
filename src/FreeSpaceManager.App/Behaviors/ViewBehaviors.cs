@@ -119,14 +119,19 @@ public static class BreadcrumbBehaviors
     public static readonly DependencyProperty ItemClickCommandProperty = DependencyProperty.RegisterAttached(
         "ItemClickCommand", typeof(ICommand), typeof(BreadcrumbBehaviors), new PropertyMetadata(null, OnChanged));
 
+    private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
+        "Hooked", typeof(bool), typeof(BreadcrumbBehaviors), new PropertyMetadata(false));
+
     public static ICommand? GetItemClickCommand(DependencyObject o) => (ICommand?)o?.GetValue(ItemClickCommandProperty);
 
     public static void SetItemClickCommand(DependencyObject o, ICommand? value) => o?.SetValue(ItemClickCommandProperty, value);
 
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is BreadcrumbBar bar && e.OldValue is null)
+        // Подписка один раз: значение команды может становиться null между сканами (FallbackValue) и возвращаться.
+        if (d is BreadcrumbBar bar && !(bool)bar.GetValue(HookedProperty))
         {
+            bar.SetValue(HookedProperty, true);
             bar.ItemClicked += (s, args) =>
             {
                 var command = GetItemClickCommand(s);

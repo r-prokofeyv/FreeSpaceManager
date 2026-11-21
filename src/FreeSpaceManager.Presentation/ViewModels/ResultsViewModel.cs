@@ -26,16 +26,18 @@ public sealed record ScanErrorItem(string Path, string Message);
 public sealed partial class ResultsViewModel : ObservableObject
 {
     private readonly DisplayContext _display;
-    private readonly ScanResult _result;
+    private FileTree _tree;
     private bool _navigating;
 
-    internal ResultsViewModel(ScanResult result, DisplayContext display)
+    internal ResultsViewModel(ScanResult result, DisplayContext display, Action<int, TimeSpan>? contentApplied = null)
     {
-        _result = result;
         _display = display;
-        Tree = result.Tree;
+        _tree = result.Tree;
+        Cancelled = result.Cancelled;
+        HasErrors = result.ErrorCount > 0;
+        ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: «На диске»; переключатель — I3 (FR-SCAN-08)
-        Content = new ContentListViewModel(Tree, display, size, NavigateTo);
+        Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied);
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
 
@@ -55,7 +57,11 @@ public sealed partial class ResultsViewModel : ObservableObject
         ContentLoad = Content.LoadAsync(Focus);
     }
 
-    public FileTree Tree { get; }
+    /// <summary>Пустое дерево-заглушка после <see cref="Detach"/>: модель скана отпущена.</summary>
+    internal static FileTree DetachedTree { get; } = CreateDetachedTree();
+
+    /// <summary>Дерево скана; после <see cref="Detach"/> — <see cref="DetachedTree"/>.</summary>
+    public FileTree Tree => _tree;
 
     /// <summary>Последняя загрузка «Содержимого» (для тестов и диагностики).</summary>
     internal Task ContentLoad { get; private set; } = Task.CompletedTask;
@@ -87,16 +93,16 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// <summary>«Скан: N файлов · X · 0:24» (04 §2).</summary>
     public string StatusText { get; }
 
-    public bool Cancelled => _result.Cancelled;
+    public bool Cancelled { get; }
 
-    public bool HasErrors => _result.ErrorCount > 0;
+    public bool HasErrors { get; }
 
     public string ErrorCountText { get; }
 
     public IReadOnlyList<ScanErrorItem> ErrorItems { get; }
 
     /// <summary>Ошибок больше, чем хранится списком (<see cref="ScanOptions.MaxStoredErrors"/>).</summary>
-    public bool ErrorListTruncated => _result.ErrorCount > _result.Errors.Count;
+    public bool ErrorListTruncated { get; }
 
     /// <summary>«Скан прерван — данные неполные» (FR-SCAN-03 КП2, 04 §2.3).</summary>
     [ObservableProperty]
@@ -147,6 +153,25 @@ public sealed partial class ResultsViewModel : ObservableObject
         {
             NavigateTo(Breadcrumbs[index].Id);
         }
+    }
+
+    /// <summary>
+    /// Отбрасывание результата перед новым сканом или возвратом на старт: разрывает ссылки из объектов,
+    /// которые может удерживать XAML (строки, коллекции), на модель — иначе дерево не освобождается к сбору памяти.
+    /// </summary>
+    internal void Detach()
+    {
+        FolderTree.Detach();
+        Content.Detach();
+        Breadcrumbs.Clear();
+        _tree = DetachedTree; // само дерево освобождается, даже если кто-то ещё держит эту модель представления
+    }
+
+    private static FileTree CreateDetachedTree()
+    {
+        var tree = new FileTree("-");
+        tree.Complete(attributeHardLinks: false);
+        return tree;
     }
 
     private void UpdateFocusSummary()

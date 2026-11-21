@@ -93,4 +93,8 @@ internal sealed class ScanLog(ILogger<ScanLog> logger) : IScanLog
     public void UnaccountedSkipped(string volumeRoot, int status) => LogMessages.UnaccountedSkipped(logger, status);
 
     public void CommandLineOptionIgnored(string argument) => LogMessages.CommandLineOptionIgnored(logger, argument);
+
+    public void PreviousTreeReleased(bool released) => LogMessages.PreviousTreeReleased(logger, released);
+
+    public void ContentApplied(int rows, TimeSpan elapsed) => LogMessages.ContentApplied(logger, rows, (long)elapsed.TotalMilliseconds);
 }

@@ -48,8 +48,8 @@
                 Grid.Column="3"
                 Margin="8,0"
                 VerticalAlignment="Center"
-                b:BreadcrumbBehaviors.ItemClickCommand="{x:Bind ViewModel.NavigateToBreadcrumbCommand, Mode=OneWay}"
-                ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay}" />
+                b:BreadcrumbBehaviors.ItemClickCommand="{x:Bind ViewModel.NavigateToBreadcrumbCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay, FallbackValue={x:Null}}" />
             <Button x:Uid="Results_BrowseButton" Grid.Column="4" Click="{x:Bind Main.BrowseFolder}" Style="{StaticResource SubtleButtonStyle}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="O" Modifiers="Control" />
@@ -81,7 +81,7 @@
                                 <ListView
                                     MaxWidth="720"
                                     MaxHeight="420"
-                                    ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay}"
+                                    ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay, FallbackValue={x:Null}}"
                                     SelectionMode="None">
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="vm:ScanErrorItem">
@@ -113,11 +113,11 @@
             <ListView
                 x:Name="TreeList"
                 x:Uid="Results_Tree"
-                b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.FolderTree.ExpandSelectedCommand, Mode=OneWay}"
+                b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.FolderTree.ExpandSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
                 b:ListBehaviors.AutoScrollToSelection="True"
-                b:ListBehaviors.LeftCommand="{x:Bind ViewModel.FolderTree.CollapseSelectedCommand, Mode=OneWay}"
-                b:ListBehaviors.RightCommand="{x:Bind ViewModel.FolderTree.ExpandSelectedCommand, Mode=OneWay}"
-                ItemsSource="{x:Bind ViewModel.FolderTree.Rows, Mode=OneWay}"
+                b:ListBehaviors.LeftCommand="{x:Bind ViewModel.FolderTree.CollapseSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                b:ListBehaviors.RightCommand="{x:Bind ViewModel.FolderTree.ExpandSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                ItemsSource="{x:Bind ViewModel.FolderTree.Rows, Mode=OneWay, FallbackValue={x:Null}}"
                 SelectedItem="{x:Bind ViewModel.FolderTree.SelectedRow, Mode=TwoWay}"
                 SelectionMode="Single">
                 <ListView.ItemContainerStyle>
@@ -128,7 +128,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:TreeRowViewModel">
-                        <Grid ToolTipService.ToolTip="{x:Bind ToolTip}" AutomationProperties.Name="{x:Bind Name}">
+                        <Grid ToolTipService.ToolTip="{x:Bind ToolTip}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="24" />
@@ -141,17 +141,16 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Border Width="{x:Bind Indent}" />
-                            <Button
+                            <!-- Шеврон: Border с Tapped вместо Button (кнопка в каждой строке дорога при раскладке, NFR-PERF-04). Клавиатура: ←/→. -->
+                            <Border
                                 Grid.Column="1"
                                 Width="24"
                                 Height="24"
-                                Padding="0"
-                                Click="{x:Bind Toggle}"
-                                IsTabStop="False"
-                                Style="{StaticResource SubtleButtonStyle}"
+                                Background="Transparent"
+                                Tapped="{x:Bind Toggle}"
                                 Visibility="{x:Bind HasChildren}">
                                 <FontIcon FontSize="10" Glyph="{x:Bind ChevronGlyph, Mode=OneWay}" />
-                            </Button>
+                            </Border>
                             <FontIcon Grid.Column="2" Margin="2,0,6,0" FontSize="14" Glyph="{x:Bind Glyph}" />
                             <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                             <TextBlock
@@ -160,14 +159,13 @@
                                 VerticalAlignment="Center"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="{x:Bind SizeText}" />
-                            <ProgressBar
-                                Grid.Row="1"
-                                Grid.Column="2"
-                                Grid.ColumnSpan="3"
-                                MinHeight="2"
-                                Margin="0,0,0,3"
-                                Maximum="100"
-                                Value="{x:Bind Percent}" />
+                            <!-- Полоса доли: лёгкий Rectangle с масштабом вместо ProgressBar (NFR-PERF-04: шаблон ProgressBar дорог в каждой строке). -->
+                            <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                            <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource AccentFillColorDefaultBrush}">
+                                <Rectangle.RenderTransform>
+                                    <ScaleTransform ScaleX="{x:Bind Fraction}" />
+                                </Rectangle.RenderTransform>
+                            </Rectangle>
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -240,8 +238,8 @@
                 <ListView
                     x:Uid="Results_ContentList"
                     Grid.Row="2"
-                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.Content.ActivateSelectedCommand, Mode=OneWay}"
-                    ItemsSource="{x:Bind ViewModel.Content.Items, Mode=OneWay}"
+                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.Content.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    ItemsSource="{x:Bind ViewModel.Content.Items, Mode=OneWay, FallbackValue={x:Null}}"
                     SelectedItem="{x:Bind ViewModel.Content.SelectedItem, Mode=TwoWay}"
                     SelectionMode="Single">
                     <ListView.ItemContainerStyle>
@@ -251,7 +249,7 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ContentRowViewModel">
-                            <Grid ColumnSpacing="8" ToolTipService.ToolTip="{x:Bind ToolTip}" AutomationProperties.Name="{x:Bind Name}">
+                            <Grid ColumnSpacing="8" ToolTipService.ToolTip="{x:Bind ToolTip}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="20" />
                                     <ColumnDefinition Width="*" />
@@ -267,14 +265,12 @@
                                 <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
                                 <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
-                                <ProgressBar
-                                    Grid.Row="1"
-                                    Grid.Column="1"
-                                    Grid.ColumnSpan="3"
-                                    MinHeight="2"
-                                    Margin="0,2"
-                                    Maximum="100"
-                                    Value="{x:Bind Percent}" />
+                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource AccentFillColorDefaultBrush}">
+                                    <Rectangle.RenderTransform>
+                                        <ScaleTransform ScaleX="{x:Bind Fraction}" />
+                                    </Rectangle.RenderTransform>
+                                </Rectangle>
                                 <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="12">
                                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText}" />
                                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ModifiedText}" />
@@ -310,7 +306,7 @@
                             <ListView
                                 MaxWidth="720"
                                 MaxHeight="420"
-                                ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay}"
+                                ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay, FallbackValue={x:Null}}"
                                 SelectionMode="None">
                                 <ListView.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ScanErrorItem">

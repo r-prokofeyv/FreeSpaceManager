@@ -256,6 +256,7 @@ public sealed class MainViewModelTests
         Assert.HasCount(2, _scanner.Targets);
         Assert.AreNotSame(first, vm.Results!.Tree);
         Assert.AreEqual(2, _compactor.Calls);
+        Assert.Contains("previous-released False", _log.Entries, "the test still holds the first tree");
     }
 
     [TestMethod]
