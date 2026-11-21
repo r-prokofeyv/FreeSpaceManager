@@ -1,0 +1,236 @@
+using System.Globalization;
+
+using FreeSpaceManager.Core.Model;
+using FreeSpaceManager.Core.Scanning;
+using FreeSpaceManager.Core.Volumes;
+using FreeSpaceManager.Presentation.Services;
+
+namespace FreeSpaceManager.Presentation.Tests;
+
+/// <summary>Строки: ключ, а для форматов — «ключ(арг1|арг2)». Культура — en-US.</summary>
+internal sealed class FakeStrings : IStringProvider
+{
+    public CultureInfo Culture { get; } = CultureInfo.GetCultureInfo("en-US");
+
+    public string GetString(string key) => key == "Size_Suffixes" ? "B;KB;MB;GB;TB;PB" : key;
+
+    public string Format(string key, params object?[] args) => $"{key}({string.Join('|', args)})";
+}
+
+/// <summary>Выполняет действие сразу (в тестах нет UI-потока).</summary>
+internal sealed class InlineDispatcher : IUiDispatcher
+{
+    public bool TryEnqueue(Action action)
+    {
+        action();
+        return true;
+    }
+}
+
+/// <summary>Копит действия до <see cref="RunAll"/> — для проверки слияния прогресса.</summary>
+internal sealed class QueuedDispatcher : IUiDispatcher
+{
+    private readonly Queue<Action> _queue = new();
+
+    public bool Accept { get; set; } = true;
+
+    public int Count => _queue.Count;
+
+    public bool TryEnqueue(Action action)
+    {
+        if (!Accept)
+        {
+            return false;
+        }
+
+        _queue.Enqueue(action);
+        return true;
+    }
+
+    public void RunAll()
+    {
+        while (_queue.TryDequeue(out var a))
+        {
+            a();
+        }
+    }
+}
+
+internal sealed class FakePicker : IFolderPicker
+{
+    public string? Result { get; set; }
+
+    public int Calls { get; private set; }
+
+    public Task<string?> PickFolderAsync()
+    {
+        Calls++;
+        return Task.FromResult(Result);
+    }
+}
+
+internal sealed class FakeCompactor : IMemoryCompactor
+{
+    private int _calls;
+
+    public int Calls => Volatile.Read(ref _calls);
+
+    public void Compact() => Interlocked.Increment(ref _calls);
+}
+
+internal sealed class FakeLog : IScanLog
+{
+    public List<string> Entries { get; } = [];
+
+    public void ScanStarted(string path, bool isVolumeRoot) => Add($"started {path} root={isVolumeRoot}");
+
+    public void ScanCompleted(ScanResult result) => Add($"completed cancelled={result.Cancelled}");
+
+    public void ScanFailed(Exception exception) => Add($"failed {exception.Message}");
+
+    public void UnaccountedNotShown(long difference) => Add($"unaccounted-not-shown {difference}");
+
+    public void UnaccountedSkipped(string volumeRoot, int status) => Add($"unaccounted-skipped {volumeRoot} {status}");
+
+    public void CommandLineOptionIgnored(string argument) => Add($"ignored {argument}");
+
+    private void Add(string s)
+    {
+        lock (Entries)
+        {
+            Entries.Add(s);
+        }
+    }
+}
+
+internal sealed class FakeVolumeService : IVolumeService
+{
+    public Dictionary<string, DriveKind> Kinds { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public Dictionary<string, Func<CancellationToken, Task<VolumeInfo>>> Infos { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public int InfoCalls { get; private set; }
+
+    public IReadOnlyList<string> GetVolumeRoots() => [.. Kinds.Keys];
+
+    public DriveKind GetDriveKind(string volumeRoot) => Kinds.TryGetValue(volumeRoot, out var k) ? k : DriveKind.Unknown;
+
+    public string? GetVolumeRoot(string path) =>
+        path.Length >= 3 && path[1] == ':' ? char.ToUpperInvariant(path[0]) + @":\" : null;
+
+    public Task<VolumeInfo> GetVolumeInfoAsync(string volumeRoot, CancellationToken cancellationToken)
+    {
+        InfoCalls++;
+        return Infos.TryGetValue(volumeRoot, out var f)
+            ? f(cancellationToken)
+            : Task.FromResult(VolumeInfo.Unavailable(volumeRoot, VolumeStatus.NotReady, 21));
+    }
+
+    public static VolumeInfo Ready(string root, long total, long free, StorageKind storage = StorageKind.Ssd, string? label = "System") =>
+        new(root, VolumeStatus.Ready, 0, DriveKind.Fixed, storage, label, "NTFS", 1, 4096, total, free, free);
+}
+
+/// <summary>Сканер: возвращает результат делегата; по умолчанию — <see cref="Trees.Sample"/>.</summary>
+internal sealed class FakeScanner : IScanner
+{
+    public Func<ScanTarget, IProgress<ScanProgress>?, CancellationToken, Task<ScanResult>> Handler { get; set; } =
+        (t, _, _) => Task.FromResult(Trees.Result(Trees.Sample(t.Path)));
+
+    public List<string> Targets { get; } = [];
+
+    public ScanOptions? LastOptions { get; private set; }
+
+    public ScannerKind Kind => ScannerKind.Api;
+
+    public bool CanScan(ScanTarget target) => true;
+
+    public Task<ScanResult> ScanAsync(ScanTarget target, ScanOptions options, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
+    {
+        lock (Targets)
+        {
+            Targets.Add(target.Path);
+        }
+
+        LastOptions = options;
+        return Handler(target, progress, cancellationToken);
+    }
+}
+
+internal static class Trees
+{
+    /// <summary>
+    /// root (корень)
+    ///   big\ (a.bin 600, sub\ (c.bin 100))
+    ///   small\ (b.bin 50)
+    ///   empty\
+    ///   z.txt 250
+    /// </summary>
+    public static FileTree Sample(string root = @"D:\Work")
+    {
+        var tree = new FileTree(root, NodeData.Directory());
+        var big = tree.AddChild(tree.Root, "big", NodeData.Directory());
+        tree.AddChild(big, "a.bin", File(600, new DateTime(2026, 1, 2)));
+        var sub = tree.AddChild(big, "sub", NodeData.Directory());
+        tree.AddChild(sub, "c.bin", File(100, new DateTime(2026, 3, 1)));
+        var small = tree.AddChild(tree.Root, "small", NodeData.Directory());
+        tree.AddChild(small, "b.bin", File(50, new DateTime(2025, 5, 5)));
+        tree.AddChild(tree.Root, "empty", NodeData.Directory());
+        tree.AddChild(tree.Root, "z.txt", File(250, new DateTime(2024, 1, 1)));
+        tree.Complete(attributeHardLinks: false);
+        return tree;
+    }
+
+    /// <summary>Корень с <paramref name="count"/> подпапками (для пакетного раскрытия).</summary>
+    public static FileTree Wide(int count)
+    {
+        var tree = new FileTree(@"C:\Wide", NodeData.Directory());
+        var parent = tree.AddChild(tree.Root, "many", NodeData.Directory());
+        for (int i = 0; i < count; i++)
+        {
+            var d = tree.AddChild(parent, $"d{i:D5}", NodeData.Directory());
+            tree.AddChild(d, "f", NodeData.File(i + 1, i + 1));
+        }
+
+        tree.Complete(attributeHardLinks: false);
+        return tree;
+    }
+
+    public static NodeId Find(FileTree tree, string relative)
+    {
+        var node = tree.Root;
+        foreach (string part in relative.Split('\\'))
+        {
+            var found = NodeId.None;
+            foreach (var child in tree.GetChildren(node))
+            {
+                if (tree.GetName(child).SequenceEqual(part))
+                {
+                    found = child;
+                    break;
+                }
+            }
+
+            if (found.IsNone)
+            {
+                throw new ArgumentException($"Node {relative} not found.");
+            }
+
+            node = found;
+        }
+
+        return node;
+    }
+
+    public static ScanResult Result(FileTree tree, bool cancelled = false, bool rootAccessible = true, IReadOnlyList<ScanError>? errors = null) =>
+        new(
+            tree,
+            cancelled,
+            rootAccessible,
+            errors?.Count ?? 0,
+            errors ?? [],
+            TimeSpan.FromSeconds(24),
+            new ScanStatistics(0, 0, 0, 0, 0, 0, 1, null, 0, 0, TimeSpan.Zero));
+
+    private static NodeData File(long size, DateTime lastWrite) =>
+        NodeData.File(size, size) with { LastWrite = lastWrite.ToFileTime() };
+}

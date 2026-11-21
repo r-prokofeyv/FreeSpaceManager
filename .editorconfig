@@ -391,3 +391,5 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 # Tests: underscores in test method names are allowed
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+# Tests: inline expected arrays in assertions are fine
+dotnet_diagnostic.CA1861.severity = none

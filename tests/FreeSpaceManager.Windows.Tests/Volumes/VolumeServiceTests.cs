@@ -69,4 +69,19 @@ public sealed class VolumeServiceTests
         var info = await new VolumeService(TimeSpan.Zero).GetVolumeInfoAsync(SystemRoot, TestContext.CancellationToken);
         Assert.AreEqual(VolumeStatus.Timeout, info.Status);
     }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-SCAN-01")]
+    public void GetDriveKind_SystemDriveFixed_MissingUnknownOrNoRoot()
+    {
+        var service = new VolumeService();
+        Assert.AreEqual(DriveKind.Fixed, service.GetDriveKind(SystemRoot));
+        Assert.AreEqual(DriveKind.Fixed, service.GetDriveKind(SystemRoot.TrimEnd('\\')));
+        var roots = service.GetVolumeRoots();
+        char? missing = Enumerable.Range('A', 26).Select(c => (char)c).Cast<char?>().FirstOrDefault(c => !roots.Contains($"{c}:\\"));
+        if (missing is { } letter)
+        {
+            CollectionAssert.DoesNotContain(new[] { DriveKind.Fixed, DriveKind.Removable, DriveKind.Network }, service.GetDriveKind($"{letter}:\\"));
+        }
+    }
 }

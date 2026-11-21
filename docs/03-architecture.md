@@ -51,14 +51,16 @@ FreeSpaceManager/
 ├─ src/
 │  ├─ FreeSpaceManager.Core/      # net10.0 — без Windows/WinUI: модель, агрегация, раскладки, hit-test, категории, политики, нормализация путей
 │  ├─ FreeSpaceManager.Windows/   # net10.0-windows10.0.26100.0 — CsWin32: сканеры, тома, shell-операции, реестр
-│  └─ FreeSpaceManager.App/       # WinUI 3: Views, ViewModels, Win2D-рендеры, ресурсы, DI
+│  ├─ FreeSpaceManager.Presentation/ # net10.0 — ViewModel и логика представления без типов WinUI (CommunityToolkit.Mvvm)
+│  └─ FreeSpaceManager.App/       # WinUI 3: Views, адаптеры сервисов UI (DispatcherQueue, пикеры, ресурсы), Win2D-рендеры, DI
 ├─ tests/
 │  ├─ FreeSpaceManager.Core.Tests/
+│  ├─ FreeSpaceManager.Presentation.Tests/ # тесты ViewModel на фейках сервисов
 │  └─ FreeSpaceManager.Windows.Tests/   # интеграционные, только во временных папках
 └─ tools/ScanBench/               # бенчмарк сканера + генератор синтетического датасета (seed)
 ```
 
-Зависимости: `App → Windows → Core`, `App → Core`. Win2D — только в App.
+Зависимости: `App → Presentation → Core`, `App → Windows → Core`. Win2D — только в App. Presentation (решение владельца в I2) не ссылается на WinUI и Windows: UI-поток, строки .resw, пикер папок и сбор памяти — через интерфейсы (`IUiDispatcher`, `IStringProvider`, `IFolderPicker`, `IMemoryCompactor`), реализации — в App.
 
 ## 4. Архитектурный стиль
 - **MVVM** (CommunityToolkit.Mvvm), `x:Bind`; code-behind — только визуальная логика (рендер, pointer-события диаграммы).
