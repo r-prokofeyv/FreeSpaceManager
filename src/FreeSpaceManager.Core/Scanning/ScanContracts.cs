@@ -82,7 +82,8 @@ public sealed record ScanStatistics(
     int Parallelism,
     HardLinkMethod? HardLinkMethodUsed,
     long AllocationRefined,
-    long AllocationProbes);
+    long AllocationProbes,
+    TimeSpan CompleteElapsed);
 
 /// <summary>Результат скана: дерево (завершённое) и сведения об ошибках.</summary>
 public sealed record ScanResult(
