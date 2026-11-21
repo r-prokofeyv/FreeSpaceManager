@@ -56,6 +56,9 @@ public interface IVolumeService
     /// <summary>Корни томов с буквами (<c>GetLogicalDrives</c>) — мгновенно, без обращения к устройствам.</summary>
     IReadOnlyList<string> GetVolumeRoots();
 
+    /// <summary>Тип диска (<c>GetDriveTypeW</c>) — без обращения к данным устройства; для фильтра стартового экрана (FR-SCAN-01).</summary>
+    DriveKind GetDriveKind(string volumeRoot);
+
     /// <summary>Корень тома, на котором лежит путь, или <see langword="null"/>.</summary>
     string? GetVolumeRoot(string path);
 

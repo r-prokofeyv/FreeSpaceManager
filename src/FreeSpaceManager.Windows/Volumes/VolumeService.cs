@@ -37,6 +37,13 @@ public sealed class VolumeService : IVolumeService
         return roots;
     }
 
+    public DriveKind GetDriveKind(string volumeRoot)
+    {
+        ArgumentNullException.ThrowIfNull(volumeRoot);
+        string root = volumeRoot.EndsWith('\\') ? volumeRoot : volumeRoot + "\\";
+        return (DriveKind)PInvoke.GetDriveType(root);
+    }
+
     public string? GetVolumeRoot(string path)
     {
         ArgumentNullException.ThrowIfNull(path);

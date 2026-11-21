@@ -26,11 +26,13 @@
   <ItemGroup>
     <ProjectReference Include="..\FreeSpaceManager.Core\FreeSpaceManager.Core.csproj" />
     <ProjectReference Include="..\FreeSpaceManager.Windows\FreeSpaceManager.Windows.csproj" />
+    <ProjectReference Include="..\FreeSpaceManager.Presentation\FreeSpaceManager.Presentation.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.Sizers" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Extensions.Hosting" />

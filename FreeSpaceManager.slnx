@@ -10,10 +10,12 @@
       <Platform Project="x64" />
     </Project>
     <Project Path="src/FreeSpaceManager.Core/FreeSpaceManager.Core.csproj" />
+    <Project Path="src/FreeSpaceManager.Presentation/FreeSpaceManager.Presentation.csproj" />
     <Project Path="src/FreeSpaceManager.Windows/FreeSpaceManager.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FreeSpaceManager.Core.Tests/FreeSpaceManager.Core.Tests.csproj" />
+    <Project Path="tests/FreeSpaceManager.Presentation.Tests/FreeSpaceManager.Presentation.Tests.csproj" />
     <Project Path="tests/FreeSpaceManager.Windows.Tests/FreeSpaceManager.Windows.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
