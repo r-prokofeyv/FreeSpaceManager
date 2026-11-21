@@ -55,7 +55,7 @@ static void PrintUsage()
 {
     Console.WriteLine("""
         Usage:
-          scan <path> [--runs N] [--parallelism N] [--links off|auto|byname|byhandle]
+          scan <path> [--runs N] [--parallelism N] [--links off|auto|byname|byhandle] [--no-expand-cloud]
               Scan N times (first run warms the cache), print time, counts, sizes, aggregation time,
               Private Bytes after full GC with the last tree loaded (NFR-PERF-01/02/06).
           links <path> [--runs N] [--parallelism N] [--sub <relative path>]...
@@ -87,6 +87,8 @@ namespace ScanBench
 
         public bool DryRun { get; private set; }
 
+        public bool NoExpandCloud { get; private set; }
+
         public List<string> Subpaths { get; } = [];
 
         public static Options Parse(ReadOnlySpan<string> args)
@@ -103,6 +105,7 @@ namespace ScanBench
                     case "--seed": o.Seed = int.Parse(args[++i], CultureInfo.InvariantCulture); break;
                     case "--sub": o.Subpaths.Add(args[++i]); break;
                     case "--dry-run": o.DryRun = true; break;
+                    case "--no-expand-cloud": o.NoExpandCloud = true; break;
                     default:
                         if (a.StartsWith("--", StringComparison.Ordinal) || o.Target is not null)
                         {
@@ -122,6 +125,7 @@ namespace ScanBench
         public ScanOptions ScanOptions(string links) => new()
         {
             Parallelism = Parallelism,
+            DoNotExpandNotLoadedCloudFolders = NoExpandCloud,
             CountHardLinks = links != "off",
             HardLinkMethod = links switch
             {
