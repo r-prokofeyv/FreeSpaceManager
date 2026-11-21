@@ -90,6 +90,24 @@ public static class ReparsePolicy
     public static bool MayQueryLinkCount(uint attributes) =>
         (attributes & (FileAttributeBits.Directory | FileAttributeBits.ReparsePoint | FileAttributeBits.NeverOpenMask)) == 0;
 
+    /// <summary>
+    /// Предел резидентных данных: файл не больше этого размера может храниться целиком в записи MFT
+    /// (размер на диске 0 — корректно). Для записей MFT 1 КБ (по умолчанию NTFS).
+    /// </summary>
+    public const long ResidentDataLimit = 1024;
+
+    /// <summary>
+    /// Размер на диске из записи каталога подозрителен и требует уточнения отдельным запросом (решение владельца
+    /// по I1, «вариант B»): у WOF-сжатых файлов <c>wof.sys</c> скрывает reparse-точку, и перечисление отдаёт
+    /// AllocationSize = 0, хотя данные занимают кластеры. Запрашивать можно только обычные локальные файлы
+    /// (<see cref="MayQueryLinkCount"/>); sparse-файлы с нулевым размером на диске законны.
+    /// </summary>
+    public static bool NeedsAllocationProbe(uint attributes, long logical, long allocated) =>
+        allocated == 0
+        && logical > ResidentDataLimit
+        && (attributes & FileAttributeBits.SparseFile) == 0
+        && MayQueryLinkCount(attributes);
+
     /// <summary>Флаги модели для записи.</summary>
     public static NodeTraits TraitsFor(uint attributes, uint reparseTag, EntryDisposition disposition)
     {

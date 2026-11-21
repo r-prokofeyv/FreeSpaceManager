@@ -214,7 +214,7 @@ public sealed class ApiScannerTests
     [DataRow(HardLinkMethod.Auto)]
     public async Task Scan_HardLinks_CountedOnce_OwnerIsMinimalPath(HardLinkMethod method)
     {
-        if (method == HardLinkMethod.ByName && !HardLinkProbe.ByNameAvailable)
+        if (method == HardLinkMethod.ByName && !FileStatProbe.ByNameAvailable)
         {
             Assert.Inconclusive("GetFileInformationByName is not available on this OS.");
         }
@@ -236,7 +236,7 @@ public sealed class ApiScannerTests
         Assert.AreEqual(51_000, tree.GetInfo(tree.Root).Logical);
         Assert.AreEqual(3, counted.Statistics.HardLinkedFiles);
         Assert.AreEqual(4, counted.Statistics.HardLinkProbes);
-        Assert.AreEqual(HardLinkProbe.Resolve(method), counted.Statistics.HardLinkMethodUsed);
+        Assert.AreEqual(FileStatProbe.Resolve(method), counted.Statistics.HardLinkMethodUsed);
 
         Assert.AreEqual(151_000, uncounted.Tree.GetInfo(uncounted.Tree.Root).Logical);
         Assert.AreEqual(0, uncounted.Statistics.HardLinkProbes);
@@ -268,28 +268,45 @@ public sealed class ApiScannerTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-04")]
-    public async Task Scan_CompressedFiles_AllocatedFromDirectoryEntry()
+    [DataRow(false, HardLinkMethod.Auto)]
+    [DataRow(true, HardLinkMethod.ByName)]
+    [DataRow(true, HardLinkMethod.ByHandle)]
+    public async Task Scan_CompressedFiles_AllocatedOnDisk(bool countLinks, HardLinkMethod method)
     {
+        if (method == HardLinkMethod.ByName && !FileStatProbe.ByNameAvailable)
+        {
+            Assert.Inconclusive("GetFileInformationByName is not available on this OS build.");
+        }
+
         using var temp = new TempTree();
         string ntfs = temp.TextFile(@"c\ntfs.txt", 1 << 20);
         string lzx = temp.TextFile(@"c\lzx.txt", 1 << 20);
+        temp.File(@"c\plain.bin", 100_000);
         TempTree.Run("compact.exe", $"/c \"{ntfs}\"");
         TempTree.Run("compact.exe", $"/c /exe:lzx \"{lzx}\"");
 
-        var result = await ScanAsync(temp.Root, Multi);
+        var result = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4, CountHardLinks = countLinks, HardLinkMethod = method });
 
+        // NTFS-сжатие: размер на диске из записи каталога корректен, уточнение не нужно.
         var n = result.Tree.GetInfo(Find(result.Tree, @"c\ntfs.txt"));
         Assert.AreEqual(new FileInfo(ntfs).Length, n.Logical);
         Assert.IsTrue((n.Attributes & FileAttributeBits.Compressed) != 0);
+        Assert.IsGreaterThan(0, n.Allocated);
         Assert.IsLessThan(n.Logical / 2, n.Allocated, "NTFS-compressed allocation");
 
-        // Фильтр wof.sys скрывает reparse-точку WOF: в записи каталога нет ни атрибута, ни тега (проверено 2026-11-20),
-        // но AllocationSize — уже сжатый размер.
+        // WOF/LZX: wof.sys скрывает reparse-точку (нет ни атрибута, ни тега), запись каталога даёт AllocationSize = 0
+        // (проверено 2026-11-21). Размер уточняется отдельным запросом (решение владельца, вариант B).
         var l = result.Tree.GetInfo(Find(result.Tree, @"c\lzx.txt"));
         Assert.AreEqual(new FileInfo(lzx).Length, l.Logical);
         Assert.IsFalse(l.IsDirectory);
-        Assert.IsLessThan(l.Logical / 2, l.Allocated, $"WOF/LZX allocation {l.Allocated}, tag 0x{l.ReparseTag:X8}");
+        Assert.IsGreaterThan(0, l.Allocated, "WOF/LZX allocation must be refined");
+        Assert.IsLessThan(l.Logical / 2, l.Allocated, $"WOF/LZX allocation {l.Allocated}");
+        Assert.AreEqual(1, result.Statistics.AllocationRefined);
+        Assert.AreEqual(countLinks ? 0 : 1, result.Statistics.AllocationProbes, "only the suspicious file is probed");
         TestContext.WriteLine($"LZX: logical {l.Logical}, allocated {l.Allocated}, attributes 0x{l.Attributes:X}, tag 0x{l.ReparseTag:X8}");
+
+        // Обычный файл не уточняется.
+        Assert.IsGreaterThanOrEqualTo(100_000L, result.Tree.GetInfo(Find(result.Tree, @"c\plain.bin")).Allocated);
     }
 
     [TestMethod]
