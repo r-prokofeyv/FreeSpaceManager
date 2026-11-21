@@ -5,6 +5,7 @@
 | [i0-s1-controls.md](i0-s1-controls.md) | I0 | Интерактив контролов спайка S1 (то, что не проверено автоматически) |
 | [cold-start.md](cold-start.md) | I0 → I6 | Холодный старт (NFR-PERF-03) |
 | [cloud-files.md](cloud-files.md) | I1 | OneDrive-заглушки не гидратируются (FR-SCAN-07 КП1) |
+| [i2-ui.md](i2-ui.md) | I2 | Стартовый экран, прогресс, дерево и «Содержимое», окно и настройки, UNC |
 | [deletion.md](deletion.md) | I5 | Удаление: Корзина, навсегда, том без Корзины, отсутствие shell-диалогов |
 | [reliability.md](reliability.md) | I6 | NFR-REL-01, -03, -04 |
 
