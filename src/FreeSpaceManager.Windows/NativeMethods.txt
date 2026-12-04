@@ -41,3 +41,12 @@ ILFindLastID
 ILFree
 SHObjectProperties
 SHOP_TYPE
+SHCreateItemFromParsingName
+FileOperation
+IFileOperation
+IFileOperationProgressSink
+IShellItem
+FILEOPERATION_FLAGS
+SIGDN
+_SICHINTF
+S_OK

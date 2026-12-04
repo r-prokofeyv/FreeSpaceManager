@@ -267,6 +267,30 @@ internal sealed class FakeShell : FreeSpaceManager.Core.Shell.IShellService
         Properties.Add(path);
         return Task.FromResult(Outcome);
     }
+
+    /// <summary>Requested deletions; nothing is deleted.</summary>
+    public List<IReadOnlyList<string>> Deletes { get; } = [];
+
+    /// <summary>Deletion answer; by default every object goes to the Recycle Bin.</summary>
+    public Func<IReadOnlyList<string>, Task<FreeSpaceManager.Core.Shell.DeleteResult>> DeleteHandler { get; set; } =
+        paths => Task.FromResult(Uniform(paths, FreeSpaceManager.Core.Shell.DeleteOutcome.Recycled));
+
+    public int RecycleBinOpened { get; private set; }
+
+    public static FreeSpaceManager.Core.Shell.DeleteResult Uniform(IReadOnlyList<string> paths, FreeSpaceManager.Core.Shell.DeleteOutcome outcome) =>
+        new([.. paths.Select(p => new FreeSpaceManager.Core.Shell.DeleteItemResult(p, outcome, []))]);
+
+    public Task<FreeSpaceManager.Core.Shell.DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
+    {
+        Deletes.Add(paths);
+        return DeleteHandler(paths);
+    }
+
+    public Task<FreeSpaceManager.Core.Shell.ShellOutcome> OpenRecycleBinAsync(CancellationToken cancellationToken)
+    {
+        RecycleBinOpened++;
+        return Task.FromResult(Outcome);
+    }
 }
 
 internal sealed class FakeClipboard : IClipboard
@@ -306,6 +330,10 @@ internal sealed class FakeActionLog : IActionLog
 
     public void ActionCompleted(FileAction action, int objects, int win32Error, IReadOnlyList<string> paths) =>
         Entries.Add((action, objects, win32Error, paths));
+
+    public List<FreeSpaceManager.Core.Shell.DeleteResult> Deletes { get; } = [];
+
+    public void DeleteCompleted(FreeSpaceManager.Core.Shell.DeleteResult result) => Deletes.Add(result);
 }
 
 internal sealed class FakeActions

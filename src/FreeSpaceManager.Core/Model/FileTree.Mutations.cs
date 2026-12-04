@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>Hard links (FR-SCAN-09) and model mutations (ARC-05).</summary>
@@ -56,18 +58,118 @@ public sealed partial class FileTree
     /// Removes a subtree: subtracts it from ancestor aggregates, frees the slots (generation++),
     /// and if needed passes "ownership" of a hard link group to another node.
     /// </summary>
-    public void RemoveSubtree(NodeId id)
+    public RemovalResult RemoveSubtree(NodeId id)
     {
-        int index = Resolve(id);
-        if (index == RootIndex)
+        Resolve(id);
+        return RemoveSubtrees([id]);
+    }
+
+    /// <summary>
+    /// Removes several subtrees at once (deletion, FR-ACT-09): nodes nested in other removed nodes and already invalid
+    /// ids are skipped; ancestor aggregates are reduced, hard link groups are re-attributed, children of every changed
+    /// folder are re-sorted, the model version grows once.
+    /// </summary>
+    /// <returns>How many subtrees were removed and how much the root total decreased (hard links counted once).</returns>
+    public RemovalResult RemoveSubtrees(IReadOnlyList<NodeId> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var selected = new HashSet<int>();
+        foreach (var id in ids)
         {
-            throw new InvalidOperationException("The root cannot be removed.");
+            if (!IsValid(id))
+            {
+                continue;
+            }
+
+            if (id.Index == RootIndex)
+            {
+                throw new InvalidOperationException("The root cannot be removed.");
+            }
+
+            selected.Add(id.Index);
         }
 
+        var top = new List<int>(selected.Count);
+        foreach (int index in selected)
+        {
+            bool nested = false;
+            for (int p = _nodes[index].Parent; p >= 0 && !nested; p = _nodes[p].Parent)
+            {
+                nested = selected.Contains(p);
+            }
+
+            if (!nested)
+            {
+                top.Add(index);
+            }
+        }
+
+        if (top.Count == 0)
+        {
+            return default;
+        }
+
+        ref Node root = ref _nodes[RootIndex];
+        long logicalBefore = root.Logical;
+        long allocatedBefore = root.Allocated;
         var affected = new HashSet<int>();
-        RemoveInternal(index, affected);
-        ReattributeGroups(affected);
+        var changed = new HashSet<int>();
+        foreach (int index in top)
+        {
+            int parent = _nodes[index].Parent;
+            RemoveInternal(index, affected);
+            AddChain(parent, changed);
+        }
+
+        ReattributeGroups(affected, changed);
+        int[] buffer = ArrayPool<int>.Shared.Rent(256);
+        try
+        {
+            foreach (int folder in changed)
+            {
+                SortNode(folder, SortMode, ref buffer);
+            }
+        }
+        finally
+        {
+            ArrayPool<int>.Shared.Return(buffer);
+        }
+
         BumpVersion();
+        root = ref _nodes[RootIndex];
+        return new RemovalResult(top.Count, logicalBefore - root.Logical, allocatedBefore - root.Allocated);
+    }
+
+    /// <summary>
+    /// A descendant of <paramref name="ancestor"/> by a relative path ("a\b\c.txt", names case-insensitive),
+    /// or <see cref="NodeId.None"/> if there is no such node.
+    /// </summary>
+    public NodeId FindDescendant(NodeId ancestor, string relativePath)
+    {
+        ArgumentNullException.ThrowIfNull(relativePath);
+        var node = ancestor;
+        Resolve(node);
+        foreach (var part in relativePath.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var found = NodeId.None;
+            foreach (var child in GetChildren(node))
+            {
+                if (GetName(child).Equals(part, StringComparison.OrdinalIgnoreCase))
+                {
+                    found = child;
+                    break;
+                }
+            }
+
+            if (found.IsNone)
+            {
+                return NodeId.None;
+            }
+
+            node = found;
+        }
+
+        return node;
     }
 
     /// <summary>
@@ -289,8 +391,11 @@ public sealed partial class FileTree
         }
     }
 
-    /// <summary>Re-attribution of groups after a mutation, adjusting ancestor aggregates.</summary>
-    private void ReattributeGroups(HashSet<int> groups)
+    /// <summary>
+    /// Re-attribution of groups after a mutation, adjusting ancestor aggregates; folders whose aggregates changed
+    /// are added to <paramref name="changed"/>.
+    /// </summary>
+    private void ReattributeGroups(HashSet<int> groups, HashSet<int>? changed = null)
     {
         if (!HardLinksAttributed)
         {
@@ -319,7 +424,19 @@ public sealed partial class FileTree
                 long sign = shouldBeDup ? -1 : 1;
                 n.Flags ^= NodeTraits.HardLinkDup;
                 AddToAncestors(n.Parent, sign * n.Logical, sign * n.Allocated, 0, 0);
+                if (changed is not null)
+                {
+                    AddChain(n.Parent, changed);
+                }
             }
+        }
+    }
+
+    /// <summary>Adds the folder and all its ancestors (their aggregates changed — children must be re-sorted).</summary>
+    private void AddChain(int folder, HashSet<int> changed)
+    {
+        for (int i = folder; i >= 0 && changed.Add(i); i = _nodes[i].Parent)
+        {
         }
     }
 
@@ -352,3 +469,9 @@ public sealed partial class FileTree
         return c != 0 ? c : string.CompareOrdinal(a, b);
     }
 }
+
+/// <summary>Result of <see cref="FileTree.RemoveSubtrees"/>: removed subtrees and the decrease of the root totals.</summary>
+/// <param name="Removed">Number of removed subtrees (nested and invalid ids are not counted).</param>
+/// <param name="Logical">Logical size by which the root decreased.</param>
+/// <param name="Allocated">"On disk" size by which the root decreased (0 for a file whose hard links remain, FR-ACT-09).</param>
+public readonly record struct RemovalResult(int Removed, long Logical, long Allocated);

@@ -56,11 +56,11 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 - **Categories**: colored tag, bar, size, count; click → files of the category.
 - **Extensions** (`WinUI.TableView`): .ext | Category | Size | Files | Average.
 
-## UX-08 Deletion (Recycle Bin only, ADR-017)
+## UX-08 Deletion (as in File Explorer, ADR-017)
 - "Delete" — button on the "Selection" card, menu item, Del; acts on the current selection.
-- **Unavailable in advance** (protected path, volume without Recycle Bin, network, path ≥ 260, volume unavailable): a hint (`ToolTip` / menu item caption) with the reason; for system files — the right way (`powercfg /h off`, "Disk Cleanup").
-- **Dialog** (`ContentDialog`): "Move 7 items (18.4 GB) to the Recycle Bin?"; the first 5 paths + "and 2 more"; `InfoBar` Warning for Warn paths and `Incomplete` folders ("contents not fully scanned"); Primary (default) — "Move to Recycle Bin", Close — "Cancel".
-- **After:** Success "Moved 18.4 GB to the Recycle Bin. Space will be freed after the Recycle Bin is emptied. [Open Recycle Bin]"; on failures — Warning "Could not delete M items" with a list of reasons (in use, access denied, changed after scanning).
+- **No own dialog:** confirmation (if the user turned it on in File Explorer), progress, "File in use", "Delete permanently?" — Windows windows owned by the main window.
+- **Unavailable:** for the scan root (hint "analyze its parent folder"); while a deletion is running — all actions and F5.
+- **After** (InfoBar Success): "Moved 18.4 GB to the Recycle Bin. The space will be freed after the Recycle Bin is emptied. [Open Recycle Bin]"; plus "Deleted permanently: Y." and "Not deleted: N items." when that happened. Nothing went (the user said "No") — no message.
 
 ## UX-09 Keyboard
 Implementation — `KeyboardAccelerator`.
@@ -74,7 +74,7 @@ Implementation — `KeyboardAccelerator`.
 | ↑/↓ (on the diagram) | To parent / to first child |
 | Arrows (in lists) | Standard navigation |
 | Menu, Shift+F10 | Context menu |
-| Del | Delete selection to Recycle Bin (with confirmation) |
+| Del | Delete the selection to the Recycle Bin, as in File Explorer |
 | Ctrl+E | Show in File Explorer |
 | Ctrl+Shift+C | Copy path |
 | Alt+Enter | Properties (single item) |

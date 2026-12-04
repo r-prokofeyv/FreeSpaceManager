@@ -13,13 +13,14 @@ using Windows.Win32.UI.Shell.Common;
 namespace FreeSpaceManager.Windows.Shell;
 
 /// <summary>
-/// Shell operations (ARC-11): Open, Show in File Explorer, Properties. All calls run on a dedicated STA thread.
+/// Shell operations (ARC-11): Open, Show in File Explorer, Properties, Delete, Open Recycle Bin. All calls run on a dedicated STA thread.
 /// The app does not open files with data access (NFR-SAFE-01): the object is passed to Windows.
 /// </summary>
 public sealed unsafe class ShellService : IShellService, IDisposable
 {
     private const uint SeeMaskNoAsync = 0x00000100;
     private const int ShowNormal = 1;
+    private const string RecycleBinFolder = "shell:RecycleBinFolder";
 
     private readonly StaThread _thread = new("FSM shell");
 
@@ -51,6 +52,29 @@ public sealed unsafe class ShellService : IShellService, IDisposable
         ArgumentException.ThrowIfNullOrEmpty(path);
         return RunAsync(() => ShowProperties(path), cancellationToken);
     }
+
+    /// <inheritdoc/>
+    public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled<DeleteResult>(cancellationToken);
+        }
+
+        if (paths.Count == 0)
+        {
+            return Task.FromResult(new DeleteResult([]));
+        }
+
+        // Not WaitAsync(token): once started, the operation is finished by Windows and its result must reach the model.
+        string[] copy = [.. paths];
+        return _thread.InvokeAsync(() => FileOperationRunner.Run(copy, OwnerWindow));
+    }
+
+    /// <inheritdoc/>
+    public Task<ShellOutcome> OpenRecycleBinAsync(CancellationToken cancellationToken) =>
+        RunAsync(() => Open(RecycleBinFolder), cancellationToken);
 
     public void Dispose() => _thread.Dispose();
 

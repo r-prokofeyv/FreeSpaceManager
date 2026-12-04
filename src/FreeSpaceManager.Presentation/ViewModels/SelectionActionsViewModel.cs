@@ -18,10 +18,16 @@ public enum ActivePane
     Content = 1,
 }
 
+/// <summary>Object to delete: the node and its path taken when the command started.</summary>
+internal readonly record struct DeleteTarget(NodeId Id, string Path);
+
+/// <summary>What deletion changed in the model (for the message, ADR-010).</summary>
+internal sealed record DeletionSummary(int Recycled, int Destroyed, int NotDeleted, long RecycledBytes, long DestroyedBytes);
+
 /// <summary>
-/// "Selected" card and actions on the selection (FR-ACT-01..04, FR-VIZ-08; UX-02, UX-09): Open, Show in File Explorer,
-/// Copy path, Properties. Selection is <see cref="NodeId"/>; nodes are validated before an action (FR-MODEL-01).
-/// User paths are not written to the Info log (NFR-LOG-01).
+/// "Selected" card and actions on the selection (FR-ACT-01..04, FR-ACT-06, FR-VIZ-08; UX-02, UX-08, UX-09): Open,
+/// Show in File Explorer, Copy path, Properties, Delete. Selection is <see cref="NodeId"/>; nodes are validated before
+/// an action (FR-MODEL-01). User paths are not written to the Info log (NFR-LOG-01).
 /// </summary>
 public sealed partial class SelectionActionsViewModel : ObservableObject
 {
@@ -29,13 +35,20 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     private readonly DisplayContext _display;
     private readonly SizeModeSelector _size;
     private readonly FileActionServices _services;
+    private readonly Func<IReadOnlyList<DeleteTarget>, DeleteResult, Task<DeletionSummary>> _applyDeletion;
 
-    internal SelectionActionsViewModel(Func<FileTree> tree, DisplayContext display, SizeModeSelector size, FileActionServices services)
+    internal SelectionActionsViewModel(
+        Func<FileTree> tree,
+        DisplayContext display,
+        SizeModeSelector size,
+        FileActionServices services,
+        Func<IReadOnlyList<DeleteTarget>, DeleteResult, Task<DeletionSummary>> applyDeletion)
     {
         _tree = tree;
         _display = display;
         _size = size;
         _services = services;
+        _applyDeletion = applyDeletion;
     }
 
     /// <summary>Selected nodes in list order.</summary>
@@ -58,6 +71,25 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsActionErrorOpen { get; set; }
 
+    /// <summary>A deletion is running (Windows windows may be open): actions and F5 are unavailable.</summary>
+    [ObservableProperty]
+    public partial bool IsDeleting { get; private set; }
+
+    /// <summary>Why "Delete" is unavailable for the selection (the scan root), or an empty string.</summary>
+    [ObservableProperty]
+    public partial string DeleteHint { get; private set; } = string.Empty;
+
+    /// <summary>Deletion result: "Moved X to the Recycle Bin…" (ADR-010, UX-08).</summary>
+    [ObservableProperty]
+    public partial string DeleteMessage { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsDeleteMessageOpen { get; set; }
+
+    /// <summary>Something went to the Recycle Bin: the message offers to open it.</summary>
+    [ObservableProperty]
+    public partial bool CanOpenRecycleBin { get; private set; }
+
     private FileTree Tree => _tree();
 
     /// <summary>New selection (from <see cref="ResultsViewModel"/>): the card and command availability.</summary>
@@ -65,10 +97,63 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     {
         Selection = selection;
         UpdateCard();
-        OpenCommand.NotifyCanExecuteChanged();
-        ShowInExplorerCommand.NotifyCanExecuteChanged();
-        CopyPathCommand.NotifyCanExecuteChanged();
-        PropertiesCommand.NotifyCanExecuteChanged();
+        var tree = Tree;
+        DeleteHint = tree.IsValid(tree.Root) && selection.Contains(tree.Root) ? _display.Strings.GetString("Delete_RootHint") : string.Empty;
+        NotifyCommands();
+    }
+
+    partial void OnIsDeletingChanged(bool value) => NotifyCommands();
+
+    /// <summary>
+    /// Del, button, menu (FR-ACT-06, ADR-017): to the Recycle Bin as in File Explorer — Windows asks for confirmation if the
+    /// user turned it on, shows progress and errors, and asks before a permanent deletion. The model then drops exactly
+    /// what is gone from disk (FR-ACT-09).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    public async Task DeleteAsync()
+    {
+        if (!CanDelete())
+        {
+            return;
+        }
+
+        var tree = Tree;
+        List<DeleteTarget> targets = [.. Selection.Select(id => new DeleteTarget(id, tree.GetFullPath(id)))];
+        List<string> paths = [.. targets.Select(t => t.Path)];
+        IsDeleting = true;
+        IsActionErrorOpen = false;
+        IsDeleteMessageOpen = false;
+        try
+        {
+            DeleteResult result;
+            try
+            {
+                result = await _services.Shell.DeleteAsync(paths, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Report(FileAction.Delete, ShellOutcome.Failure(ex.HResult), paths);
+                return;
+            }
+
+            _services.Log.DeleteCompleted(result);
+            if (ReferenceEquals(tree, Tree))
+            {
+                ShowDeleteResult(await _applyDeletion(targets, result));
+            }
+        }
+        finally
+        {
+            IsDeleting = false;
+        }
+    }
+
+    /// <summary>"Open Recycle Bin" in the deletion message (ADR-010).</summary>
+    [RelayCommand]
+    public async Task OpenRecycleBinAsync()
+    {
+        var outcome = await RunShellAsync(() => _services.Shell.OpenRecycleBinAsync(CancellationToken.None));
+        Report(FileAction.OpenRecycleBin, outcome, []);
     }
 
     /// <summary>Open (Enter, double-click, menu; FR-ACT-01, ADR-018): as in File Explorer; a cloud one — with a warning.</summary>
@@ -180,9 +265,51 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         Report(FileAction.Open, outcome, [path]);
     }
 
-    private bool CanActOnOne() => Selection.Count == 1 && IsActionable(Selection[0]);
+    private bool CanActOnOne() => !IsDeleting && Selection.Count == 1 && IsActionable(Selection[0]);
 
-    private bool CanActOnAll() => Selection.Count > 0 && Selection.All(IsActionable);
+    private bool CanActOnAll() => !IsDeleting && Selection.Count > 0 && Selection.All(IsActionable);
+
+    /// <summary>The scan root is not deleted: the model cannot remove its root (<see cref="DeleteHint"/>).</summary>
+    private bool CanDelete() => CanActOnAll() && !Selection.Contains(Tree.Root);
+
+    private void NotifyCommands()
+    {
+        OpenCommand.NotifyCanExecuteChanged();
+        ShowInExplorerCommand.NotifyCanExecuteChanged();
+        CopyPathCommand.NotifyCanExecuteChanged();
+        PropertiesCommand.NotifyCanExecuteChanged();
+        DeleteCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Message after deletion (ADR-010): no promise of free space while files are in the Recycle Bin; nothing gone — no message.</summary>
+    private void ShowDeleteResult(DeletionSummary summary)
+    {
+        if (summary.Recycled + summary.Destroyed == 0)
+        {
+            return;
+        }
+
+        var strings = _display.Strings;
+        var parts = new List<string>(3);
+        if (summary.Recycled > 0)
+        {
+            parts.Add(strings.Format("Delete_RecycledFormat", _display.Size(summary.RecycledBytes)));
+        }
+
+        if (summary.Destroyed > 0)
+        {
+            parts.Add(strings.Format("Delete_DestroyedFormat", _display.Size(summary.DestroyedBytes)));
+        }
+
+        if (summary.NotDeleted > 0)
+        {
+            parts.Add(strings.Format("Delete_NotDeletedFormat", _display.Count(summary.NotDeleted)));
+        }
+
+        DeleteMessage = string.Join(" ", parts);
+        CanOpenRecycleBin = summary.Recycled > 0;
+        IsDeleteMessageOpen = true;
+    }
 
     /// <summary>The node exists in the model and corresponds to an object on disk (not "unaccounted").</summary>
     private bool IsActionable(NodeId id)

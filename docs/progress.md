@@ -10,40 +10,48 @@
 
 **I2. UI and scanning — confirmed 2026-12-04.** Presentation project (ViewModels without WinUI), main window, start screen, progress and cancellation, tree and "Contents", Up, breadcrumbs, F5, window state saving, `SettingsStore`, GC Aggressive after a scan (fixed a tree leak between scans), diagnostics `FSM_UI_LAG_PROBE` / `FSM_LOG_DEBUG`. UI pauses outside a scan (up to 250 ms) accepted by the owner; optimization — I7.5. 324 tests.
 
+**I3.1. Safe actions — confirmed 2026-12-04.** Open (as in File Explorer, ADR-018), Show in File Explorer, Copy path, Properties; `StaThread` for shell calls; multi-row selection in "Contents"; cloud warning before opening. 393 tests.
+
 **Plan revision — 2026-12-04.** New order of stages I3–I7 (plan.md). Deletion only to the Windows Recycle Bin (ADR-017): "Deferred", permanent deletion and drag-to-"Deferred" are excluded.
 
-## Current item: I3.1 Safe actions (2026-12-04) — awaiting owner confirmation
+## Current item: I3.2 Deletion to the Recycle Bin — as in File Explorer (2026-12-04) — awaiting owner confirmation
 
-### Owner decisions (before start)
-1. "Open" — as in File Explorer, Windows decides (ADR-018).
-2. Cloud file not downloaded (online-only) — warning with the size, default "Cancel".
-3. Selecting multiple rows in "Contents" — in this item.
+### Owner decisions (2026-12-04)
+1. Deletion works as in File Explorer, Windows decides: no own confirmation dialog, progress or error summary; confirmation by the user's Explorer setting, "File in use" and "Delete permanently?" are Windows windows (ADR-017).
+2. No own list of protected folders: Windows permissions protect the system, the program runs without administrator rights. I3.3 and I3.4 are excluded (FR-ACT-08, ARC-12 too).
+3. Condition: only if Windows really handles it — checked by spike S2 `--explorer` before the code.
+
+### Spike S2 `--explorer` (ADR-017 facts)
+- Without `FOF_NOCONFIRMATION` Windows follows the user's confirmation setting itself and **always** asks before a permanent deletion (network path); **with** that flag an object without a Recycle Bin is destroyed silently. So the plan's idea "read the setting and pass `FOF_NOCONFIRMATION` when it is off" was dropped: the flag is never set, the setting is not read.
+- "File in use" → "Skip": `PostDeleteItem` reports success codes (`0x0027000B`, `0x00270005`) without a new item for a file that stays on disk. So "success without a new item = deleted permanently" from the plan is wrong; only `S_OK`/`0x00270008` count, and existence on disk is checked after the operation.
+- A 392-character path went to the Recycle Bin (8.3 names): no "Delete permanently?" there; items are matched by `IShellItem::Compare`.
+- "Cancel" in the progress window: reports match exactly what went.
 
 ### Done
-- **Core** `Shell/`: `IShellService`, `ShellOutcome` (cancelling a Windows window is not an error), `ExplorerSelection.Group` (one Explorer window per folder, volume root separately, threshold of 5 windows), `OpenPolicy.RequiresCloudDownload`.
-- **Windows** `Shell/`: `StaThread` (STA thread with a message queue; `IFileOperation` will run on it too), `ShellService` (`ShellExecuteExW`, `SHOpenFolderAndSelectItems` with fallback `explorer.exe /select`, `SHObjectProperties`). CsWin32 COM configuration moved over from spike S2 (ADR-008).
-- **Presentation** `SelectionActionsViewModel`: the "Selection" card and commands; selection — the selected rows of "Contents" if it is active, otherwise the current folder; error — info bar with the reason from Windows. Multi-row selection is passed as ranges. Services `IClipboard`, `IDialogService`, `IActionLog`.
-- **App**: the "Selection" card, menus in the tree and "Contents" (right-click, Menu, Shift+F10), Ctrl+E, Ctrl+Shift+C, Alt+Enter; ru-RU / en-US strings.
-- Checklist `checklists/file-actions.md`.
+- **Core:** `FileTree.RemoveSubtrees` (batch, nested skipped, re-sorting of every changed folder — `RemoveSubtree` did not re-sort before, one version, returns the decrease of the root with hard links), `FindDescendant`; `Shell/Deletion.cs`: `DeleteOutcome`, `DeleteClassifier`, `DeleteReportCollector`; `IShellService.DeleteAsync`, `OpenRecycleBinAsync`.
+- **Windows:** `FileOperationRunner` + `DeleteProgressSink` (`IFileOperation` on `StaThread`, owner window, flags per ADR-017, `PostDeleteItem` only), `shell:RecycleBinFolder`.
+- **Presentation:** `DeleteCommand` (not for the scan root — hint; actions and F5/Browse/Home blocked while running), `ApplyDeletionAsync` (waits for background "Contents" builds, removes only what went, partial folder → nested removed or `Incomplete`, focus up, tree/breadcrumbs/summary/"Contents" rebuilt), `FolderTreeViewModel.Refresh`, message per ADR-010 with "Open Recycle Bin"; `IActionLog.DeleteCompleted`.
+- **App:** "Delete" button on the card (Del), menu items in the tree and "Contents", result InfoBar; ru-RU / en-US strings; log events 42–43.
+- Documents: plan I3.1–I3.4, ADR-010/013/015/017, FR-ACT-06/08/09, NFR-SAFE-02, UX-08/09, ARC-05/11/12, AGENTS.md, checklist `checklists/deletion.md` rewritten.
 
 ### Checks
 | What | Result |
 |---|---|
-| Build | ✅ 0 warnings |
-| Tests | ✅ 393/393 |
-| Coverage | Core 92.3%, Presentation 95.5%, Windows (own code) 76.7% — `ShellService` 17%: real shell calls open windows, checked manually |
-| Agent check (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ card buttons, row selection, path copying, properties, File Explorer, "Open", menu via Shift+F10 |
-| NFR-PERF-04 (31,410 rows) | ✅ except the first Ctrl+A — 346 ms |
+| Build | ✅ 0 warnings (Debug, Release) |
+| Tests | ✅ 432/432 |
+| Coverage | Core 94.6%, Presentation 95.7%; `FileOperationRunner` — real operations show Windows windows, checked by the spike and manually |
+| Agent check in the app (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ file + folder → Recycle Bin, numbers dropped without a rescan, message and "Open Recycle Bin" shown |
+| NFR-PERF-04 after deletion (5-object folder, UI Automation attached) | ⚠ stalls 70–140 ms right after deletion (Debug and Release), the same order as the startup stalls of the results screen; within the 250 ms accepted in I2, above 50 ms — I7.5 |
+| Manual list `checklists/deletion.md` | ☐ owner (item 2 needs the Windows confirmation setting turned on) |
 
 ### Clarifications (requirement meaning unchanged)
-1. "% of disk" in the card — together with the diagram tooltip (I5.2).
-2. "Open" and "Properties" — for a single item only.
-3. Right-clicking a tree row selects it and navigates to that folder.
-4. If the user clicked in the tree, actions apply to the current folder, even if "Contents" has a selection.
-5. The shell handles paths ≥ 260 and names with a trailing dot/space unreliably — on failure, an info bar with the reason.
+1. Objects that vanished from disk without a Windows report are removed from the model silently (`Missing`).
+2. Objects inside a folder that stayed on disk and were reported as deleted are removed from the model; if they cannot be found — the folder is marked incomplete.
 
-### Temporary folders and system
-`%TEMP%\FsmCheck-<GUID>` was created and deleted; File Explorer, Notepad and Properties windows were opened and closed. The Recycle Bin and registry were not touched; administrator rights were not required.
+### Temporary folders, Recycle Bin, system
+- `%TEMP%\FsmSpike-<GUID>` and `%TEMP%\FsmCheck-<GUID>` were created and deleted. Administrator rights and the registry were not used; the Windows confirmation setting was only read.
+- **Placed in the Recycle Bin (not emptied, nothing restored):** spike run `FsmSpike-26f3fe9b-ecaf-4719-bef4-68fe6064b127-*` — 404 files (`-e1.txt`, `-e2.txt`, `-e3-long.txt`, `-e4-free.txt`, `-e5-000.bin`…`-e5-399.bin`, ≈ 100 MB); spike run `FsmSpike-f189f037-1daa-4110-972a-8f3afb2372fd-*` — 272 files (`-e4-free.txt`, 271 × `-e5-NNN.bin`, ≈ 68 MB); app check `FsmCheck-b963b3b2-b8f3-4780-9cc6-4a18cb286fb3-*`, `FsmCheck-db5cee74-202e-48b6-b80d-fda1bb699680-*`, `FsmCheck-d25ffd01-e17e-4706-a3f0-bd1336d4ee52-*` — each `-del.txt` and `-dir`.
+- Deleted permanently by the spike as the test of the "no confirmation" flag (inside its own temp folder): `FsmSpike-ee4a2ff6-…-e3u-unc.txt`, `FsmSpike-f189f037-…-e3u-unc.txt`.
 
 ## Documentation — 2026-12-04 (at the owner's request)
 - Documents shortened by a third, duplicates and history removed; the spec review, I0 spike checklists and the empty reliability stub deleted (available in git).

@@ -9,47 +9,40 @@
 
 ## Phase 1 — first complete version
 
-**Done:** I0 — setup and library checks; I1 — model and scanner (≈ 10 s on the system drive); I2 — main window, start screen, progress, tree and "Contents"; I3.1 — safe actions (awaiting confirmation). Results — `docs/progress.md`.
+**Done:** I0 — setup and library checks; I1 — model and scanner (≈ 10 s on the system drive); I2 — main window, start screen, progress, tree and "Contents"; I3.1 — safe actions (confirmed 2026-12-04). Results — `docs/progress.md`.
 
 ---
 
 ### I3 File actions and deletion
 Why this stage: finding the "heavy" stuff is not enough — you need to be able to remove it. Actions work from the tree and the list; the diagram (I5) will get the same menu.
 
-#### I3.1 Safe actions — done, awaiting owner confirmation
+#### I3.1 Safe actions — done (confirmed 2026-12-04)
 - What: Open, Show in File Explorer, Copy path, Properties — via right-click on a tree or list row, buttons in the "Selection" card, and hotkeys.
 - Why: do something with what you found right away.
 - Done when: "Open" works as in File Explorer (Windows decides, owner decision 2026-12-04); before opening a file that will be downloaded from the cloud — a warning, default "Cancel" (test); when opening more than 5 File Explorer windows — a question (test); in "Contents" several rows can be selected.
 - Where to look: FR-ACT-01, FR-ACT-02, FR-ACT-03, FR-ACT-04, FR-VIZ-08 (menu contents); ARC-11 (shell operations table); UX-02 ("Selection" card in the layout), UX-09 (Enter, Ctrl+E, Ctrl+Shift+C, Alt+Enter, Menu/Shift+F10); ADR-008, ADR-018 ("Open" as in File Explorer).
 
-#### I3.2 Deletion to the Windows Recycle Bin
-- What: "Delete" button (and the Del key) → confirmation window (what is deleted, how much space) → items go only to the system Recycle Bin. No staging list and no "permanent" deletion.
-- Why: free up space simply and reversibly.
+#### I3.2 Deletion to the Recycle Bin — as in File Explorer
+- What: the "Delete" button, the menu item and Del send the selected items to the Windows Recycle Bin exactly as File Explorer does: Windows asks for confirmation if the user has it turned on, shows progress, "File in use — Try again / Skip", and asks "Delete permanently?" when an item cannot go to the Recycle Bin (owner decision 2026-12-04).
+- Why: free up space simply and reversibly, with the familiar Windows behavior.
 - Done when:
-  - nothing is deleted without confirmation, and in no scenario is an item destroyed irreversibly (automated tests);
-  - if an item could not be deleted (in use, no permissions, changed after the scan) — a "Could not delete" message with the reason; the rest are deleted;
-  - after deletion the numbers drop immediately without a rescan; if the current folder is deleted — go one level up;
-  - the message does not promise that the space is already free (while the files are in the Recycle Bin, the space is occupied) and offers to open the Recycle Bin;
-  - no Windows deletion prompt windows appear.
-- Where to look: FR-ACT-06, FR-ACT-09, FR-MODEL-01 (focus after deletion), NFR-SAFE-02; ARC-11 "Deletion pipeline" steps 1–6, ARC-05 (`RemoveSubtree` — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`); UX-08 (dialog and messages), UX-09 (Del); ADR-010 ("freed" wording), ADR-013 (spike S2 results: `PostDeleteItem` codes, veto), ADR-016, ADR-017; spike code `spikes/Spike.S2.Delete`; checklist `checklists/deletion.md` items 1–3, 8–10.
+  - Del and the button delete as File Explorer does; nothing is deleted without an explicit user command; Windows windows are not hidden;
+  - after deletion the numbers drop immediately without a rescan — only for what actually went; if the current folder is deleted — go one level up;
+  - the message does not promise free space while the files are in the Recycle Bin and offers to open it; items deleted permanently are named in the message;
+  - the manual list `checklists/deletion.md` is passed; the "Delete permanently?" question is confirmed in practice.
+- Where to look: FR-ACT-06, FR-ACT-09, FR-MODEL-01 (focus after deletion), NFR-SAFE-02; ARC-11 "Deletion pipeline", ARC-05 (`RemoveSubtrees` — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`); UX-08, UX-09 (Del); ADR-010, ADR-016, ADR-017 (flags and `PostDeleteItem` codes, spike S2 `--explorer`); spike code `spikes/Spike.S2.Delete/ExplorerMode.cs`; checklist `checklists/deletion.md` items 1–8.
 
-#### I3.3 Protected items — button disabled
-- What: for the drive root, the Windows folder, Program Files, ProgramData, user folders, Desktop, Documents, etc. (their contents may be deleted), system files (pagefile.sys etc.), the program itself and its data, the "Delete" button is grayed out and a tooltip explains why. For "sensitive" locations (AppData, contents of Program Files) deletion is allowed, but the confirmation window shows a yellow warning.
-- Why: not to break Windows by accident.
-- Done when: the test table passes, including "tricky" path spellings (short name `PROGRA~1`, different case, `\\?\`, redirections).
-- Where to look: FR-ACT-08 (Block/Warn lists and aliases for tests); ARC-12 (`DeletionPolicy`, `PathCanonicalizer`), ARC-11 steps 0–1; UX-08 (tooltip, Warn in the dialog); ADR-017; checklist `checklists/deletion.md` items 6–7.
+#### I3.3 Protected items — excluded (owner, 2026-12-04): Windows decides
+System folders are protected by Windows permissions; the program runs without administrator rights (ADR-017).
 
-#### I3.4 Drives without a Recycle Bin — button disabled
-- What: on USB drives without a Recycle Bin, network folders, and for paths longer than 260 characters Windows would delete the file permanently — so there the button is grayed out with the tooltip "this drive has no Recycle Bin".
-- Why: nothing disappears without a way to get it back.
-- Done when: the check is done before deletion; the internal safety net also works — if Windows still tries to delete irreversibly, the item is skipped.
-- Where to look: FR-ACT-06 (unavailability conditions); ARC-11 steps 0, 3, 5 (Recycle Bin pre-check, `PreDeleteItem` safety net), ARC-07 (volume type — `IVolumeService`); ADR-013 items 4 and 6, ADR-015 (network volumes), ADR-017; checklist `checklists/deletion.md` items 4–5, 12.
+#### I3.4 Drives without a Recycle Bin — excluded (owner, 2026-12-04): Windows decides
+Windows itself asks "Delete permanently?" (ADR-017).
 
 #### I3.5 Drive disconnected after the scan
 - What: the result can be viewed, file actions are disabled, a "Volume unavailable" message at the top.
 - Why: do not try to act on files that are not there right now.
 - Done when: the manual check with ejecting a USB drive is passed.
-- Where to look: NFR-REL-03, FR-MODEL-02 ("Volume disappeared after scan" row); ARC-07; UX-05 (InfoBar); checklist `checklists/deletion.md` item 11.
+- Where to look: NFR-REL-03, FR-MODEL-02 ("Volume disappeared after scan" row); ARC-07; UX-05 (InfoBar); checklist `checklists/deletion.md` item 9.
 
 **Done when (whole stage):** the manual list `checklists/deletion.md` is passed (only in a temporary test folder; only test files go to the Recycle Bin — the owner is informed).
 
@@ -154,7 +147,7 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 - What: check that the program does not crash on unusual paths, on drive ejection and with several windows at once.
 - Why: confidence that it works on any drive.
 - Done when: checklist `checklists/reliability.md` for NFR-REL-01/03/04 is written and passed.
-- Where to look: NFR-REL-01, NFR-REL-03, NFR-REL-04; `checklists/deletion.md` item 11 (volume ejected).
+- Where to look: NFR-REL-01, NFR-REL-03, NFR-REL-04; `checklists/deletion.md` item 9 (volume ejected).
 
 #### I6.7 Release
 - What: script `build/publish.ps1` (without extra language folders), cold start ≤ 1.5 s, final measurements in `docs/perf.md`.
@@ -205,14 +198,15 @@ Why this stage: make what already works more convenient. No new features.
 The single list; the log and checklists only link here.
 | What | When |
 |---|---|
-| Confirm I3.1; manual items in `checklists/file-actions.md` | now |
+| Confirm I3.2; manual list `checklists/deletion.md` (Windows confirmation turned on — item 2) | now |
+| Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | "Extension → file type" table | I4 |
 | Diagram colors | I5 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |
-| USB drive without a Recycle Bin — `checklists/deletion.md` item 12 (ADR-013 item 6) | optional |
+| USB drive without a Recycle Bin — `checklists/deletion.md` item 8 | optional |
 | Confirm ADR-008 | when convenient |
 
 ---
@@ -239,8 +233,7 @@ Duplicates (size → partial hash → XxHash3, excluding cloud files and hard li
 ## Risks
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| The `PreDeleteItem` safety net cannot be applied to a single item (confirmed by S2) | — | Command unavailable on volumes without a Recycle Bin (main protection) + cancel the rest of the operation and retry without the item |
-| Detection of "does the volume have a Recycle Bin" is wrong | Low | Double protection: pre-check + safety net; manual checklist |
+| Windows destroys an item without asking (a case the S2 spike did not cover) | Low | Flags without `FOF_NOCONFIRMATION` (ADR-017); manual checklist; the `PreDeleteItem` veto is known from S2 if needed |
 | API scan speed below target | Low (≈ 10 s with a 30 s budget) | MFT in P2 |
 | Win2D performance | Low | Culling < 0.3 px, ring limit, cache |
 | Memory > budget | Low (335–436 MB at 450) | Monitor; struct-of-arrays, FileId only where needed |
