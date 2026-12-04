@@ -89,7 +89,7 @@ public sealed class ContentRowViewModel
 /// Double-click/Enter on a folder navigates into it; on a file — "Open" (FR-ACT-01, ADR-018).
 /// Multiple row selection (Ctrl/Shift) — <see cref="SelectedRows"/>; reset when the list changes.
 /// </summary>
-public sealed partial class ContentListViewModel : ObservableObject
+public sealed partial class ContentListViewModel : ObservableObject, IRowSelection
 {
     private readonly DisplayContext _display;
     private readonly SizeModeSelector _size;

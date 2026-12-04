@@ -1,6 +1,7 @@
 # Implementation plan
 
 > Stages: **goal → tasks → done criteria → demo to the owner**. The next stage starts only after the owner confirms; after a stage, `docs/progress.md` is updated.
+> Status marks: ✅ done and confirmed by the owner · 🔄 in progress (built, awaiting owner confirmation) · ⛔ excluded by the owner · no mark — not started.
 > Each item: **what**, **why**, **done when** — for the owner, in plain language; **"Where to look"** — for the agent: everything this particular item needs (section keys FR-/NFR-, ARC-, UX-, ADR-, checklists, code). An item is done on its own, from its own references and the common rule below.
 
 **Common to every item:** the program builds without warnings, all tests pass, the window does not freeze, labels are translated, documents are updated. For the agent: skill `fsm-code` "Done when"; NFR-QA-01/02, NFR-SAFE-01, NFR-PRIV-01, NFR-LOG-01, NFR-REL-02, NFR-PERF-04.
@@ -13,16 +14,16 @@
 
 ---
 
-### I3 File actions and deletion
+### 🔄 I3 File actions and deletion
 Why this stage: finding the "heavy" stuff is not enough — you need to be able to remove it. Actions work from the tree and the list; the diagram (I5) will get the same menu.
 
-#### I3.1 Safe actions — done (confirmed 2026-12-04)
+#### ✅ I3.1 Safe actions — done (confirmed 2026-12-04)
 - What: Open, Show in File Explorer, Copy path, Properties — via right-click on a tree or list row, buttons in the "Selection" card, and hotkeys.
 - Why: do something with what you found right away.
 - Done when: "Open" works as in File Explorer (Windows decides, owner decision 2026-12-04); before opening a file that will be downloaded from the cloud — a warning, default "Cancel" (test); when opening more than 5 File Explorer windows — a question (test); in "Contents" several rows can be selected.
 - Where to look: FR-ACT-01, FR-ACT-02, FR-ACT-03, FR-ACT-04, FR-VIZ-08 (menu contents); ARC-11 (shell operations table); UX-02 ("Selection" card in the layout), UX-09 (Enter, Ctrl+E, Ctrl+Shift+C, Alt+Enter, Menu/Shift+F10); ADR-008, ADR-018 ("Open" as in File Explorer).
 
-#### I3.2 Deletion to the Recycle Bin — as in File Explorer
+#### 🔄 I3.2 Deletion to the Recycle Bin — as in File Explorer
 - What: the "Delete" button, the menu item and Del send the selected items to the Windows Recycle Bin exactly as File Explorer does: Windows asks for confirmation if the user has it turned on, shows progress, "File in use — Try again / Skip", and asks "Delete permanently?" when an item cannot go to the Recycle Bin (owner decision 2026-12-04).
 - Why: free up space simply and reversibly, with the familiar Windows behavior.
 - Done when:
@@ -32,13 +33,13 @@ Why this stage: finding the "heavy" stuff is not enough — you need to be able 
   - the manual list `checklists/deletion.md` is passed; the "Delete permanently?" question is confirmed in practice.
 - Where to look: FR-ACT-06, FR-ACT-09, FR-MODEL-01 (focus after deletion), NFR-SAFE-02; ARC-11 "Deletion pipeline", ARC-05 (`RemoveSubtrees` — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`); UX-08, UX-09 (Del); ADR-010, ADR-016, ADR-017 (flags and `PostDeleteItem` codes, spike S2 `--explorer`); spike code `spikes/Spike.S2.Delete/ExplorerMode.cs`; checklist `checklists/deletion.md` items 1–8.
 
-#### I3.3 Protected items — excluded (owner, 2026-12-04): Windows decides
+#### ⛔ I3.3 Protected items — excluded (owner, 2026-12-04): Windows decides
 System folders are protected by Windows permissions; the program runs without administrator rights (ADR-017).
 
-#### I3.4 Drives without a Recycle Bin — excluded (owner, 2026-12-04): Windows decides
+#### ⛔ I3.4 Drives without a Recycle Bin — excluded (owner, 2026-12-04): Windows decides
 Windows itself asks "Delete permanently?" (ADR-017).
 
-#### I3.5 Drive disconnected after the scan
+#### 🔄 I3.5 Drive disconnected after the scan
 - What: the result can be viewed, all file actions are disabled (Copy path too), a "Volume unavailable" message at the top; it stays until a new scan even if the drive comes back; F5 without the drive — as now (owner decisions 2026-12-04).
 - Why: do not try to act on files that are not there right now; deleting on a vanished drive must not corrupt the numbers.
 - Done when: the message appears within 5 s with the window active and at once when the window is reactivated; no action (button, menu, key, double-click) reaches Windows without the drive — tests; deletion with the drive gone changes nothing in the result — tests; manual check `checklists/deletion.md` item 9 with a USB drive is passed.
@@ -48,11 +49,11 @@ Windows itself asks "Delete permanently?" (ADR-017).
 
 ---
 
-### I4 Details panel
+### 🔄 I4 Details panel
 Why this stage: answer the question "which files exactly take up the space" without walking folders by hand.
 
-#### I4.1 Large files
-- What: the 1000 largest files inside the current folder — sorting, name search, "at least N MB" filter, multi-row selection; deletion is also possible from here (I3).
+#### 🔄 I4.1 Large files
+- What: the 1000 largest files inside the current folder — sorting, "at least N MB" filter, multi-row selection; deletion is also possible from here (I3). No name search; the "Type" column shows the extension until I4.2; the number 1000 becomes a setting with the settings window; a file with hard links is listed once (owner decisions 2026-12-04).
 - Why: the largest files often sit deep, and finding them folder by folder takes long.
 - Done when: the list is built in no more than 0.2 s on model L and is recalculated in the background when the folder changes.
 - Where to look: FR-LIST-02, NFR-PERF-06, FR-MODEL-01 (background calculations check `ModelVersion`); ARC-16 (sub-budgets); UX-07 "Large files"; ADR-009 (WinUI.TableView: row models without `required`/`init`); measurement — `tools/ScanBench` (`model L`), `docs/perf.md`.
@@ -200,6 +201,7 @@ The single list; the log and checklists only link here.
 |---|---|
 | Confirm I3.2; manual list `checklists/deletion.md` (Windows confirmation turned on — item 2) | now |
 | Confirm I3.5; `checklists/deletion.md` items 9a–9e with a USB drive | now |
+| Confirm I4.1: "Large files" tab (right-click menu and double click — by hand) | now |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | "Extension → file type" table | I4 |

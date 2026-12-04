@@ -83,6 +83,40 @@ A `subst` drive reports the volume of its target (`Q:` → `C:\`), so the watch 
 ### Temporary folders, Recycle Bin, system
 - `%TEMP%\FsmCheck-<GUID>` (one file, one folder) created and deleted for each run; `subst` letters created and removed (`subst` list empty after). Nothing went to the Recycle Bin; registry and administrator rights not used.
 
+## Current item: I4.1 Large files (2026-12-04) — awaiting owner confirmation
+
+### Owner decisions (2026-12-04)
+1. No name search — the text filter in the requirement was a mistake (FR-LIST-02, UX-07 updated).
+2. The "Type" column shows the extension until I4.2.
+3. The list size is 1000; the setting comes with the settings window.
+4. A file with hard links is listed once (under the owner name), so the list adds up to the folder size.
+
+### Done
+- **Core:** `FileTree.GetLargestFiles` (depth-first walk with a min-heap of N; in the sort mode a sibling smaller than the current N-th file ends the folder — subtrees are skipped; cancellable), `GetRelativePath`.
+- **Presentation:** `LargeFilesViewModel` (background build with a `CancellationToken`, result applied only if the request and `ModelVersion` match; computed only while the tab is shown; sort and "at least N MB" filter over the built list, units as in the UI; selection as ranges; Enter/double click — "Open"); `ResultsViewModel`: tab flag, `ActivePane.LargeFiles`, a hidden list never drives actions, the list is rebuilt on focus change and after deletion, deletion waits for its build; `IRowSelection` shared by both lists.
+- **App:** `SelectorBar` "Contents | Large files", filter row with "N of M files" and a progress ring, `TableView` (template columns, sorting handled by the view model, menu as in "Contents"); `WinUI.TableView` package referenced (ADR-009), lock files updated; ru-RU / en-US strings.
+- **ScanBench:** `model L` also measures top-1000 (perf.md "Model L").
+
+### Found and fixed during the agent check
+1. Template columns are not sortable by default: header clicks did nothing until `CanSort` + `SortMemberPath` were set.
+2. After a filter or sort the table restored the highlight of rows that were still in the list, while the view model reset the selection: the card (and Del) acted on the open folder, not on the highlighted row. The table now clears its selection whenever the rows are replaced, as `ListView` does in "Contents".
+
+### Checks
+| What | Result |
+|---|---|
+| Build | ✅ 0 warnings (Debug) |
+| Tests | ✅ 502/502 (+22: Core top-N and relative path, view model: build, hidden tab, focus change during build, 1000 limit, sorting, filter, selection, tab switch, open, delete, detach) |
+| Coverage | Core 94.8% (`FileTree.Queries.cs` 97.6%), Presentation 96.0% (`LargeFilesViewModel` 98.2%) |
+| NFR-PERF-06, model L | ✅ top-1000 median 13.9 ms from the root, 113 ms in the other size mode, 5.8 ms from a 1 M-file folder (≤ 200 ms) |
+| Agent check in the app (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ order, folders, extensions, "6 of 6 files"; Name/Size header sorting; filter 2.5 MB → "3 of 6"; selection → card; Delete → file to the Recycle Bin, list rebuilt; focus `A` → paths relative to `A` |
+| NFR-PERF-04 (`FSM_UI_LAG_PROBE=1`) | ⚠ first showing of the tab 119 + 201 ms (table creation), then 0 pauses; within the 250 ms accepted in I2, optimization — I7.5 (perf.md) |
+| Right-click menu, double click / Enter on a row | ☐ owner (not driven by the agent: they need the mouse/keyboard in the foreground window) |
+
+### Temporary folders, Recycle Bin, system
+- `%TEMP%\FsmCheck-7aa815be-d25e-4a8a-8e3c-eb20f8c50044` (6 files, 3 folders) created and deleted.
+- **Placed in the Recycle Bin (not emptied, nothing restored):** `FsmCheck-7aa815be-d25e-4a8a-8e3c-eb20f8c50044-del.dat` (4 MB, zeros).
+- During the check, keystrokes for the filter box ("2.5 Enter", "Ctrl+A Backspace Enter") went to the app window but not into the box; no action was logged and no window opened. Later steps used UI Automation only.
+
 ## Documentation — 2026-12-04 (at the owner's request)
 - Documents shortened by a third, duplicates and history removed; the spec review, I0 spike checklists and the empty reliability stub deleted (available in git).
 - Files named by meaning without numbers (`plan.md`, `requirements.md`, `architecture.md`, `ux.md`, `decisions.md`, `vision.md`); research split across `vision.md` (VIS-07), `architecture.md` (ARC-18), ADR-004; cold start — in `perf.md`; checklists named by topic.

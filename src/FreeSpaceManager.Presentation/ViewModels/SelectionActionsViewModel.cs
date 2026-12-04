@@ -16,6 +16,9 @@ public enum ActivePane
 
     /// <summary>"Contents": the selected rows, or the focus if there are none.</summary>
     Content = 1,
+
+    /// <summary>"Large files": the selected rows, or the focus if there are none (FR-LIST-02).</summary>
+    LargeFiles = 2,
 }
 
 /// <summary>Object to delete: the node and its path taken when the command started.</summary>

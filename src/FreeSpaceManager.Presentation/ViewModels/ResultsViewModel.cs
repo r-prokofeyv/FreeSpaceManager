@@ -47,6 +47,8 @@ public sealed partial class ResultsViewModel : ObservableObject
         Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
+        LargeFiles = new LargeFilesViewModel(Tree, display, SizeMode.Allocated, Actions.OpenNodeAsync); // "On disk" as `size` above
+        LargeFiles.SelectedRowsChanged += (_, _) => UpdateSelection();
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
 
@@ -65,6 +67,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         UpdateFocusSummary();
         UpdateSelection();
         ContentLoad = Content.LoadAsync(Focus);
+        LargeFilesLoad = LargeFiles.LoadAsync(Focus);
     }
 
     /// <summary>Empty placeholder tree after <see cref="Detach"/>: the scan model is released.</summary>
@@ -82,6 +85,16 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     public ContentListViewModel Content { get; }
 
+    /// <summary>"Large files" tab (FR-LIST-02).</summary>
+    public LargeFilesViewModel LargeFiles { get; }
+
+    /// <summary>Details tab: "Contents" (false) or "Large files" (true) — UX-02 <c>SelectorBar</c>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsContentTab))]
+    public partial bool IsLargeFilesTab { get; set; }
+
+    public bool IsContentTab => !IsLargeFilesTab;
+
     /// <summary>"Selected" card and actions on the selection (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
 
@@ -90,6 +103,24 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     /// <summary>The pane where the user last made a selection: the selection depends on it (UX-08).</summary>
     public ActivePane ActivePane { get; private set; } = ActivePane.Tree;
+
+    /// <summary>
+    /// Tab switch: the hidden list must not drive actions (Del would delete what is not on screen), so a hidden active list
+    /// passes the role to the shown one; "Large files" is computed only while shown.
+    /// </summary>
+    partial void OnIsLargeFilesTabChanged(bool value)
+    {
+        var hidden = value ? ActivePane.Content : ActivePane.LargeFiles;
+        if (ActivePane == hidden)
+        {
+            ActivatePane(value ? ActivePane.LargeFiles : ActivePane.Content);
+        }
+
+        LargeFilesLoad = LargeFiles.SetActiveAsync(value);
+    }
+
+    /// <summary>Last "Large files" load (for tests and diagnostics).</summary>
+    internal Task LargeFilesLoad { get; private set; } = Task.CompletedTask;
 
     /// <summary>A pane received input focus (behavior in App).</summary>
     public void ActivatePane(ActivePane pane)
@@ -160,6 +191,7 @@ public sealed partial class ResultsViewModel : ObservableObject
             UpdateFocusSummary();
             UpdateSelection();
             ContentLoad = Content.LoadAsync(id);
+            LargeFilesLoad = LargeFiles.LoadAsync(id);
         }
         finally
         {
@@ -194,7 +226,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// </summary>
     internal async Task<DeletionSummary> ApplyDeletionAsync(IReadOnlyList<DeleteTarget> targets, DeleteResult result, bool volumeAvailable = true)
     {
-        await Content.IdleAsync(); // single writer: no background reader on the tree (ARC-04)
+        await Task.WhenAll(Content.IdleAsync(), LargeFiles.IdleAsync()); // single writer: no background reader on the tree (ARC-04)
         var tree = Tree;
         var focusChain = new List<NodeId>();
         for (var n = Focus; tree.IsValid(n); n = tree.GetParent(n))
@@ -290,6 +322,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         Volume.Dispose();
         FolderTree.Detach();
         Content.Detach();
+        LargeFiles.Detach();
         Breadcrumbs.Clear();
         _tree = DetachedTree; // the tree itself is released even if someone still holds this view model
         Actions.SetSelection([]);
@@ -301,9 +334,12 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// </summary>
     private void UpdateSelection()
     {
-        IReadOnlyList<NodeId> selection = ActivePane == ActivePane.Content && Content.SelectedRows.Count > 0
-            ? [.. Content.SelectedRows.Select(r => r.Id)]
-            : Focus.IsNone ? [] : [Focus];
+        IReadOnlyList<NodeId> selection = ActivePane switch
+        {
+            ActivePane.Content when Content.SelectedRows.Count > 0 => [.. Content.SelectedRows.Select(r => r.Id)],
+            ActivePane.LargeFiles when LargeFiles.SelectedRows.Count > 0 => [.. LargeFiles.SelectedRows.Select(r => r.Id)],
+            _ => Focus.IsNone ? [] : [Focus],
+        };
         Actions.SetSelection(selection);
     }
 
@@ -314,12 +350,14 @@ public sealed partial class ResultsViewModel : ObservableObject
         try
         {
             Content.SetSelectedRows([]);
+            LargeFiles.SetSelectedRows([]);
             Focus = focus;
             FolderTree.Refresh(focus);
             UpdateBreadcrumbs();
             UpdateFocusSummary();
             UpdateSelection();
             ContentLoad = Content.LoadAsync(focus);
+            LargeFilesLoad = LargeFiles.LoadAsync(focus);
         }
         finally
         {

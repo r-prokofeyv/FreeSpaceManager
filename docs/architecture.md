@@ -63,6 +63,7 @@ Compact storage (NFR-PERF-02): node arrays in chunks ≤ 64 KB (no LOH), names �
 - Child index > parent index → aggregation in a single bottom-up pass. Full path — via the parent chain.
 - After a scan: hard link attribution (FR-SCAN-09) → aggregation → child sorting (size ↓, name case-insensitive).
 - Mutations — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`: `RemoveSubtrees(NodeIds)` (batch: subtraction along ancestors, hard link accounting, re-sorting of changed folders, one version; returns the decrease of the root), `ReplaceSubtree(NodeId, FileTree)` (target keeps its `NodeId`).
+- Queries — `FileTree.Queries.cs`: `GetLargestFiles(NodeId, count, SizeMode)` (FR-LIST-02: depth-first walk with a min-heap; in the sort mode siblings smaller than the current N-th file end the walk of that folder; skips additional hard links and the virtual node), `GetRelativePath(NodeId, ancestor)`.
 
 ## ARC-06 Scanner (Windows) — `IScanner`
 ```csharp

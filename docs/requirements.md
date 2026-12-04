@@ -147,8 +147,9 @@ Horizontal "icicle" built on the sunburst layout.
 List of the focus's children: icon, name, share bar, size, %, file count, modification date. Sorting by any column (default — size). Double click on a folder — focus; on a file — FR-ACT-01. Synchronized with the chart (FR-VIZ-03), filtered by clicking an aggregate (FR-VIZ-02).
 
 ### FR-LIST-02 Large files (P1)
-Top-N (default 1000, configurable) files within the focus: name, size, path (relative to focus), category, modification date. `WinUI.TableView`: sorting, filter by text and minimum size, multiple selection. Computed in the background, cancellable.
+Top-N (1000; configurable with the settings window) files within the focus, all levels: name, size, folder (relative to focus), category, modification date. An additional hard link is not listed (its size is counted at the group owner, FR-SCAN-09). `WinUI.TableView`: sorting, "at least N MB" filter, multiple selection. Computed in the background, cancellable.
 - AC1: Budget — NFR-PERF-06.
+- AC2: Until FR-LIST-03 (I4.2) the category column shows the file extension.
 
 ### FR-LIST-03 Categories (P1)
 Categories: Video, Audio, Images, Documents, Archives, Disk and VM images, Programs and libraries, Code and dev artifacts, Databases, System, Other. For each: size, count, share. Click — the category's files in the focus in descending size order.

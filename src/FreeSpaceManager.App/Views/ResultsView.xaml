@@ -5,7 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:FreeSpaceManager.Presentation.ViewModels"
     xmlns:b="using:FreeSpaceManager.App.Behaviors"
-    xmlns:tk="using:CommunityToolkit.WinUI.Controls">
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
+    xmlns:tv="using:WinUI.TableView">
 
     <!-- Main window (UX-02): navigation, tree | chart (I3) | details, status bar; error InfoBar (UX-05). -->
     <Grid>
@@ -252,7 +253,7 @@
 
             <tk:GridSplitter Grid.Column="3" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
-            <!-- Details: "Selected" card (UX-02), "Contents" (FR-LIST-01). Other tabs are I4. -->
+            <!-- Details: "Selected" card (UX-02), tabs "Contents" (FR-LIST-01) | "Large files" (FR-LIST-02). Categories, Extensions — I4.2, I4.3. -->
             <Grid Grid.Column="4" Padding="0,0,8,0" RowSpacing="4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -332,8 +333,39 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <TextBlock x:Uid="Results_ContentHeader" Grid.Row="1" Margin="8,4,0,0" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                <Grid Grid.Row="2" ColumnSpacing="2">
+                <SelectorBar Grid.Row="1" b:DetailsTabBehavior.Results="{x:Bind ViewModel, Mode=OneWay}">
+                    <SelectorBarItem x:Uid="Results_ContentTab" IsSelected="True" />
+                    <SelectorBarItem x:Uid="Results_LargeFilesTab" />
+                </SelectorBar>
+                <!-- "Large files": "at least N MB" filter (UX-07) and "N of M files". -->
+                <Grid Grid.Row="2" Padding="8,0" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Uid="LargeFiles_MinSizeLabel" VerticalAlignment="Center" />
+                    <NumberBox
+                        x:Uid="LargeFiles_MinSize"
+                        Grid.Column="1"
+                        Minimum="0"
+                        SpinButtonPlacementMode="Hidden"
+                        Value="{x:Bind ViewModel.LargeFiles.MinSizeMegabytes, Mode=TwoWay, FallbackValue=NaN}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.LargeFiles.SummaryText, Mode=OneWay, FallbackValue=''}"
+                        TextTrimming="CharacterEllipsis" />
+                    <ProgressRing
+                        Grid.Column="3"
+                        Width="16"
+                        Height="16"
+                        IsActive="{x:Bind ViewModel.LargeFiles.IsLoading, Mode=OneWay, FallbackValue=False}" />
+                </Grid>
+                <Grid Grid.Row="2" ColumnSpacing="2" Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -368,8 +400,9 @@
                 <ListView
                     x:Uid="Results_ContentList"
                     Grid.Row="3"
+                    Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}"
                     b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.Content.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:SelectionBehaviors.ContentTarget="{x:Bind ViewModel.Content, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:SelectionBehaviors.RowsTarget="{x:Bind ViewModel.Content, Mode=OneWay, FallbackValue={x:Null}}"
                     b:SelectionBehaviors.Pane="Content"
                     b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
                     ItemsSource="{x:Bind ViewModel.Content.Items, Mode=OneWay, FallbackValue={x:Null}}"
@@ -444,6 +477,99 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
+                <!-- "Large files" (FR-LIST-02, UX-07): sorting and filter live in the view model; the table's own are off. -->
+                <tv:TableView
+                    x:Uid="Results_LargeFilesList"
+                    Grid.Row="3"
+                    AutoGenerateColumns="False"
+                    CanFilterColumns="False"
+                    CanReorderColumns="False"
+                    CornerButtonMode="None"
+                    HeadersVisibility="Columns"
+                    IsReadOnly="True"
+                    ItemsSource="{x:Bind ViewModel.LargeFiles.Items, Mode=OneWay, FallbackValue={x:Null}}"
+                    SelectionMode="Extended"
+                    SelectionUnit="Row"
+                    ShowExportOptions="False"
+                    Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}"
+                    b:LargeFilesTableBehavior.Target="{x:Bind ViewModel.LargeFiles, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.LargeFiles.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:SelectionBehaviors.Pane="LargeFiles"
+                    b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
+                    b:SelectionBehaviors.RowsTarget="{x:Bind ViewModel.LargeFiles, Mode=OneWay, FallbackValue={x:Null}}">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_NameColumn" CanSort="True" Width="2*" MinWidth="120" SortMemberPath="Name" Tag="Name">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="14" Glyph="{x:Bind Glyph}" />
+                                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_SizeColumn" CanSort="True" Width="76" SortMemberPath="Size" Tag="Size">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_PathColumn" CanSort="True" Width="*" MinWidth="60" SortMemberPath="Path" Tag="Path">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Path}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_TypeColumn" CanSort="True" Width="60" SortMemberPath="Type" Tag="Type">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
+                                    <TextBlock Text="{x:Bind Type}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_ModifiedColumn" CanSort="True" Width="84" SortMemberPath="LastWrite" Tag="Modified">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
+                                    <TextBlock Text="{x:Bind ModifiedText}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                    </tv:TableView.Columns>
+                    <tv:TableView.ContextFlyout>
+                        <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Uid="Menu_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE8E5;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE838;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="Menu_CopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE8C8;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="Menu_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE74D;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="Menu_Properties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE946;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </tv:TableView.ContextFlyout>
+                </tv:TableView>
             </Grid>
         </Grid>
 

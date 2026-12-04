@@ -94,6 +94,15 @@
           "Serilog": "4.2.0"
         }
       },
+      "WinUI.TableView": {
+        "type": "Direct",
+        "requested": "[1.5.2, )",
+        "resolved": "1.5.2",
+        "contentHash": "m7IBy/R4AclWsjXWu+A1EPika53SxC5rDAD8VW4lC7WD4CHzzgNzeckRR5t8ntptcOYwyxGvvoDs4vo4LO7IGA==",
+        "dependencies": {
+          "Microsoft.WindowsAppSDK.WinUI": "1.8.260528001"
+        }
+      },
       "CommunityToolkit.Common": {
         "type": "Transitive",
         "resolved": "8.2.1",

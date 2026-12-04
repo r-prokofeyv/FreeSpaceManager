@@ -300,12 +300,53 @@ namespace ScanBench
             }
 
             Console.WriteLine($"Median aggregation + sort: {Median(completes):F0} ms");
+            TopFiles(tree, o.Runs);
             long after = PrivateBytesAfterGc();
             long nodes = fileCount + dirCount;
             Console.WriteLine($"Private Bytes: {Mb(after)} (model delta {Mb(after - baseline)}, {(after - baseline) / (double)nodes:F0} B/node)");
             PrintGcHeap();
             GC.KeepAlive(tree);
             return 0;
+        }
+
+        /// <summary>
+        /// Top-1000 files with names and relative paths (FR-LIST-02, NFR-PERF-06 ≤ 200 ms): from the root and from the
+        /// first-level folder with the most files; "sorted" — the mode the children are sorted by, "other" — the other mode.
+        /// </summary>
+        private static void TopFiles(FileTree tree, int runs)
+        {
+            NodeId deep = tree.Root;
+            int most = -1;
+            foreach (var child in tree.GetChildren(tree.Root))
+            {
+                var info = tree.GetInfo(child);
+                if (info.IsDirectory && info.FileCount > most)
+                {
+                    (deep, most) = (child, info.FileCount);
+                }
+            }
+
+            var other = tree.SortMode == SizeMode.Allocated ? SizeMode.Logical : SizeMode.Allocated;
+            foreach (var (label, focus, mode) in new[] { ("root, sorted", tree.Root, tree.SortMode), ("root, other", tree.Root, other), ($"folder ({most:N0} files), sorted", deep, tree.SortMode) })
+            {
+                var times = new List<double>();
+                for (int run = 1; run <= runs; run++)
+                {
+                    var stopwatch = Stopwatch.StartNew();
+                    var top = tree.GetLargestFiles(focus, 1000, mode);
+                    long chars = 0;
+                    foreach (var id in top)
+                    {
+                        chars += tree.GetName(id).Length + tree.GetRelativePath(tree.GetParent(id), focus).Length;
+                    }
+
+                    stopwatch.Stop();
+                    times.Add(stopwatch.Elapsed.TotalMilliseconds);
+                    GC.KeepAlive(chars);
+                }
+
+                Console.WriteLine($"Top-1000 {label}: median {Median(times):F1} ms, max {times.Max():F1} ms ({runs} runs)");
+            }
         }
 
         public static int Generate(Options o)

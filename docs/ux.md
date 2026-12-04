@@ -52,7 +52,7 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 
 ## UX-07 Details pane
 - **Contents** (`ListView`, three-tier row): icon (folder/file/cloud/link/lock), name; size, %; share bar, files, date. Sorting — buttons above the list. Multi-selection.
-- **Large files** (`WinUI.TableView`): Name | Size | Path | Category | Modified; text filter + "at least [___] MB"; multi-selection; menu as for a segment.
+- **Large files** (`WinUI.TableView`): Name | Size | Folder | Category (extension until I4.2) | Modified; "at least [___] MB" + "N of M files"; header click sorts; multi-selection; menu, Enter, double click and Del as in "Contents".
 - **Categories**: colored tag, bar, size, count; click → files of the category.
 - **Extensions** (`WinUI.TableView`): .ext | Category | Size | Files | Average.
 
