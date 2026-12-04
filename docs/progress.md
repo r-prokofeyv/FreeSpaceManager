@@ -144,6 +144,24 @@ A `subst` drive reports the volume of its target (`Q:` → `C:\`), so the watch 
 ### Temporary folders, Recycle Bin, system
 - Nothing created on disk, nothing in the Recycle Bin; the registry is only read (`AssocGetPerceivedType`).
 
+## Current item: I4.3 Extensions (2026-12-04) — awaiting owner confirmation
+
+### Done
+- **Presentation:** `ExtensionsViewModel` (background build like "Types", only while shown; rows from `FileTree.GetFileTotals` per extension id: category of the extension and its color, size, count, average; sorting by any column); `LargeFilesViewModel`: extension filter next to the category filter, one at a time (`HasFilter`, `FilterText`, `ClearFilterCommand`); `ResultsViewModel`: fourth tab, click → "Large files" of the extension; `ITableSort` shared by both tables.
+- **App:** "Extensions" tab (`TableView`, click → files), `TableSortBehavior` (was `LargeFilesTableBehavior`), ru-RU / en-US strings.
+- **ux.md UX-07** clarified (no change of meaning): no-extension row, default order, click, one filter at a time.
+- Category column = category of the extension; files with the `System` attribute stay in their extension row, so the sums match the folder.
+
+### Checks
+| What | Result |
+|---|---|
+| Build | ✅ 0 warnings (Debug) |
+| Tests | ✅ 537/537 (+9: sums match the folder at the root and in a subfolder, case, no extension, sorting, hidden tab, filter by extension replaces the category, focus change, detach) |
+| App by hand (tab, sorting, click → files, chip), NFR-PERF-04 probe | ☐ not run by the agent; owner |
+
+### Temporary folders, Recycle Bin, system
+- Nothing created on disk, nothing in the Recycle Bin.
+
 ## Documentation — 2026-12-04 (at the owner's request)
 - Documents shortened by a third, duplicates and history removed; the spec review, I0 spike checklists and the empty reliability stub deleted (available in git).
 - Files named by meaning without numbers (`plan.md`, `requirements.md`, `architecture.md`, `ux.md`, `decisions.md`, `vision.md`); research split across `vision.md` (VIS-07), `architecture.md` (ARC-18), ADR-004; cold start — in `perf.md`; checklists named by topic.

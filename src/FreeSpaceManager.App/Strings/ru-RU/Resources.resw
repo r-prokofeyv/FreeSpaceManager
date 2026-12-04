@@ -90,8 +90,8 @@
   <data name="LargeFiles_ModifiedColumn.Header" xml:space="preserve"><value>Изменён</value></data>
   <data name="Results_CategoriesTab.Text" xml:space="preserve"><value>Типы</value></data>
   <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Типы файлов</value></data>
-  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Снять фильтр по типу</value></data>
-  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать все типы</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Снять фильтр</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать все файлы</value></data>
   <data name="Categories_FilesFormat" xml:space="preserve"><value>Файлов: {0}</value></data>
   <data name="Category_Video" xml:space="preserve"><value>Видео</value></data>
   <data name="Category_Audio" xml:space="preserve"><value>Музыка и звук</value></data>
@@ -158,4 +158,12 @@
   <data name="Delete_DestroyedFormat" xml:space="preserve"><value>Удалено безвозвратно: {0}.</value></data>
   <data name="Delete_NotDeletedFormat" xml:space="preserve"><value>Не удалено объектов: {0}.</value></data>
   <data name="Delete_RootHint" xml:space="preserve"><value>Саму просканированную папку здесь удалить нельзя: проанализируйте её родительскую папку.</value></data>
+  <data name="Results_ExtensionsTab.Text" xml:space="preserve"><value>Расширения</value></data>
+  <data name="Results_ExtensionsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Расширения файлов</value></data>
+  <data name="Extensions_ExtensionColumn.Header" xml:space="preserve"><value>Расширение</value></data>
+  <data name="Extensions_CategoryColumn.Header" xml:space="preserve"><value>Тип</value></data>
+  <data name="Extensions_SizeColumn.Header" xml:space="preserve"><value>Размер</value></data>
+  <data name="Extensions_CountColumn.Header" xml:space="preserve"><value>Файлов</value></data>
+  <data name="Extensions_AverageColumn.Header" xml:space="preserve"><value>Средний</value></data>
+  <data name="Extensions_None" xml:space="preserve"><value>(без расширения)</value></data>
 </root>

@@ -90,8 +90,8 @@ Details are written to the log: {1}</value></data>
   <data name="LargeFiles_ModifiedColumn.Header" xml:space="preserve"><value>Modified</value></data>
   <data name="Results_CategoriesTab.Text" xml:space="preserve"><value>Types</value></data>
   <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File types</value></data>
-  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove the type filter</value></data>
-  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show all types</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove the filter</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show all files</value></data>
   <data name="Categories_FilesFormat" xml:space="preserve"><value>{0} files</value></data>
   <data name="Category_Video" xml:space="preserve"><value>Video</value></data>
   <data name="Category_Audio" xml:space="preserve"><value>Audio</value></data>
@@ -158,4 +158,12 @@ Details are written to the log: {1}</value></data>
   <data name="Delete_DestroyedFormat" xml:space="preserve"><value>Deleted permanently: {0}.</value></data>
   <data name="Delete_NotDeletedFormat" xml:space="preserve"><value>Not deleted: {0} items.</value></data>
   <data name="Delete_RootHint" xml:space="preserve"><value>The scanned folder itself cannot be deleted here: analyze its parent folder.</value></data>
+  <data name="Results_ExtensionsTab.Text" xml:space="preserve"><value>Extensions</value></data>
+  <data name="Results_ExtensionsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File extensions</value></data>
+  <data name="Extensions_ExtensionColumn.Header" xml:space="preserve"><value>Extension</value></data>
+  <data name="Extensions_CategoryColumn.Header" xml:space="preserve"><value>Type</value></data>
+  <data name="Extensions_SizeColumn.Header" xml:space="preserve"><value>Size</value></data>
+  <data name="Extensions_CountColumn.Header" xml:space="preserve"><value>Files</value></data>
+  <data name="Extensions_AverageColumn.Header" xml:space="preserve"><value>Average</value></data>
+  <data name="Extensions_None" xml:space="preserve"><value>(no extension)</value></data>
 </root>

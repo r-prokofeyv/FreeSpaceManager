@@ -386,21 +386,21 @@ public static class DetailsTabBehavior
 }
 
 /// <summary>
-/// "Large files" table (FR-LIST-02, UX-07): header clicks sort in <see cref="LargeFilesViewModel"/> (the table's own sorting and
-/// filtering are off, so selected ranges are indices of the model's list); the column whose <c>Tag</c> names the sort column
-/// shows the direction.
+/// Tables sorted by their view model (UX-07: "Large files", "Extensions"): header clicks sort in <see cref="ITableSort"/> (the
+/// table's own sorting and filtering are off, so selected ranges are indices of the model's list); the column whose <c>Tag</c>
+/// names the sort column shows the direction.
 /// </summary>
-public static class LargeFilesTableBehavior
+public static class TableSortBehavior
 {
     public static readonly DependencyProperty TargetProperty = DependencyProperty.RegisterAttached(
-        "Target", typeof(LargeFilesViewModel), typeof(LargeFilesTableBehavior), new PropertyMetadata(null, OnChanged));
+        "Target", typeof(ITableSort), typeof(TableSortBehavior), new PropertyMetadata(null, OnChanged));
 
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
-        "Hooked", typeof(bool), typeof(LargeFilesTableBehavior), new PropertyMetadata(false));
+        "Hooked", typeof(bool), typeof(TableSortBehavior), new PropertyMetadata(false));
 
-    public static LargeFilesViewModel? GetTarget(DependencyObject o) => (LargeFilesViewModel?)o?.GetValue(TargetProperty);
+    public static ITableSort? GetTarget(DependencyObject o) => (ITableSort?)o?.GetValue(TargetProperty);
 
-    public static void SetTarget(DependencyObject o, LargeFilesViewModel? value) => o?.SetValue(TargetProperty, value);
+    public static void SetTarget(DependencyObject o, ITableSort? value) => o?.SetValue(TargetProperty, value);
 
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -415,19 +415,19 @@ public static class LargeFilesTableBehavior
             table.Sorting += (s, args) =>
             {
                 args.Handled = true;
-                if (s is DependencyObject o && GetTarget(o) is { } vm && Enum.TryParse<LargeFileSortColumn>(args.Column.Tag as string, out var column))
+                if (s is DependencyObject o && GetTarget(o) is { } vm && args.Column.Tag is string tag)
                 {
-                    vm.SortBy(column);
+                    vm.SortBy(tag);
                 }
             };
         }
 
-        if (e.OldValue is LargeFilesViewModel old)
+        if (e.OldValue is ITableSort old)
         {
             old.PropertyChanged -= Handler(table);
         }
 
-        if (e.NewValue is LargeFilesViewModel vm)
+        if (e.NewValue is ITableSort vm)
         {
             vm.PropertyChanged += Handler(table);
             ShowDirection(table, vm);
@@ -439,11 +439,11 @@ public static class LargeFilesTableBehavior
     private static System.ComponentModel.PropertyChangedEventHandler Handler(WinUI.TableView.TableView table) =>
         Handlers.GetValue(table, t => (sender, args) =>
         {
-            if (args.PropertyName is nameof(LargeFilesViewModel.SortColumn) or nameof(LargeFilesViewModel.SortDescending) && sender is LargeFilesViewModel vm)
+            if (args.PropertyName is "SortColumn" or "SortDescending" && sender is ITableSort vm)
             {
                 ShowDirection(t, vm);
             }
-            else if (args.PropertyName == nameof(LargeFilesViewModel.Items))
+            else if (args.PropertyName == "Items" && t.SelectionMode != ListViewSelectionMode.None)
             {
                 // The view model resets the selection when the rows change (filter, sort, rebuild); the table would restore
                 // rows that are still present, and the card and Del would then act on something other than what is
@@ -452,11 +452,11 @@ public static class LargeFilesTableBehavior
             }
         });
 
-    private static void ShowDirection(WinUI.TableView.TableView table, LargeFilesViewModel vm)
+    private static void ShowDirection(WinUI.TableView.TableView table, ITableSort vm)
     {
         foreach (var column in table.Columns)
         {
-            column.SortDirection = column.Tag as string == vm.SortColumn.ToString()
+            column.SortDirection = column.Tag as string == vm.SortKey
                 ? vm.SortDescending ? WinUI.TableView.SortDirection.Descending : WinUI.TableView.SortDirection.Ascending
                 : null;
         }

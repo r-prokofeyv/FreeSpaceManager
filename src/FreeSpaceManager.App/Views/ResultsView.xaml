@@ -337,6 +337,7 @@
                     <SelectorBarItem x:Uid="Results_ContentTab" IsSelected="True" />
                     <SelectorBarItem x:Uid="Results_LargeFilesTab" />
                     <SelectorBarItem x:Uid="Results_CategoriesTab" />
+                    <SelectorBarItem x:Uid="Results_ExtensionsTab" />
                 </SelectorBar>
                 <!-- "Large files": "at least N MB" filter (UX-07) and "N of M files". -->
                 <Grid Grid.Row="2" Padding="8,0" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}">
@@ -354,15 +355,15 @@
                         Minimum="0"
                         SpinButtonPlacementMode="Hidden"
                         Value="{x:Bind ViewModel.LargeFiles.MinSizeMegabytes, Mode=TwoWay, FallbackValue=NaN}" />
-                    <!-- Category filter from "Types" (FR-LIST-03): click removes it. -->
+                    <!-- Category filter from "Types" (FR-LIST-03) or extension filter from "Extensions" (FR-LIST-04): click removes it. -->
                     <Button
-                        x:Uid="LargeFiles_CategoryFilter"
+                        x:Uid="LargeFiles_Filter"
                         Grid.Column="2"
                         Padding="8,2"
-                        Command="{x:Bind ViewModel.LargeFiles.ClearCategoryFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                        Visibility="{x:Bind ViewModel.LargeFiles.HasCategoryFilter, Mode=OneWay, FallbackValue=Collapsed}">
+                        Command="{x:Bind ViewModel.LargeFiles.ClearFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                        Visibility="{x:Bind ViewModel.LargeFiles.HasFilter, Mode=OneWay, FallbackValue=Collapsed}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{x:Bind ViewModel.LargeFiles.CategoryFilterText, Mode=OneWay, FallbackValue=''}" />
+                            <TextBlock Text="{x:Bind ViewModel.LargeFiles.FilterText, Mode=OneWay, FallbackValue=''}" />
                             <FontIcon FontSize="10" Glyph="&#xE711;" />
                         </StackPanel>
                     </Button>
@@ -534,6 +535,64 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
+                <!-- "Extensions" (FR-LIST-04, UX-07): sorting lives in the view model; click → "Large files" of the extension. -->
+                <tv:TableView
+                    x:Uid="Results_ExtensionsList"
+                    Grid.Row="2"
+                    Grid.RowSpan="2"
+                    AutoGenerateColumns="False"
+                    CanFilterColumns="False"
+                    CanReorderColumns="False"
+                    CornerButtonMode="None"
+                    HeadersVisibility="Columns"
+                    IsReadOnly="True"
+                    ItemsSource="{x:Bind ViewModel.Extensions.Items, Mode=OneWay, FallbackValue={x:Null}}"
+                    SelectionMode="None"
+                    ShowExportOptions="False"
+                    Visibility="{x:Bind ViewModel.IsExtensionsTab, Mode=OneWay, FallbackValue=Collapsed}"
+                    b:ItemClickBehaviors.Command="{x:Bind ViewModel.Extensions.ShowFilesCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:TableSortBehavior.Target="{x:Bind ViewModel.Extensions, Mode=OneWay, FallbackValue={x:Null}}">
+                    <tv:TableView.Columns>
+                        <tv:TableViewTemplateColumn x:Uid="Extensions_ExtensionColumn" CanSort="True" Width="*" SortMemberPath="Extension" Tag="Extension" MinWidth="60">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
+                                    <TextBlock Text="{x:Bind Extension}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Extension}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="Extensions_CategoryColumn" CanSort="True" Width="*" SortMemberPath="Category" Tag="Category" MinWidth="60">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Rectangle Width="10" Height="10" VerticalAlignment="Center" RadiusX="2" RadiusY="2" Fill="{x:Bind b:Visuals.Brush(Color)}" />
+                                        <TextBlock Text="{x:Bind CategoryName}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="Extensions_SizeColumn" CanSort="True" Width="76" SortMemberPath="Size" Tag="Size">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="Extensions_CountColumn" CanSort="True" Width="64" SortMemberPath="Count" Tag="Count">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind CountText}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                        <tv:TableViewTemplateColumn x:Uid="Extensions_AverageColumn" CanSort="True" Width="76" SortMemberPath="Average" Tag="Average">
+                            <tv:TableViewTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind AverageText}" />
+                                </DataTemplate>
+                            </tv:TableViewTemplateColumn.CellTemplate>
+                        </tv:TableViewTemplateColumn>
+                    </tv:TableView.Columns>
+                </tv:TableView>
                 <!-- "Large files" (FR-LIST-02, UX-07): sorting and filter live in the view model; the table's own are off. -->
                 <tv:TableView
                     x:Uid="Results_LargeFilesList"
@@ -549,7 +608,7 @@
                     SelectionUnit="Row"
                     ShowExportOptions="False"
                     Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}"
-                    b:LargeFilesTableBehavior.Target="{x:Bind ViewModel.LargeFiles, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:TableSortBehavior.Target="{x:Bind ViewModel.LargeFiles, Mode=OneWay, FallbackValue={x:Null}}"
                     b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.LargeFiles.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
                     b:SelectionBehaviors.Pane="LargeFiles"
                     b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"

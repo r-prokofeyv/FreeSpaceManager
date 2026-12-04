@@ -83,16 +83,16 @@ public sealed class CategoriesTests
 
         Assert.IsTrue(r.IsLargeFilesTab);
         Assert.AreEqual(FileCategory.Documents, r.LargeFiles.CategoryFilter);
-        Assert.IsTrue(r.LargeFiles.HasCategoryFilter);
-        Assert.AreEqual("Category_Documents", r.LargeFiles.CategoryFilterText);
+        Assert.IsTrue(r.LargeFiles.HasFilter);
+        Assert.AreEqual("Category_Documents", r.LargeFiles.FilterText);
         CollectionAssert.AreEqual(new[] { "z.txt" }, r.LargeFiles.Items.Select(i => i.Name).ToArray());
         Assert.AreEqual("Category_Documents", r.LargeFiles.Items[0].Type);
         Assert.AreEqual("LargeFiles_SummaryFormat(1|1)", r.LargeFiles.SummaryText);
 
-        await r.LargeFiles.ClearCategoryFilterCommand.ExecuteAsync(null);
+        await r.LargeFiles.ClearFilterCommand.ExecuteAsync(null);
 
-        Assert.IsFalse(r.LargeFiles.HasCategoryFilter);
-        Assert.AreEqual(string.Empty, r.LargeFiles.CategoryFilterText);
+        Assert.IsFalse(r.LargeFiles.HasFilter);
+        Assert.AreEqual(string.Empty, r.LargeFiles.FilterText);
         Assert.HasCount(4, r.LargeFiles.Items);
     }
 
