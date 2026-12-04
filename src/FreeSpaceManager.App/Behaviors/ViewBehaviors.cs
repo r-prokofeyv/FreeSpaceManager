@@ -19,7 +19,7 @@ namespace FreeSpaceManager.App.Behaviors;
 /// </summary>
 public static class ListBehaviors
 {
-    /// <summary>Двойной клик и Enter → команда (FR-LIST-01: двойной клик по папке — фокус; 04 §6: Enter).</summary>
+    /// <summary>Двойной клик и Enter → команда (FR-LIST-01: двойной клик по папке — фокус; UX-09: Enter).</summary>
     public static readonly DependencyProperty ActivateCommandProperty = DependencyProperty.RegisterAttached(
         "ActivateCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(null, OnHookChanged));
 
@@ -147,7 +147,7 @@ public static class BreadcrumbBehaviors
 
 /// <summary>
 /// Перетаскивание папки на окно (FR-SCAN-02): папка → скан, иной объект → уведомление.
-/// Под админом drag&amp;drop из Проводника не работает (UIPI, 03 §7).
+/// Под админом drag&amp;drop из Проводника не работает (UIPI, ARC-17).
 /// </summary>
 public static class FolderDropBehavior
 {

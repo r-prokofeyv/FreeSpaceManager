@@ -9,7 +9,7 @@ using FreeSpaceManager.Windows.Volumes;
 namespace FreeSpaceManager.Windows.Scanning;
 
 /// <summary>
-/// Сканер на Win32 API (P1, ADR-006, 03 §5.2): пакетное чтение каталогов, work-stealing очередь,
+/// Сканер на Win32 API (P1, ADR-006, ARC-06): пакетное чтение каталогов, work-stealing очередь,
 /// таблица reparse-тегов, облачные правила, учёт жёстких ссылок. Файлы с доступом к данным не открываются.
 /// </summary>
 public sealed class ApiScanner : IScanner

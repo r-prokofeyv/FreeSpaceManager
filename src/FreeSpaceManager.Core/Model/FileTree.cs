@@ -3,7 +3,7 @@ using System.Buffers;
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
-/// Компактная модель дерева файлов (03 §5.1): чанки структур <see cref="Node"/> + арена имён.
+/// Компактная модель дерева файлов (ARC-05): чанки структур <see cref="Node"/> + арена имён.
 /// Инварианты: корень — слот 0; индекс ребёнка всегда больше индекса родителя;
 /// слоты удалённых узлов не переиспользуются (ADR-016).
 /// </summary>
@@ -93,7 +93,7 @@ public sealed partial class FileTree
 
     /// <summary>
     /// Завершение построения: атрибуция жёстких ссылок (если <paramref name="attributeHardLinks"/>),
-    /// агрегация снизу вверх, сортировка детей (03 §5.1).
+    /// агрегация снизу вверх, сортировка детей (ARC-05).
     /// </summary>
     public void Complete(bool attributeHardLinks, SizeMode sortMode = SizeMode.Allocated)
     {

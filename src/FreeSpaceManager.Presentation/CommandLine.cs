@@ -24,7 +24,7 @@ public sealed record CommandLine(string? Path, IReadOnlyList<string> IgnoredOpti
             }
             else
             {
-                path ??= arg; // первый путь; Проводник передаёт один (MultiSelectModel=Single, 03 §5.9)
+                path ??= arg; // первый путь; Проводник передаёт один (MultiSelectModel=Single, ARC-13)
             }
         }
 

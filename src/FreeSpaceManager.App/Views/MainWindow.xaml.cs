@@ -42,7 +42,7 @@ internal sealed partial class MainWindow : Window
     /// <summary>Корень XAML для окон с вопросом (<see cref="DialogService"/>).</summary>
     public XamlRoot? DialogRoot() => RootGrid.XamlRoot;
 
-    /// <summary>Показывает диалог необработанной ошибки (03 §5.11). Безопасно вызывать с любого потока.</summary>
+    /// <summary>Показывает диалог необработанной ошибки (ARC-15). Безопасно вызывать с любого потока.</summary>
     public void ShowErrorDialog(Exception exception)
     {
         DispatcherQueue.TryEnqueue(async () =>

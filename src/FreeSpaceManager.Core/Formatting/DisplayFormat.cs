@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace FreeSpaceManager.Core.Formatting;
 
-/// <summary>Форматирование процентов, дат и длинных путей (04 §7).</summary>
+/// <summary>Форматирование процентов, дат и длинных путей (UX-10).</summary>
 public static class DisplayFormat
 {
     /// <summary>Строка «нет значения» для процентов при нулевом фокусе.</summary>
@@ -49,7 +49,7 @@ public static class DisplayFormat
         }
     }
 
-    /// <summary>Обрезка в середине: «C:\Users\…\file.txt» длиной не больше <paramref name="maxChars"/> (04 §7).</summary>
+    /// <summary>Обрезка в середине: «C:\Users\…\file.txt» длиной не больше <paramref name="maxChars"/> (UX-10).</summary>
     public static string MiddleEllipsis(string text, int maxChars)
     {
         ArgumentNullException.ThrowIfNull(text);

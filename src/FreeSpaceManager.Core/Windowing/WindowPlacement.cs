@@ -28,17 +28,17 @@ public readonly record struct DipRect(double X, double Y, double Width, double H
 public sealed record MonitorArea(PixelRect WorkArea, double Scale, bool IsPrimary);
 
 /// <summary>
-/// Сохранение и восстановление положения окна в DIP (FR-SET-01, 04 §2).
+/// Сохранение и восстановление положения окна в DIP (FR-SET-01, UX-02).
 /// Положение хранится как физические координаты, делённые на масштаб монитора окна; при восстановлении для каждого монитора
 /// пробуется его масштаб и выбирается монитор, на котором окажется заголовок окна. Окно, не попадающее ни на один
 /// монитор, переносится на основной (по центру рабочей области).
 /// </summary>
 public static class WindowPlacement
 {
-    /// <summary>Минимальная ширина окна, DIP (04 §2).</summary>
+    /// <summary>Минимальная ширина окна, DIP (UX-02).</summary>
     public const double MinWidth = 720;
 
-    /// <summary>Минимальная высота окна, DIP (04 §2).</summary>
+    /// <summary>Минимальная высота окна, DIP (UX-02).</summary>
     public const double MinHeight = 520;
 
     /// <summary>Высота полосы заголовка, по которой проверяется видимость (DIP).</summary>
@@ -53,7 +53,7 @@ public static class WindowPlacement
         return new DipRect(window.X / scale, window.Y / scale, window.Width / scale, window.Height / scale);
     }
 
-    /// <summary>Физический минимальный размер окна для монитора с масштабом <paramref name="scale"/> (04 §2).</summary>
+    /// <summary>Физический минимальный размер окна для монитора с масштабом <paramref name="scale"/> (UX-02).</summary>
     public static (int Width, int Height) MinSize(double scale) =>
         ((int)Math.Ceiling(MinWidth * scale), (int)Math.Ceiling(MinHeight * scale));
 
@@ -95,7 +95,7 @@ public static class WindowPlacement
             (int)Math.Round(r.Width * scale),
             (int)Math.Round(r.Height * scale));
 
-    /// <summary>Не меньше минимума 04 §2 и не больше рабочей области монитора.</summary>
+    /// <summary>Не меньше минимума UX-02 и не больше рабочей области монитора.</summary>
     private static PixelRect ClampSize(PixelRect r, MonitorArea monitor)
     {
         var (minW, minH) = MinSize(monitor.Scale);

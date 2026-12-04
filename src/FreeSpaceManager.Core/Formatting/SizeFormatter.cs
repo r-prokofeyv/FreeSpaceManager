@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace FreeSpaceManager.Core.Formatting;
 
-/// <summary>Единицы размеров (04 §7, FR-SET-01): двоичные как в Проводнике (по умолчанию) или десятичные SI.</summary>
+/// <summary>Единицы размеров (UX-10, FR-SET-01): двоичные как в Проводнике (по умолчанию) или десятичные SI.</summary>
 public enum SizeUnits
 {
     Binary = 0,
@@ -10,7 +10,7 @@ public enum SizeUnits
 }
 
 /// <summary>
-/// Форматирование размеров (04 §7): 3 значащие цифры, культура UI, локализованные суффиксы (из .resw).
+/// Форматирование размеров (UX-10): 3 значащие цифры, культура UI, локализованные суффиксы (из .resw).
 /// Переход к следующей единице — с 1000 текущих, чтобы число не превышало 3 цифр («0,98 МБ», а не «1000 КБ»).
 /// </summary>
 public sealed class SizeFormatter

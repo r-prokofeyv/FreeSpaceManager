@@ -24,7 +24,7 @@ internal struct RawEntry
 
 /// <summary>
 /// Пакетное чтение каталога: <c>CreateFileW(FILE_LIST_DIRECTORY | SYNCHRONIZE)</c> +
-/// <c>GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)</c>, буфер 64 КБ (03 §5.2).
+/// <c>GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)</c>, буфер 64 КБ (ARC-06).
 /// Fallback — <c>FileIdBothDirectoryInfo</c> (без тега reparse). Файлы не открываются.
 /// Экземпляр — на рабочий поток.
 /// </summary>

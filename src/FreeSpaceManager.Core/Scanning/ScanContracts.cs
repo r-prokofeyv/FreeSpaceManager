@@ -2,14 +2,14 @@ using FreeSpaceManager.Core.Model;
 
 namespace FreeSpaceManager.Core.Scanning;
 
-/// <summary>Вид сканера (03 §5.2).</summary>
+/// <summary>Вид сканера (ARC-06).</summary>
 public enum ScannerKind
 {
     Api = 0,
     Mft = 1,
 }
 
-/// <summary>Способ получения числа жёстких ссылок (03 §5.2, ADR-007).</summary>
+/// <summary>Способ получения числа жёстких ссылок (ARC-06, ADR-007).</summary>
 public enum HardLinkMethod
 {
     /// <summary><c>GetFileInformationByName</c>, если доступна, иначе по хэндлу.</summary>
@@ -22,7 +22,7 @@ public enum HardLinkMethod
     ByHandle = 2,
 }
 
-/// <summary>Тип носителя — определяет степень параллелизма (03 §5.2).</summary>
+/// <summary>Тип носителя — определяет степень параллелизма (ARC-06).</summary>
 public enum StorageKind
 {
     Unknown = 0,
@@ -47,13 +47,13 @@ public sealed record ScanOptions
     /// <summary>«Не раскрывать незагруженные облачные папки» (FR-SCAN-07, FR-SET-01).</summary>
     public bool DoNotExpandNotLoadedCloudFolders { get; init; }
 
-    /// <summary>Число рабочих потоков; <see langword="null"/> — по типу носителя (03 §5.2).</summary>
+    /// <summary>Число рабочих потоков; <see langword="null"/> — по типу носителя (ARC-06).</summary>
     public int? Parallelism { get; init; }
 
     /// <summary>Сколько ошибок хранить списком (счётчик ведётся всегда).</summary>
     public int MaxStoredErrors { get; init; } = 10_000;
 
-    /// <summary>Интервал публикации прогресса (не чаще 10 раз/с, 03 §6).</summary>
+    /// <summary>Интервал публикации прогресса (не чаще 10 раз/с, ARC-16).</summary>
     public TimeSpan ProgressInterval { get; init; } = TimeSpan.FromMilliseconds(100);
 
     public SizeMode SortMode { get; init; } = SizeMode.Allocated;
@@ -95,7 +95,7 @@ public sealed record ScanResult(
     TimeSpan Elapsed,
     ScanStatistics Statistics);
 
-/// <summary>Сканер файловой системы (03 §5.2).</summary>
+/// <summary>Сканер файловой системы (ARC-06).</summary>
 public interface IScanner
 {
     ScannerKind Kind { get; }

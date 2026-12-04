@@ -61,7 +61,7 @@ public sealed partial class ResultsView : UserControl
         }
     }
 
-    /// <summary>Сворачиваемая панель дерева (04 §2).</summary>
+    /// <summary>Сворачиваемая панель дерева (UX-02).</summary>
     private void OnToggleTreePane(object sender, RoutedEventArgs e)
     {
         if (TreeColumn.Width.Value > 0)

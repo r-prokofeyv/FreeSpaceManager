@@ -10,7 +10,7 @@ public enum VolumeStatus
     /// <summary>Том не готов или недоступен (код — в <see cref="VolumeInfo.Win32Error"/>).</summary>
     NotReady = 1,
 
-    /// <summary>Не ответил за отведённое время (03 §5.3: 3 с).</summary>
+    /// <summary>Не ответил за отведённое время (ARC-07: 3 с).</summary>
     Timeout = 2,
 }
 
@@ -25,7 +25,7 @@ public enum DriveKind
     RamDisk = 6,
 }
 
-/// <summary>Сведения о томе (03 §5.3).</summary>
+/// <summary>Сведения о томе (ARC-07).</summary>
 /// <param name="RootPath">Корень тома: <c>C:\</c> или точка монтирования с завершающим «\».</param>
 /// <param name="FreeBytes">Свободно на томе всего (<c>TotalNumberOfFreeBytes</c>).</param>
 /// <param name="AvailableBytes">Доступно текущему пользователю с учётом квот (<c>FreeBytesAvailableToCaller</c>).</param>
@@ -50,7 +50,7 @@ public sealed record VolumeInfo(
         new(rootPath, status, win32Error, driveKind, StorageKind.Unknown, null, null, 0, 0, 0, 0, 0);
 }
 
-/// <summary>Тома системы (03 §5.3). Реализация — в FreeSpaceManager.Windows.</summary>
+/// <summary>Тома системы (ARC-07). Реализация — в FreeSpaceManager.Windows.</summary>
 public interface IVolumeService
 {
     /// <summary>Корни томов с буквами (<c>GetLogicalDrives</c>) — мгновенно, без обращения к устройствам.</summary>

@@ -16,7 +16,7 @@ public readonly record struct ShellOutcome(bool Succeeded, int Win32Error)
 }
 
 /// <summary>
-/// Shell-операции с объектами на диске (03 §5.7). Реализация — в FreeSpaceManager.Windows
+/// Shell-операции с объектами на диске (ARC-11). Реализация — в FreeSpaceManager.Windows
 /// (выделенный STA-поток, UI-поток не блокируется).
 /// </summary>
 public interface IShellService

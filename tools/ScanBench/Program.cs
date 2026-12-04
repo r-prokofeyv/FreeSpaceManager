@@ -10,7 +10,7 @@ using FreeSpaceManager.Windows.Volumes;
 
 using ScanBench;
 
-// ScanBench (I1): синтетический датасет S/L, скан, время, память, сравнение режимов (05, I1; 02 NFR-PERF).
+// ScanBench (I1): синтетический датасет S/L, скан, время, память, сравнение режимов (05, I1; NFR-PERF).
 // Реальные пути только читаются; изменения — только в %TEMP%\FsmBench-<GUID>.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 Console.OutputEncoding = System.Text.Encoding.UTF8;

@@ -8,7 +8,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Стартовый экран (04 §2.1): тома, «Папка…», drop, поле пути (FR-SCAN-01/02).</summary>
+/// <summary>Стартовый экран (UX-03): тома, «Папка…», drop, поле пути (FR-SCAN-01/02).</summary>
 public sealed partial class StartViewModel : ObservableObject
 {
     private readonly IVolumeService _volumes;

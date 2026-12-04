@@ -1,6 +1,6 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>Флаги узла модели (03 §5.1, поле Flags).</summary>
+/// <summary>Флаги узла модели (ARC-05, поле Flags).</summary>
 [Flags]
 public enum NodeTraits : ushort
 {

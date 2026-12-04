@@ -1,6 +1,6 @@
 // Спайк S2 (I0). Работает ТОЛЬКО внутри %TEMP%\FsmSpike-<GUID>, созданной этим процессом.
 // В Корзину помещается не более одного файла: FsmSpike-<GUID>.txt. Корзина не очищается, из неё ничего не удаляется.
-// Итоги — docs/06-decisions.md (ADR-008, ADR-013).
+// Итоги — docs/decisions.md (ADR-008, ADR-013).
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -231,7 +231,7 @@ namespace Spike.S2.Delete
 
     internal sealed record ShellDeleteResult(HRESULT PerformHr, bool Aborted, IReadOnlyList<string> Log, IReadOnlyList<string> Windows);
 
-    /// <summary>IFileOperation на выделенном STA-потоке (03 §5.7).</summary>
+    /// <summary>IFileOperation на выделенном STA-потоке (ARC-11).</summary>
     internal static class ShellDelete
     {
         public static ShellDeleteResult Run(string[] paths, FILEOPERATION_FLAGS flags, Func<string, HRESULT>? veto)

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- WinUI 3, unpackaged, self-contained (03 §1, ADR-003). Создан вручную: шаблона dotnet new для WinUI нет. -->
+  <!-- WinUI 3, unpackaged, self-contained (ARC-01, ADR-003). Создан вручную: шаблона dotnet new для WinUI нет. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>

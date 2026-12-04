@@ -20,7 +20,7 @@ public sealed record BreadcrumbItem(NodeId Id, string Name)
 public sealed record ScanErrorItem(string Path, string Message);
 
 /// <summary>
-/// Экран результата: дерево папок, «Содержимое», хлебные крошки, «Вверх», статус-бар и InfoBar ошибок (04 §2, §2.3).
+/// Экран результата: дерево папок, «Содержимое», хлебные крошки, «Вверх», статус-бар и InfoBar ошибок (UX-02, UX-05).
 /// Фокус — <see cref="NodeId"/> (FR-MODEL-01); диаграмма и её синхронизация — I3.
 /// </summary>
 public sealed partial class ResultsViewModel : ObservableObject
@@ -78,7 +78,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// <summary>Карточка «Выделено» и действия с выделенным (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
 
-    /// <summary>Панель, где пользователь выбирал последним: от неё зависит выделение (04 §5).</summary>
+    /// <summary>Панель, где пользователь выбирал последним: от неё зависит выделение (UX-08).</summary>
     public ActivePane ActivePane { get; private set; } = ActivePane.Tree;
 
     /// <summary>Панель получила фокус ввода (поведение в App).</summary>
@@ -99,7 +99,7 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     public bool CanGoUp => !Focus.IsNone && Focus != Tree.Root;
 
-    /// <summary>Сводка фокуса в центральной зоне (до диаграммы I3): имя, размер, число файлов (04 §3, центр).</summary>
+    /// <summary>Сводка фокуса в центральной зоне (до диаграммы I3): имя, размер, число файлов (UX-06, центр).</summary>
     [ObservableProperty]
     public partial string FocusName { get; private set; } = string.Empty;
 
@@ -109,7 +109,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     [ObservableProperty]
     public partial string FocusFilesText { get; private set; } = string.Empty;
 
-    /// <summary>«Скан: N файлов · X · 0:24» (04 §2).</summary>
+    /// <summary>«Скан: N файлов · X · 0:24» (UX-02).</summary>
     public string StatusText { get; }
 
     public bool Cancelled { get; }
@@ -123,11 +123,11 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// <summary>Ошибок больше, чем хранится списком (<see cref="ScanOptions.MaxStoredErrors"/>).</summary>
     public bool ErrorListTruncated { get; }
 
-    /// <summary>«Скан прерван — данные неполные» (FR-SCAN-03 КП2, 04 §2.3).</summary>
+    /// <summary>«Скан прерван — данные неполные» (FR-SCAN-03 КП2, UX-05).</summary>
     [ObservableProperty]
     public partial bool IsCancelledBarOpen { get; set; }
 
-    /// <summary>«N ошибок доступа — размеры могут быть занижены» (FR-SCAN-05, 04 §2.3).</summary>
+    /// <summary>«N ошибок доступа — размеры могут быть занижены» (FR-SCAN-05, UX-05).</summary>
     [ObservableProperty]
     public partial bool IsAccessErrorsBarOpen { get; set; }
 
@@ -157,7 +157,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         }
     }
 
-    /// <summary>На уровень вверх (Backspace, Alt+↑ — 04 §6).</summary>
+    /// <summary>На уровень вверх (Backspace, Alt+↑ — UX-09).</summary>
     public void GoUp()
     {
         if (CanGoUp)

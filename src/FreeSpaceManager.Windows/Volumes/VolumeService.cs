@@ -9,7 +9,7 @@ using Windows.Win32.System.Diagnostics.Debug;
 namespace FreeSpaceManager.Windows.Volumes;
 
 /// <summary>
-/// Тома (03 §5.3): буквы — мгновенно через <c>GetLogicalDrives</c>; сведения — в фоне с таймаутом на том
+/// Тома (ARC-07): буквы — мгновенно через <c>GetLogicalDrives</c>; сведения — в фоне с таймаутом на том
 /// (<c>GetDiskFreeSpaceExW</c>, <c>GetVolumeInformationW</c>, <c>GetDiskFreeSpaceW</c>, тип носителя).
 /// Системные окна «Вставьте диск» подавляются (<c>SEM_FAILCRITICALERRORS</c>). Данные тома не читаются.
 /// </summary>
