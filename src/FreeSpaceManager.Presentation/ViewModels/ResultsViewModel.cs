@@ -29,7 +29,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     private FileTree _tree;
     private bool _navigating;
 
-    internal ResultsViewModel(ScanResult result, DisplayContext display, Action<int, TimeSpan>? contentApplied = null)
+    internal ResultsViewModel(ScanResult result, DisplayContext display, Action<int, TimeSpan>? contentApplied = null, FileActionServices? actions = null)
     {
         _display = display;
         _tree = result.Tree;
@@ -37,7 +37,9 @@ public sealed partial class ResultsViewModel : ObservableObject
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: «На диске»; переключатель — I3 (FR-SCAN-08)
-        Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied);
+        Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance);
+        Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
+        Content.SelectedRowsChanged += (_, _) => UpdateSelection();
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
 
@@ -54,6 +56,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         Focus = Tree.Root;
         UpdateBreadcrumbs();
         UpdateFocusSummary();
+        UpdateSelection();
         ContentLoad = Content.LoadAsync(Focus);
     }
 
@@ -71,6 +74,22 @@ public sealed partial class ResultsViewModel : ObservableObject
     public FolderTreeViewModel FolderTree { get; }
 
     public ContentListViewModel Content { get; }
+
+    /// <summary>Карточка «Выделено» и действия с выделенным (FR-ACT-01..04).</summary>
+    public SelectionActionsViewModel Actions { get; }
+
+    /// <summary>Панель, где пользователь выбирал последним: от неё зависит выделение (04 §5).</summary>
+    public ActivePane ActivePane { get; private set; } = ActivePane.Tree;
+
+    /// <summary>Панель получила фокус ввода (поведение в App).</summary>
+    public void ActivatePane(ActivePane pane)
+    {
+        if (pane != ActivePane)
+        {
+            ActivePane = pane;
+            UpdateSelection();
+        }
+    }
 
     public ObservableCollection<BreadcrumbItem> Breadcrumbs { get; } = [];
 
@@ -129,6 +148,7 @@ public sealed partial class ResultsViewModel : ObservableObject
             FolderTree.Reveal(id);
             UpdateBreadcrumbs();
             UpdateFocusSummary();
+            UpdateSelection();
             ContentLoad = Content.LoadAsync(id);
         }
         finally
@@ -165,6 +185,19 @@ public sealed partial class ResultsViewModel : ObservableObject
         Content.Detach();
         Breadcrumbs.Clear();
         _tree = DetachedTree; // само дерево освобождается, даже если кто-то ещё держит эту модель представления
+        Actions.SetSelection([]);
+    }
+
+    /// <summary>
+    /// Выделение для действий: выбранные строки «Содержимого», если оно активно и в нём что-то выбрано; иначе — фокус
+    /// (как в Проводнике: ничего не выбрано — действие над открытой папкой).
+    /// </summary>
+    private void UpdateSelection()
+    {
+        IReadOnlyList<NodeId> selection = ActivePane == ActivePane.Content && Content.SelectedRows.Count > 0
+            ? [.. Content.SelectedRows.Select(r => r.Id)]
+            : Focus.IsNone ? [] : [Focus];
+        Actions.SetSelection(selection);
     }
 
     private static FileTree CreateDetachedTree()
@@ -197,5 +230,29 @@ public sealed partial class ResultsViewModel : ObservableObject
         {
             Breadcrumbs.Add(item);
         }
+    }
+}
+
+/// <summary>Сервисы-заглушки, когда экран результата создан без действий (тесты навигации): ничего не делают.</summary>
+internal sealed class InertActions : Core.Shell.IShellService, IClipboard, IDialogService, IActionLog
+{
+    private static readonly InertActions Shared = new();
+
+    public static FileActionServices Instance { get; } = new(Shared, Shared, Shared, Shared);
+
+    private static Task<Core.Shell.ShellOutcome> NotSupported => Task.FromResult(Core.Shell.ShellOutcome.Failure(50));
+
+    public Task<Core.Shell.ShellOutcome> OpenAsync(string path, CancellationToken cancellationToken) => NotSupported;
+
+    public Task<Core.Shell.ShellOutcome> ShowInExplorerAsync(Core.Shell.ExplorerSelection selection, CancellationToken cancellationToken) => NotSupported;
+
+    public Task<Core.Shell.ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken) => NotSupported;
+
+    public bool TrySetText(string text) => false;
+
+    public Task<DialogChoice> ShowAsync(DialogRequest request) => Task.FromResult(DialogChoice.Close);
+
+    public void ActionCompleted(FileAction action, int objects, int win32Error, IReadOnlyList<string> paths)
+    {
     }
 }

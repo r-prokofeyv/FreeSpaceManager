@@ -11,7 +11,7 @@ public sealed class StartViewModelTests
     private readonly FakeVolumeService _volumes = new();
 
     private MainViewModel Create() =>
-        new(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog());
+        new(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), new FakeActions().Services);
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-01")]

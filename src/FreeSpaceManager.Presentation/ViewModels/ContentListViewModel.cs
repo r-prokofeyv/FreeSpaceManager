@@ -43,6 +43,9 @@ public sealed class ContentRowViewModel
 
     public NodeId Id { get; }
 
+    /// <summary>Позиция в текущем списке (порядок выделения для действий — порядок списка).</summary>
+    public int Index { get; internal set; }
+
     public NodeTraits Flags { get; }
 
     public bool IsDirectory => (Flags & NodeTraits.Directory) != 0;
@@ -83,20 +86,29 @@ public sealed class ContentRowViewModel
 /// <summary>
 /// Список детей фокуса (FR-LIST-01). Строки строятся и сортируются в фоне; результат применяется, только если
 /// за время расчёта не сменились фокус, сортировка и версия модели (FR-MODEL-01).
-/// Двойной клик/Enter по папке — переход в неё; по файлу — FR-ACT-01 (I5), пока ничего.
+/// Двойной клик/Enter по папке — переход в неё; по файлу — «Открыть» (FR-ACT-01, ADR-018).
+/// Выбор нескольких строк (Ctrl/Shift) — <see cref="SelectedRows"/>; сбрасывается при смене списка.
 /// </summary>
 public sealed partial class ContentListViewModel : ObservableObject
 {
     private readonly DisplayContext _display;
     private readonly SizeModeSelector _size;
     private readonly Action<NodeId> _navigate;
+    private readonly Func<NodeId, Task>? _open;
     private readonly Action<int, TimeSpan>? _applied;
     private FileTree _tree;
     private int _request;
 
-    internal ContentListViewModel(FileTree tree, DisplayContext display, SizeModeSelector size, Action<NodeId> navigate, Action<int, TimeSpan>? applied = null)
+    internal ContentListViewModel(
+        FileTree tree,
+        DisplayContext display,
+        SizeModeSelector size,
+        Action<NodeId> navigate,
+        Action<int, TimeSpan>? applied = null,
+        Func<NodeId, Task>? open = null)
     {
         _applied = applied;
+        _open = open;
         _tree = tree;
         _display = display;
         _size = size;
@@ -119,6 +131,27 @@ public sealed partial class ContentListViewModel : ObservableObject
     public partial ContentRowViewModel? SelectedItem { get; set; }
 
     public NodeId Focus { get; private set; } = NodeId.None;
+
+    /// <summary>Выбранные строки в порядке списка (множественный выбор, 04 §5: действия над выделением).</summary>
+    public IReadOnlyList<ContentRowViewModel> SelectedRows { get; private set; } = [];
+
+    /// <summary>Изменился <see cref="SelectedRows"/>.</summary>
+    public event EventHandler? SelectedRowsChanged;
+
+    /// <summary>Выбор пользователя из списка (поведение в App); строки не из текущего списка игнорируются.</summary>
+    public void SetSelectedRows(IEnumerable<ContentRowViewModel> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var items = Items;
+        List<ContentRowViewModel> selected = [.. rows.Where(r => r.Index < items.Count && ReferenceEquals(items[r.Index], r)).Distinct().OrderBy(r => r.Index)];
+        if (selected.Count == 0 && SelectedRows.Count == 0)
+        {
+            return;
+        }
+
+        SelectedRows = selected;
+        SelectedRowsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public string SizeSortGlyph => GlyphFor(ContentSortColumn.Size);
 
@@ -159,15 +192,27 @@ public sealed partial class ContentListViewModel : ObservableObject
 
     public async void SortByModified() => await SortByAsync(ContentSortColumn.Modified);
 
-    /// <summary>Двойной клик / Enter (04 §6): папка → фокус; файл — FR-ACT-01 в I5.</summary>
+    /// <summary>Двойной клик / Enter (04 §6): папка → фокус; файл → «Открыть» (FR-ACT-01).</summary>
     public void Activate(ContentRowViewModel? row)
     {
         row ??= SelectedItem;
-        if (row is not null && row.IsDirectory && _tree.IsValid(row.Id))
+        if (row is null || !_tree.IsValid(row.Id))
+        {
+            return;
+        }
+
+        if (row.IsDirectory)
         {
             _navigate(row.Id);
         }
+        else
+        {
+            LastActivation = _open?.Invoke(row.Id) ?? Task.CompletedTask;
+        }
     }
+
+    /// <summary>Последнее открытие файла (для тестов).</summary>
+    internal Task LastActivation { get; private set; } = Task.CompletedTask;
 
     /// <summary>Двойной клик, Enter — активирует выбранную строку (команда для поведения списка в App).</summary>
     [RelayCommand]
@@ -180,6 +225,7 @@ public sealed partial class ContentListViewModel : ObservableObject
         Focus = NodeId.None;
         Items = [];
         SelectedItem = null;
+        ClearSelectedRows();
         _tree = ResultsViewModel.DetachedTree;
     }
 
@@ -193,6 +239,7 @@ public sealed partial class ContentListViewModel : ObservableObject
         if (!_tree.IsValid(focus))
         {
             Items = [];
+            ClearSelectedRows();
             return;
         }
 
@@ -202,6 +249,7 @@ public sealed partial class ContentListViewModel : ObservableObject
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             Items = rows; // привязанный ListView получает новый источник синхронно — замер его стоимости в UI-потоке
             SelectedItem = null;
+            ClearSelectedRows();
             _applied?.Invoke(rows.Count, System.Diagnostics.Stopwatch.GetElapsedTime(started));
         }
     }
@@ -218,7 +266,7 @@ public sealed partial class ContentListViewModel : ObservableObject
 
         if (column == ContentSortColumn.Size && descending)
         {
-            return rows; // порядок модели: размер ↓, имя, индекс
+            return Indexed(rows); // порядок модели: размер ↓, имя, индекс
         }
 
         var comparer = StringComparer.Create(_display.Culture, ignoreCase: true);
@@ -242,7 +290,26 @@ public sealed partial class ContentListViewModel : ObservableObject
 
             return c != 0 ? c : x.index.CompareTo(y.index);
         });
-        return [.. indexed.Select(p => p.row)];
+        return Indexed([.. indexed.Select(p => p.row)]);
+    }
+
+    private static List<ContentRowViewModel> Indexed(List<ContentRowViewModel> rows)
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            rows[i].Index = i;
+        }
+
+        return rows;
+    }
+
+    private void ClearSelectedRows()
+    {
+        if (SelectedRows.Count > 0)
+        {
+            SelectedRows = [];
+            SelectedRowsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private string GlyphFor(ContentSortColumn column) =>

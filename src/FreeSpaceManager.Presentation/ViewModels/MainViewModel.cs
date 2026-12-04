@@ -27,6 +27,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IFolderPicker _picker;
     private readonly IMemoryCompactor _compactor;
     private readonly IScanLog _log;
+    private readonly FileActionServices _actions;
     private readonly DisplayContext _display;
     private CancellationTokenSource? _scanCts;
     private string? _lastScanPath;
@@ -38,7 +39,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IStringProvider strings,
         IFolderPicker picker,
         IMemoryCompactor compactor,
-        IScanLog log)
+        IScanLog log,
+        FileActionServices actions)
     {
         ArgumentNullException.ThrowIfNull(scanner);
         ArgumentNullException.ThrowIfNull(volumes);
@@ -47,6 +49,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(compactor);
         ArgumentNullException.ThrowIfNull(log);
+        ArgumentNullException.ThrowIfNull(actions);
+        _actions = actions;
         _scanner = scanner;
         _volumes = volumes;
         _dispatcher = dispatcher;
@@ -202,7 +206,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _log.PreviousTreeReleased(!previousTree.TryGetTarget(out _));
         }
 
-        Results = new ResultsViewModel(result, _display, _log.ContentApplied);
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);
     }
