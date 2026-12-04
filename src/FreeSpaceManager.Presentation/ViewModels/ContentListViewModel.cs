@@ -138,6 +138,26 @@ public sealed partial class ContentListViewModel : ObservableObject
     /// <summary>Изменился <see cref="SelectedRows"/>.</summary>
     public event EventHandler? SelectedRowsChanged;
 
+    /// <summary>
+    /// Выбор пользователя диапазонами индексов текущего списка (<c>ListViewBase.SelectedRanges</c>): без перебора
+    /// выбранных элементов через WinRT — «выделить всё» на десятках тысяч строк не задерживает UI (NFR-PERF-04).
+    /// </summary>
+    public void SetSelectedRanges(IEnumerable<(int First, int Last)> ranges)
+    {
+        ArgumentNullException.ThrowIfNull(ranges);
+        var items = Items;
+        var rows = new List<ContentRowViewModel>();
+        foreach (var (first, last) in ranges.OrderBy(r => r.First))
+        {
+            for (int i = Math.Max(0, first); i <= last && i < items.Count; i++)
+            {
+                rows.Add(items[i]);
+            }
+        }
+
+        SetSelectedRows(rows);
+    }
+
     /// <summary>Выбор пользователя из списка (поведение в App); строки не из текущего списка игнорируются.</summary>
     public void SetSelectedRows(IEnumerable<ContentRowViewModel> rows)
     {

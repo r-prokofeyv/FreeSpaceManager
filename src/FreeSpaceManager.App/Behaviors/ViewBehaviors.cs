@@ -4,6 +4,7 @@ using FreeSpaceManager.Presentation.ViewModels;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 using Windows.ApplicationModel.DataTransfer;
@@ -199,5 +200,90 @@ public static class FolderDropBehavior
 
         string? folder = items.Count > 0 && items[0] is IStorageFolder f && !string.IsNullOrEmpty(f.Path) ? f.Path : null;
         await vm.ScanDroppedAsync(folder);
+    }
+}
+
+/// <summary>
+/// Выбор и активность списков результата (I3.1): выбранные строки «Содержимого» → модель; получение фокуса ввода →
+/// активная панель (от неё зависит выделение для действий); перед контекстным меню строка под указателем выбирается.
+/// </summary>
+public static class SelectionBehaviors
+{
+    /// <summary>Список «Содержимое»: выбранные диапазоны передаются в <see cref="ContentListViewModel.SetSelectedRanges"/>.</summary>
+    public static readonly DependencyProperty ContentTargetProperty = DependencyProperty.RegisterAttached(
+        "ContentTarget", typeof(ContentListViewModel), typeof(SelectionBehaviors), new PropertyMetadata(null, OnContentTargetChanged));
+
+    /// <summary>Экран результата, которому сообщается о получении фокуса списком.</summary>
+    public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
+        "Results", typeof(ResultsViewModel), typeof(SelectionBehaviors), new PropertyMetadata(null, OnResultsChanged));
+
+    /// <summary>Какая это панель.</summary>
+    public static readonly DependencyProperty PaneProperty = DependencyProperty.RegisterAttached(
+        "Pane", typeof(ActivePane), typeof(SelectionBehaviors), new PropertyMetadata(ActivePane.Tree));
+
+    private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
+        "Hooked", typeof(bool), typeof(SelectionBehaviors), new PropertyMetadata(false));
+
+    public static ContentListViewModel? GetContentTarget(DependencyObject o) => (ContentListViewModel?)o?.GetValue(ContentTargetProperty);
+
+    public static void SetContentTarget(DependencyObject o, ContentListViewModel? value) => o?.SetValue(ContentTargetProperty, value);
+
+    public static ResultsViewModel? GetResults(DependencyObject o) => (ResultsViewModel?)o?.GetValue(ResultsProperty);
+
+    public static void SetResults(DependencyObject o, ResultsViewModel? value) => o?.SetValue(ResultsProperty, value);
+
+    public static ActivePane GetPane(DependencyObject o) => o is null ? ActivePane.Tree : (ActivePane)o.GetValue(PaneProperty);
+
+    public static void SetPane(DependencyObject o, ActivePane value) => o?.SetValue(PaneProperty, value);
+
+    private static void OnContentTargetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is ListViewBase list && e.OldValue is null && e.NewValue is not null && !(bool)list.GetValue(HookedProperty))
+        {
+            list.SetValue(HookedProperty, true);
+            list.SelectionChanged += (_, _) =>
+                GetContentTarget(list)?.SetSelectedRanges(list.SelectedRanges.Select(r => (r.FirstIndex, r.LastIndex)));
+        }
+    }
+
+    private static void OnResultsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not ListViewBase list || e.OldValue is not null)
+        {
+            return;
+        }
+
+        list.GotFocus += (_, _) => GetResults(list)?.ActivatePane(GetPane(list));
+        list.ContextRequested += OnContextRequested;
+    }
+
+    /// <summary>Правый клик, Menu, Shift+F10: меню относится к строке под указателем (как в Проводнике).</summary>
+    private static void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (sender is not ListViewBase list)
+        {
+            return;
+        }
+
+        var container = FindContainer(args.OriginalSource as DependencyObject, list);
+        if (container is not null && list.ItemFromContainer(container) is { } item && !list.SelectedItems.Contains(item))
+        {
+            list.SelectedItem = item;
+        }
+
+        GetResults(list)?.ActivatePane(GetPane(list));
+    }
+
+    private static SelectorItem? FindContainer(DependencyObject? source, ListViewBase list)
+    {
+        for (var d = source; d is not null && !ReferenceEquals(d, list); d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+        {
+            if (d is SelectorItem item)
+            {
+                return item;
+            }
+        }
+
+        return null;
     }
 }

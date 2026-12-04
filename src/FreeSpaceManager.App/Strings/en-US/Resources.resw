@@ -89,4 +89,36 @@ Details are written to the log: {1}</value></data>
   <data name="Node_IncompleteHint" xml:space="preserve"><value>Not fully scanned (access denied) — actual size may be larger.</value></data>
   <data name="Node_HardLinkHint" xml:space="preserve"><value>Hard link: size is counted elsewhere.</value></data>
   <data name="Settings_CorruptReset" xml:space="preserve"><value>The settings file was damaged and has been reset to defaults (copy saved as settings.json.bak).</value></data>
+  <data name="Menu_Open.Text" xml:space="preserve"><value>Open</value></data>
+  <data name="Menu_Open.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Enter</value></data>
+  <data name="Menu_ShowInExplorer.Text" xml:space="preserve"><value>Show in File Explorer</value></data>
+  <data name="Menu_ShowInExplorer.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+E</value></data>
+  <data name="Menu_CopyPath.Text" xml:space="preserve"><value>Copy path</value></data>
+  <data name="Menu_CopyPath.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+Shift+C</value></data>
+  <data name="Menu_Properties.Text" xml:space="preserve"><value>Properties</value></data>
+  <data name="Menu_Properties.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Enter</value></data>
+  <data name="Card_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Open (Enter)</value></data>
+  <data name="Card_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open</value></data>
+  <data name="Card_OpenText.Text" xml:space="preserve"><value>Open</value></data>
+  <data name="Card_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show in File Explorer (Ctrl+E)</value></data>
+  <data name="Card_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show in File Explorer</value></data>
+  <data name="Card_ShowInExplorerText.Text" xml:space="preserve"><value>In Explorer</value></data>
+  <data name="Card_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copy path (Ctrl+Shift+C)</value></data>
+  <data name="Card_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copy path</value></data>
+  <data name="Card_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Properties (Alt+Enter)</value></data>
+  <data name="Card_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Properties</value></data>
+  <data name="Selection_CountFormat" xml:space="preserve"><value>{0} items selected</value></data>
+  <data name="Explorer_ManyTitle" xml:space="preserve"><value>Open many File Explorer windows?</value></data>
+  <data name="Explorer_ManyContentFormat" xml:space="preserve"><value>The selected items are in different folders: {0} File Explorer windows will open.</value></data>
+  <data name="Explorer_ManyOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="OpenCloud_Title" xml:space="preserve"><value>The file will be downloaded from the cloud</value></data>
+  <data name="OpenCloud_ContentFormat" xml:space="preserve"><value>"{0}" is stored only in the cloud. Opening it downloads it to this PC ({1}).</value></data>
+  <data name="OpenCloud_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Action_Open" xml:space="preserve"><value>open the item</value></data>
+  <data name="Action_ShowInExplorer" xml:space="preserve"><value>show it in File Explorer</value></data>
+  <data name="Action_CopyPath" xml:space="preserve"><value>copy the path</value></data>
+  <data name="Action_Properties" xml:space="preserve"><value>show properties</value></data>
+  <data name="Action_FailedFormat" xml:space="preserve"><value>Could not {0}: {1}</value></data>
+  <data name="Action_CopyFailed" xml:space="preserve"><value>Could not copy the path: the clipboard is in use by another app. Try again.</value></data>
 </root>

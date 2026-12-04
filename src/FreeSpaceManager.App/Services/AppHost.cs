@@ -5,6 +5,7 @@ using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
 using FreeSpaceManager.Presentation.ViewModels;
 using FreeSpaceManager.Windows.Scanning;
+using FreeSpaceManager.Windows.Shell;
 using FreeSpaceManager.Windows.Volumes;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -67,6 +68,14 @@ internal static class AppHost
         builder.Services.AddSingleton<IFolderPicker>(sp => sp.GetRequiredService<FolderPickerService>());
         builder.Services.AddSingleton<IMemoryCompactor, GcMemoryCompactor>();
         builder.Services.AddSingleton<IScanLog, ScanLog>();
+
+        builder.Services.AddSingleton<ShellService>();
+        builder.Services.AddSingleton<DialogService>();
+        builder.Services.AddSingleton(sp => new FileActionServices(
+            sp.GetRequiredService<ShellService>(),
+            new ClipboardService(),
+            sp.GetRequiredService<DialogService>(),
+            new ActionLog(sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ActionLog>>())));
 
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
