@@ -1,97 +1,97 @@
-# UX и дизайн
+# UX and design
 
-> Как выглядит и ощущается. Поведение — `requirements.md`. Дизайн-система — Fluent 2 и стандартные контролы WinUI 3, без сторонних UI-китов. **Источник истины по горячим клавишам — UX-09.**
+> How it looks and feels. Behavior — `requirements.md`. Design system — Fluent 2 and standard WinUI 3 controls, no third-party UI kits. **Source of truth for hotkeys — UX-09.**
 
-## UX-01 Принципы
-1. **Диаграмма — главный экран.** Дерево и списки — синхронизированные пояснения к ней.
-2. **От «вижу» до «сделал» — ≤ 3 действия:** навёл → правый клик → «Показать в Проводнике» / «Удалить в Корзину».
-3. **Безопасность по умолчанию:** только Корзина Windows, подтверждение, защищённые пути недоступны, честные сообщения.
-4. **Однозначные слова:** «Корзина» — только Корзина Windows (ADR-017).
-5. **Цвет — не единственный носитель смысла:** размеры и имена всегда есть в тексте.
-6. **Нативность:** Mica, системная тема и акцент, Segoe UI Variable, Segoe Fluent Icons, клавиши как в Проводнике.
+## UX-01 Principles
+1. **The diagram is the main screen.** The tree and lists are synchronized explanations of it.
+2. **From "I see" to "done" — ≤ 3 actions:** hover → right-click → "Show in File Explorer" / "Delete to Recycle Bin".
+3. **Safe by default:** Windows Recycle Bin only, confirmation, protected paths unavailable, honest messages.
+4. **Unambiguous words:** "Recycle Bin" means only the Windows Recycle Bin (ADR-017).
+5. **Color is not the only carrier of meaning:** sizes and names are always present as text.
+6. **Native feel:** Mica, system theme and accent, Segoe UI Variable, Segoe Fluent Icons, keys as in File Explorer.
 
-## UX-02 Основное окно
-Сверху вниз:
-- **TitleBar** (Mica): иконка, «FreeSpaceManager», версия; справа — настройки. Область перетаскивания свободна.
-- **Строка команд:** Домой, скрыть/показать дерево, Назад/Вперёд (I7), Вверх, `BreadcrumbBar`, «Папка…», «Пересканировать»; справа — вид Sunburst/Treemap (P2), цветовая схема, режим размера «На диске / Логический» (I7).
-- **InfoBar** — ошибки и итоги (UX-05, UX-08).
-- **Три панели** (`Grid` + `GridSplitter`, ширины сохраняются в DIP):
-  - слева — **дерево папок** (≈ 280): имя, размер, полоса доли; сворачивается;
-  - в центре — **диаграмма** (Win2D); тултип у курсора: имя · размер · %;
-  - справа — **детали** (≈ 360): карточка «Под курсором / Выделено» (имя, размер, % диска, число файлов, дата; кнопки Открыть, В Проводнике, Удалить), под ней `SelectorBar` — Содержимое | Крупные файлы | Категории | Расширения.
-- **Статус-бар:** слева — «Выделено: N объектов · размер»; справа — итог скана (файлы · объём · время · ⚠ число ошибок доступа, по клику — их список).
+## UX-02 Main window
+Top to bottom:
+- **TitleBar** (Mica): icon, "FreeSpaceManager", version; on the right — settings. The drag area is kept free.
+- **Command bar:** Home, hide/show tree, Back/Forward (I7), Up, `BreadcrumbBar`, "Folder…", "Rescan"; on the right — Sunburst/Treemap view (P2), color scheme, size mode "On disk / Logical" (I7).
+- **InfoBar** — errors and summaries (UX-05, UX-08).
+- **Three panes** (`Grid` + `GridSplitter`, widths saved in DIP):
+  - left — **folder tree** (≈ 280): name, size, share bar; collapsible;
+  - center — **diagram** (Win2D); tooltip at the cursor: name · size · %;
+  - right — **details** (≈ 360): the "Under cursor / Selection" card (name, size, % of disk, file count, date; buttons Open, In Explorer, Delete), below it a `SelectorBar` — Contents | Large files | Categories | Extensions.
+- **Status bar:** left — "Selected: N items · size"; right — scan summary (files · size · time · ⚠ access error count, click shows their list).
 
-Узкое окно (< 1000 эффективных px): дерево скрыто за кнопкой, детали — оверлеем поверх диаграммы (I6). Минимум — 720×520 эффективных px; `OverlappedPresenter.PreferredMinimumWidth/Height` — в физических пикселях с пересчётом по DPI. `NavigationView` не используется; будущие режимы (Дубликаты, Снимки) — `SelectorBar` в заголовке.
+Narrow window (< 1000 effective px): the tree is hidden behind a button, details are an overlay on top of the diagram (I6). Minimum — 720×520 effective px; `OverlappedPresenter.PreferredMinimumWidth/Height` are in physical pixels, recalculated by DPI. `NavigationView` is not used; future modes (Duplicates, Snapshots) — a `SelectorBar` in the title.
 
-## UX-03 Стартовое состояние
-Карточки томов (`ItemsView` + `UniformGridLayout`): буква, метка, полоса «занято», «свободно X из Y», тип (SSD/HDD/USB/сеть), индикатор загрузки до получения данных. Ниже — «Анализировать папку…», поле пути, зона drop «Перетащите папку сюда», «Недавние» (FR-SET-02) с кнопкой «Очистить».
+## UX-03 Start state
+Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X free of Y", type (SSD/HDD/USB/network), loading indicator until data arrives. Below — "Analyze folder…", a path box, a drop zone "Drop a folder here", "Recent" (FR-SET-02) with a "Clear" button.
 
-## UX-04 Во время скана
-`ProgressRing`, счётчики (файлы, папки, объём, время), текущий путь (обрезка в середине), «Отмена». Прогресс в панели задач (`ITaskbarList3`) — P2.
+## UX-04 During scan
+`ProgressRing`, counters (files, folders, size, time), current path (middle ellipsis), "Cancel". Taskbar progress (`ITaskbarList3`) — P2.
 
-## UX-05 Состояния ошибок (InfoBar под строкой команд)
-- «12 папок недоступны — размеры могут быть занижены [Показать] [Перезапустить от администратора (P2)]».
-- «Скан прерван — данные неполные».
-- «Том недоступен — действия с файлами отключены» (NFR-REL-03).
+## UX-05 Error states (InfoBar under the command bar)
+- "12 folders are inaccessible — sizes may be understated [Show] [Restart as administrator (P2)]".
+- "Scan cancelled — data is incomplete".
+- "Volume unavailable — file actions are disabled" (NFR-REL-03).
 
-## UX-06 Диаграмма — взаимодействие
-| Действие | Результат |
+## UX-06 Diagram — interaction
+| Action | Result |
 |---|---|
-| Наведение на сегмент | Подсветка сегмента и пути к центру, тултип, карточка «Под курсором» |
-| Клик по папке | Зум: папка становится центром (250 мс, ease-out); клики во время анимации игнорируются |
-| Клик по файлу | Выделение |
-| Клик по агрегату «N мелких» | «Содержимое» фильтруется по агрегату |
-| Клик по центру | На уровень вверх |
-| Двойной клик по файлу | Открыть (ADR-018; предупреждение для незагруженных облачных) |
-| Правый клик | Контекстное меню (FR-VIZ-08) |
-| Ctrl+клик | Мультивыделение |
-| Колесо мыши | (P2) число видимых колец |
+| Hover over a segment | Highlight of the segment and its path to the center, tooltip, "Under cursor" card |
+| Click on a folder | Zoom: the folder becomes the center (250 ms, ease-out); clicks during the animation are ignored |
+| Click on a file | Selection |
+| Click on the "N small" aggregate | "Contents" is filtered by the aggregate |
+| Click on the center | Up one level |
+| Double-click on a file | Open (ADR-018; warning for cloud files not downloaded) |
+| Right-click | Context menu (FR-VIZ-08) |
+| Ctrl+click | Multi-selection |
+| Mouse wheel | (P2) number of visible rings |
 
-**Центр:** имя (Subtitle), размер (Title, моноширинные цифры), число файлов (Caption). **Подписи:** FR-VIZ-06.
-**Цвета:** схемы — FR-VIZ-05. Агрегат мелочи — серый 50% + штриховка; недоступные папки — пунктирный контур; «облако, не загружено» — ☁ и пунктир; неучтённое место — тёмно-серый с ⓘ; HC — системные цвета и контуры.
+**Center:** name (Subtitle), size (Title, monospaced digits), file count (Caption). **Labels:** FR-VIZ-06.
+**Colors:** schemes — FR-VIZ-05. Small-items aggregate — 50% gray + hatching; inaccessible folders — dashed outline; "cloud, not downloaded" — ☁ and dashes; unaccounted space — dark gray with ⓘ; HC — system colors and outlines.
 
-## UX-07 Панель деталей
-- **Содержимое** (`ListView`, строка в три яруса): иконка (папка/файл/облако/ссылка/замок), имя; размер, %; полоса доли, файлов, дата. Сортировка — кнопками над списком. Мультивыделение.
-- **Крупные файлы** (`WinUI.TableView`): Имя | Размер | Путь | Категория | Изменён; фильтр текста + «не менее [___] МБ»; мультивыделение; меню как у сегмента.
-- **Категории**: цветная метка, полоса, размер, число; клик → файлы категории.
-- **Расширения** (`WinUI.TableView`): .ext | Категория | Размер | Файлов | Средний.
+## UX-07 Details pane
+- **Contents** (`ListView`, three-tier row): icon (folder/file/cloud/link/lock), name; size, %; share bar, files, date. Sorting — buttons above the list. Multi-selection.
+- **Large files** (`WinUI.TableView`): Name | Size | Path | Category | Modified; text filter + "at least [___] MB"; multi-selection; menu as for a segment.
+- **Categories**: colored tag, bar, size, count; click → files of the category.
+- **Extensions** (`WinUI.TableView`): .ext | Category | Size | Files | Average.
 
-## UX-08 Удаление (только в Корзину, ADR-017)
-- «Удалить» — кнопка карточки «Выделено», пункт меню, Del; действует на текущее выделение.
-- **Недоступна заранее** (защищённый путь, том без Корзины, сеть, путь ≥ 260, том недоступен): подсказка (`ToolTip` / подпись пункта меню) с причиной; для системных файлов — правильный способ (`powercfg /h off`, «Очистка диска»).
-- **Диалог** (`ContentDialog`): «Переместить 7 объектов (18,4 ГБ) в Корзину?»; первые 5 путей + «и ещё 2»; `InfoBar` Warning для путей Warn и папок `Incomplete` («содержимое просканировано не полностью»); Primary (по умолчанию) — «Переместить в Корзину», Close — «Отмена».
-- **После:** Success «Перемещено в Корзину 18,4 ГБ. Место освободится после очистки Корзины. [Открыть Корзину]»; при отказах — Warning «Не удалось удалить M объектов» со списком причин (занят, нет доступа, изменился после сканирования).
+## UX-08 Deletion (Recycle Bin only, ADR-017)
+- "Delete" — button on the "Selection" card, menu item, Del; acts on the current selection.
+- **Unavailable in advance** (protected path, volume without Recycle Bin, network, path ≥ 260, volume unavailable): a hint (`ToolTip` / menu item caption) with the reason; for system files — the right way (`powercfg /h off`, "Disk Cleanup").
+- **Dialog** (`ContentDialog`): "Move 7 items (18.4 GB) to the Recycle Bin?"; the first 5 paths + "and 2 more"; `InfoBar` Warning for Warn paths and `Incomplete` folders ("contents not fully scanned"); Primary (default) — "Move to Recycle Bin", Close — "Cancel".
+- **After:** Success "Moved 18.4 GB to the Recycle Bin. Space will be freed after the Recycle Bin is emptied. [Open Recycle Bin]"; on failures — Warning "Could not delete M items" with a list of reasons (in use, access denied, changed after scanning).
 
-## UX-09 Клавиатура
-Реализация — `KeyboardAccelerator`.
+## UX-09 Keyboard
+Implementation — `KeyboardAccelerator`.
 
-| Клавиша | Действие |
+| Key | Action |
 |---|---|
-| Enter | Войти в папку / открыть файл |
-| Backspace, Alt+↑ | На уровень вверх |
-| Alt+←, Alt+→, кнопки мыши «Назад/Вперёд» | История фокуса (I7) |
-| ←/→ (на диаграмме) | Соседний сегмент на кольце |
-| ↑/↓ (на диаграмме) | К родителю / к первому ребёнку |
-| Стрелки (в списках) | Стандартная навигация |
-| Menu, Shift+F10 | Контекстное меню |
-| Del | Удалить выделенное в Корзину (через подтверждение) |
-| Ctrl+E | Показать в Проводнике |
-| Ctrl+Shift+C | Копировать путь |
-| Alt+Enter | Свойства (один объект) |
-| F5 | Пересканировать корень |
-| Ctrl+O | Анализировать папку… |
-| Ctrl+F | Поиск (P2) |
+| Enter | Enter folder / open file |
+| Backspace, Alt+↑ | Up one level |
+| Alt+←, Alt+→, mouse Back/Forward buttons | Focus history (I7) |
+| ←/→ (on the diagram) | Adjacent segment on the ring |
+| ↑/↓ (on the diagram) | To parent / to first child |
+| Arrows (in lists) | Standard navigation |
+| Menu, Shift+F10 | Context menu |
+| Del | Delete selection to Recycle Bin (with confirmation) |
+| Ctrl+E | Show in File Explorer |
+| Ctrl+Shift+C | Copy path |
+| Alt+Enter | Properties (single item) |
+| F5 | Rescan root |
+| Ctrl+O | Analyze folder… |
+| Ctrl+F | Search (P2) |
 | Ctrl+1 / Ctrl+2 | Sunburst / Treemap (P2) |
-| Ctrl+, | Настройки |
+| Ctrl+, | Settings |
 
-## UX-10 Форматирование
-- Размеры: двоичные единицы с локализованными суффиксами как в Проводнике (Б, КБ, МБ, ГБ, ТБ) по умолчанию или десятичные SI (настройка); 3 значащие цифры; культура UI.
-- Проценты: 1 знак; < 0,1% → «< 0,1%»; при нулевом фокусе — «—».
-- Даты — короткий формат культуры. Длинные пути — обрезка в середине, полный путь в тултипе.
+## UX-10 Formatting
+- Sizes: binary units with localized suffixes as in File Explorer (B, KB, MB, GB, TB) by default, or decimal SI (setting); 3 significant digits; UI culture.
+- Percentages: 1 decimal; < 0.1% → "< 0.1%"; with a zero focus — "—".
+- Dates — the culture's short format. Long paths — middle ellipsis, full path in the tooltip.
 
-## UX-11 Иконки
+## UX-11 Icons
 - UI — Segoe Fluent Icons (`FontIcon`).
-- Иконки файлов в списках — P2: `SHGetFileInfo` с `SHGFI_USEFILEATTRIBUTES` по расширению, кэш по ExtId; никогда по пути облачного файла.
-- Иконка приложения — .ico 16–256 px, кольцевая диаграмма (I6.5).
+- File icons in lists — P2: `SHGetFileInfo` with `SHGFI_USEFILEATTRIBUTES` by extension, cached by ExtId; never by the path of a cloud file.
+- App icon — .ico 16–256 px, ring diagram (I6.5).
 
-Образец взаимодействия — DaisyDisk (клик = зум, центр = вверх, синхронный сайдбар): https://daisydiskapp.com/guide/4/en/UnderstandingSunburst/
+Interaction reference — DaisyDisk (click = zoom, center = up, synchronized sidebar): https://daisydiskapp.com/guide/4/en/UnderstandingSunburst/

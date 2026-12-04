@@ -1,246 +1,246 @@
-# План реализации
+# Implementation plan
 
-> Этапы: **цель → задачи → критерии готовности → показ владельцу**. Следующий этап — только после подтверждения владельца; после этапа обновляется `docs/progress.md`.
-> Каждый пункт: **что это**, **зачем**, **готово, когда** — для владельца, простым языком; **«Где смотреть»** — для агента: всё, что нужно именно этому пункту (ключи разделов FR-/NFR-, ARC-, UX-, ADR-, чек-листы, код). Пункт выполняется отдельно, по своим ссылкам и общему правилу ниже.
+> Stages: **goal → tasks → done criteria → demo to the owner**. The next stage starts only after the owner confirms; after a stage, `docs/progress.md` is updated.
+> Each item: **what**, **why**, **done when** — for the owner, in plain language; **"Where to look"** — for the agent: everything this particular item needs (section keys FR-/NFR-, ARC-, UX-, ADR-, checklists, code). An item is done on its own, from its own references and the common rule below.
 
-**Общее для любого пункта:** программа собирается без предупреждений, все тесты проходят, окно не подвисает, надписи переведены, документы обновлены. Для агента: скилл `fsm-code` «Готово, когда»; NFR-QA-01/02, NFR-SAFE-01, NFR-PRIV-01, NFR-LOG-01, NFR-REL-02, NFR-PERF-04.
-
----
-
-## Фаза 1 — первая полноценная версия
-
-**Сделано:** I0 — подготовка и проверка библиотек; I1 — модель и сканер (≈ 10 с на системный диск); I2 — главное окно, стартовый экран, прогресс, дерево и «Содержимое»; I3.1 — безопасные действия (ждёт подтверждения). Итоги — `docs/progress.md`.
+**Common to every item:** the program builds without warnings, all tests pass, the window does not freeze, labels are translated, documents are updated. For the agent: skill `fsm-code` "Done when"; NFR-QA-01/02, NFR-SAFE-01, NFR-PRIV-01, NFR-LOG-01, NFR-REL-02, NFR-PERF-04.
 
 ---
 
-### I3 Действия с файлами и удаление
-Зачем этап: найти «тяжёлое» мало — нужно уметь его убрать. Действия работают из дерева и списка; на диаграмме (I5) появится то же меню.
+## Phase 1 — first complete version
 
-#### I3.1 Безопасные действия — сделано, ждёт подтверждения владельца
-- Что это: Открыть, Показать в Проводнике, Скопировать путь, Свойства — по правому клику на строке дерева и списка, кнопками в карточке «Выделено» и горячими клавишами.
-- Зачем: сразу что-то сделать с найденным.
-- Готово, когда: «Открыть» работает как в Проводнике (решает Windows, решение владельца 2026-12-04); перед открытием файла, который скачается из облака, — предупреждение, по умолчанию «Отмена» (тест); при открытии больше 5 окон Проводника — вопрос (тест); в «Содержимом» можно выбрать несколько строк.
-- Где смотреть: FR-ACT-01, FR-ACT-02, FR-ACT-03, FR-ACT-04, FR-VIZ-08 (состав меню); ARC-11 (таблица shell-операций); UX-02 (карточка «Выделено» в макете), UX-09 (Enter, Ctrl+E, Ctrl+Shift+C, Alt+Enter, Menu/Shift+F10); ADR-008, ADR-018 («Открыть» как в Проводнике).
-
-#### I3.2 Удаление в Корзину Windows
-- Что это: кнопка «Удалить» (и клавиша Del) → окно подтверждения (что удаляется, сколько места) → объекты уходят только в системную Корзину. Промежуточного списка и удаления «навсегда» нет.
-- Зачем: освобождать место просто и обратимо.
-- Готово, когда:
-  - без подтверждения ничего не удаляется, и ни в одном сценарии объект не уничтожается безвозвратно (автотесты);
-  - если объект не удалось удалить (занят, нет прав, изменился после сканирования) — сообщение «Не удалось удалить» с причиной, остальные удаляются;
-  - после удаления цифры сразу уменьшаются без пересканирования; если удалена текущая папка — переход на уровень выше;
-  - сообщение не обещает, что место уже освободилось (пока файлы в Корзине, место занято), и предлагает открыть Корзину;
-  - окон Windows с вопросами об удалении не появляется.
-- Где смотреть: FR-ACT-06, FR-ACT-09, FR-MODEL-01 (фокус после удаления), NFR-SAFE-02; ARC-11 «Конвейер удаления» п. 1–6, ARC-05 (`RemoveSubtree` — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`); UX-08 (диалог и сообщения), UX-09 (Del); ADR-010 (текст «освобождено»), ADR-013 (итоги спайка S2: коды `PostDeleteItem`, вето), ADR-016, ADR-017; код спайка `spikes/Spike.S2.Delete`; чек-лист `checklists/deletion.md` п. 1–3, 8–10.
-
-#### I3.3 Защищённые объекты — кнопка неактивна
-- Что это: для корня диска, папки Windows, Program Files, ProgramData, папок пользователей, Рабочего стола, Документов и т. п. (их содержимое удалять можно), системных файлов (pagefile.sys и др.), самой программы и её данных кнопка «Удалить» серая, подсказка объясняет почему. Для «чувствительных» мест (AppData, содержимое Program Files) удалить можно, но в окне подтверждения — жёлтое предупреждение.
-- Зачем: случайно не сломать Windows.
-- Готово, когда: таблица тестов проходит, включая «хитрые» записи пути (короткое имя `PROGRA~1`, другой регистр, `\\?\`, перенаправления).
-- Где смотреть: FR-ACT-08 (списки Block/Warn и псевдонимы для тестов); ARC-12 (`DeletionPolicy`, `PathCanonicalizer`), ARC-11 п. 0–1; UX-08 (подсказка, Warn в диалоге); ADR-017; чек-лист `checklists/deletion.md` п. 6–7.
-
-#### I3.4 Диски без Корзины — кнопка неактивна
-- Что это: на флешках без Корзины, сетевых папках и для путей длиннее 260 символов Windows удалила бы файл навсегда — поэтому там кнопка серая с подсказкой «на этом диске нет Корзины».
-- Зачем: ничего не пропадает без возможности вернуть.
-- Готово, когда: проверка делается до удаления; внутренняя страховка тоже работает — если Windows всё же соберётся удалить безвозвратно, объект пропускается.
-- Где смотреть: FR-ACT-06 (условия недоступности); ARC-11 п. 0, 3, 5 (предпроверка Корзины, страховка `PreDeleteItem`), ARC-07 (тип тома — `IVolumeService`); ADR-013 п. 4 и 6, ADR-015 (сетевые тома), ADR-017; чек-лист `checklists/deletion.md` п. 4–5, 12.
-
-#### I3.5 Диск отключён после сканирования
-- Что это: результат можно смотреть, действия с файлами отключены, вверху сообщение «Том недоступен».
-- Зачем: не пытаться действовать с файлами, которых сейчас нет.
-- Готово, когда: пройдена ручная проверка с извлечением флешки.
-- Где смотреть: NFR-REL-03, FR-MODEL-02 (строка «Том исчез после скана»); ARC-07; UX-05 (InfoBar); чек-лист `checklists/deletion.md` п. 11.
-
-**Готово, когда (весь этап):** пройден ручной список `checklists/deletion.md` (только во временной тестовой папке; в Корзину попадают только тестовые файлы — владельцу сообщается).
+**Done:** I0 — setup and library checks; I1 — model and scanner (≈ 10 s on the system drive); I2 — main window, start screen, progress, tree and "Contents"; I3.1 — safe actions (awaiting confirmation). Results — `docs/progress.md`.
 
 ---
 
-### I4 Панель подробностей
-Зачем этап: ответить на вопрос «какие именно файлы занимают место», не обходя папки вручную.
+### I3 File actions and deletion
+Why this stage: finding the "heavy" stuff is not enough — you need to be able to remove it. Actions work from the tree and the list; the diagram (I5) will get the same menu.
 
-#### I4.1 Крупные файлы
-- Что это: 1000 самых больших файлов внутри текущей папки — сортировка, поиск по имени, фильтр «не меньше N МБ», выделение нескольких строк; отсюда же можно удалять (I3).
-- Зачем: самые крупные файлы часто лежат глубоко, и по папкам их долго искать.
-- Готово, когда: список строится не дольше 0,2 с на модели L и пересчитывается в фоне при смене папки.
-- Где смотреть: FR-LIST-02, NFR-PERF-06, FR-MODEL-01 (фоновые расчёты сверяют `ModelVersion`); ARC-16 (под-бюджеты); UX-07 «Крупные файлы»; ADR-009 (WinUI.TableView: у моделей строк без `required`/`init`); замер — `tools/ScanBench` (`model L`), `docs/perf.md`.
+#### I3.1 Safe actions — done, awaiting owner confirmation
+- What: Open, Show in File Explorer, Copy path, Properties — via right-click on a tree or list row, buttons in the "Selection" card, and hotkeys.
+- Why: do something with what you found right away.
+- Done when: "Open" works as in File Explorer (Windows decides, owner decision 2026-12-04); before opening a file that will be downloaded from the cloud — a warning, default "Cancel" (test); when opening more than 5 File Explorer windows — a question (test); in "Contents" several rows can be selected.
+- Where to look: FR-ACT-01, FR-ACT-02, FR-ACT-03, FR-ACT-04, FR-VIZ-08 (menu contents); ARC-11 (shell operations table); UX-02 ("Selection" card in the layout), UX-09 (Enter, Ctrl+E, Ctrl+Shift+C, Alt+Enter, Menu/Shift+F10); ADR-008, ADR-018 ("Open" as in File Explorer).
 
-#### I4.2 Типы файлов
-- Что это: сколько занимают видео, музыка, изображения, документы, архивы, образы, программы, код, базы данных, системные, прочее; клик по типу — его файлы.
-- Зачем: видно, «чего» на диске много, а не только «где».
-- От владельца: просмотреть таблицу «расширение → тип» (~300 строк).
-- Готово, когда: тесты классификации (системный атрибут → таблица → подсказка Windows → «Прочее»).
-- Где смотреть: FR-LIST-03; ARC-10 (`categories.json`, стартовый набор, `AssocGetPerceivedType`); UX-07 «Категории».
+#### I3.2 Deletion to the Windows Recycle Bin
+- What: "Delete" button (and the Del key) → confirmation window (what is deleted, how much space) → items go only to the system Recycle Bin. No staging list and no "permanent" deletion.
+- Why: free up space simply and reversibly.
+- Done when:
+  - nothing is deleted without confirmation, and in no scenario is an item destroyed irreversibly (automated tests);
+  - if an item could not be deleted (in use, no permissions, changed after the scan) — a "Could not delete" message with the reason; the rest are deleted;
+  - after deletion the numbers drop immediately without a rescan; if the current folder is deleted — go one level up;
+  - the message does not promise that the space is already free (while the files are in the Recycle Bin, the space is occupied) and offers to open the Recycle Bin;
+  - no Windows deletion prompt windows appear.
+- Where to look: FR-ACT-06, FR-ACT-09, FR-MODEL-01 (focus after deletion), NFR-SAFE-02; ARC-11 "Deletion pipeline" steps 1–6, ARC-05 (`RemoveSubtree` — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`); UX-08 (dialog and messages), UX-09 (Del); ADR-010 ("freed" wording), ADR-013 (spike S2 results: `PostDeleteItem` codes, veto), ADR-016, ADR-017; spike code `spikes/Spike.S2.Delete`; checklist `checklists/deletion.md` items 1–3, 8–10.
 
-#### I4.3 Расширения
-- Что это: то же по расширениям (.mp4, .zip …) с числом файлов и средним размером; клик — файлы с этим расширением.
-- Зачем: точнее, чем типы, — например, отличить .iso от .vhdx.
-- Готово, когда: суммы по расширениям совпадают с суммой файлов папки (тесты).
-- Где смотреть: FR-LIST-04; ARC-10; UX-07 «Расширения».
+#### I3.3 Protected items — button disabled
+- What: for the drive root, the Windows folder, Program Files, ProgramData, user folders, Desktop, Documents, etc. (their contents may be deleted), system files (pagefile.sys etc.), the program itself and its data, the "Delete" button is grayed out and a tooltip explains why. For "sensitive" locations (AppData, contents of Program Files) deletion is allowed, but the confirmation window shows a yellow warning.
+- Why: not to break Windows by accident.
+- Done when: the test table passes, including "tricky" path spellings (short name `PROGRA~1`, different case, `\\?\`, redirections).
+- Where to look: FR-ACT-08 (Block/Warn lists and aliases for tests); ARC-12 (`DeletionPolicy`, `PathCanonicalizer`), ARC-11 steps 0–1; UX-08 (tooltip, Warn in the dialog); ADR-017; checklist `checklists/deletion.md` items 6–7.
 
-**Готово, когда (весь этап):** прогон «найти 5 крупнейших объектов и удалить один» укладывается в 30 с: секундомер, 3 прогона на `C:\` после скана (VIS-04, цель G1); повтор с диаграммой — I5.
+#### I3.4 Drives without a Recycle Bin — button disabled
+- What: on USB drives without a Recycle Bin, network folders, and for paths longer than 260 characters Windows would delete the file permanently — so there the button is grayed out with the tooltip "this drive has no Recycle Bin".
+- Why: nothing disappears without a way to get it back.
+- Done when: the check is done before deletion; the internal safety net also works — if Windows still tries to delete irreversibly, the item is skipped.
+- Where to look: FR-ACT-06 (unavailability conditions); ARC-11 steps 0, 3, 5 (Recycle Bin pre-check, `PreDeleteItem` safety net), ARC-07 (volume type — `IVolumeService`); ADR-013 items 4 and 6, ADR-015 (network volumes), ADR-017; checklist `checklists/deletion.md` items 4–5, 12.
 
----
+#### I3.5 Drive disconnected after the scan
+- What: the result can be viewed, file actions are disabled, a "Volume unavailable" message at the top.
+- Why: do not try to act on files that are not there right now.
+- Done when: the manual check with ejecting a USB drive is passed.
+- Where to look: NFR-REL-03, FR-MODEL-02 ("Volume disappeared after scan" row); ARC-07; UX-05 (InfoBar); checklist `checklists/deletion.md` item 11.
 
-### I5 Круговая диаграмма — ключевая функция
-Зачем этап: сразу и наглядно увидеть, где на диске «тяжёлое».
-
-#### I5.1 Диаграмма
-- Что это: в центре — текущая папка (имя, размер, число файлов), вокруг кольцами — вложенные папки и файлы; размер сектора пропорционален месту; мелочь объединяется в «N мелких объектов»; подписи — где помещаются.
-- Зачем: главная функция программы — увидеть структуру занятого места одним взглядом.
-- Готово, когда: плавно (кадр ≤ 8 мс) на системном диске и на папке со 100 000 мелких файлов; раскладка новой папки ≤ 50 мс на модели L; пустая папка, единственный ребёнок и папка из одной мелочи отображаются правильно (тесты); покрытие Core ≥ 80%.
-- Где смотреть: FR-VIZ-01, FR-VIZ-02, FR-VIZ-06, FR-MODEL-02, NFR-PERF-05, NFR-PERF-06; ARC-08 (`SunburstLayout`), ARC-09 (Win2D-рендер), ARC-16; UX-06 (подписи, центр); ADR-004.
-
-#### I5.2 Наведение и связь со списками
-- Что это: сектор под курсором подсвечивается, подсказка — имя, размер, % от папки и от диска; карточка «Под курсором»; наведение на строку любого списка подсвечивает её сектор; диаграмма, дерево и списки всегда показывают одну папку.
-- Зачем: понимать, что под курсором, не кликая.
-- Готово, когда: реакция в пределах одного кадра; смена папки в любом месте меняет её везде.
-- Где смотреть: FR-VIZ-03, FR-LIST-01, FR-LIST-05; ARC-08 (`SunburstHitTest`); UX-02 (макет карточки), UX-06, UX-07.
-
-#### I5.3 Переход по клику
-- Что это: клик по папке — плавный переход в неё, по центру — шаг вверх, по файлу — выделение, по мелочи — её состав в списке.
-- Зачем: «проваливаться» в нужную папку прямо на диаграмме.
-- Готово, когда: двойной клик не «проскакивает» два уровня; анимация отключается, если она выключена в Windows.
-- Где смотреть: FR-VIZ-04 (без истории — она в I7), FR-VIZ-02 (клик по агрегату); ARC-09 (анимация); UX-06.
-
-#### I5.4 Цвета
-- Что это: раскраска по веткам (палитра, различимая при нарушениях цветового зрения), по типу файла (из I4) и по возрасту; светлая, тёмная и контрастная темы.
-- Зачем: отличать ветки и типы файлов с первого взгляда.
-- От владельца: утвердить цвета.
-- Готово, когда: цвета утверждены; в контрастной теме — системные цвета и контуры.
-- Где смотреть: FR-VIZ-05, NFR-UX-01; ARC-10 (цвета категорий); UX-06 «Цвета». От дизайна: точные палитры (Okabe-Ito по ветке, цвета категорий, шкала возраста) для светлой и тёмной темы, проверка контраста и симуляции дальтонизма.
-
-#### I5.5 Меню и клавиатура
-- Что это: правый клик по сектору — те же действия, что в I3; управление стрелками; экранный диктор называет выбранный сектор.
-- Зачем: всё доступно и без мыши.
-- Готово, когда: все действия меню работают с диаграммы; диктор озвучивает имя и размер.
-- Где смотреть: FR-VIZ-07, FR-VIZ-08, NFR-A11Y-01; UX-09.
+**Done when (whole stage):** the manual list `checklists/deletion.md` is passed (only in a temporary test folder; only test files go to the Recycle Bin — the owner is informed).
 
 ---
 
-### I6 Настройки, языки, Проводник, выпуск
-Зачем этап: довести программу до состояния «скопировал папку — пользуешься».
+### I4 Details panel
+Why this stage: answer the question "which files exactly take up the space" without walking folders by hand.
 
-#### I6.1 Страница настроек
-- Что это: тема, язык, число колец и цвета, анимации, единицы (как в Проводнике или десятичные), учёт жёстких ссылок, «не раскрывать незагруженные облачные папки», «О программе» (версия, путь, команда снятия меню), открыть папку логов.
-- Зачем: подстроить программу под себя.
-- Готово, когда: настройки сохраняются; повреждённый файл не ломает запуск; несколько окон программы не портят настройки.
-- Где смотреть: FR-SET-01, FR-SET-03, FR-SCAN-07 (облачные папки), FR-SCAN-09 (учёт ссылок), NFR-REL-04, NFR-BUILD-01 (версия); ARC-14; UX-10 (единицы); ADR-007, ADR-012; код `src/FreeSpaceManager.Core/Settings/`.
+#### I4.1 Large files
+- What: the 1000 largest files inside the current folder — sorting, name search, "at least N MB" filter, multi-row selection; deletion is also possible from here (I3).
+- Why: the largest files often sit deep, and finding them folder by folder takes long.
+- Done when: the list is built in no more than 0.2 s on model L and is recalculated in the background when the folder changes.
+- Where to look: FR-LIST-02, NFR-PERF-06, FR-MODEL-01 (background calculations check `ModelVersion`); ARC-16 (sub-budgets); UX-07 "Large files"; ADR-009 (WinUI.TableView: row models without `required`/`init`); measurement — `tools/ScanBench` (`model L`), `docs/perf.md`.
 
-#### I6.2 Недавние пути
-- Что это: последние 5 папок на стартовом экране, несуществующие — серым, кнопка «Очистить».
-- Зачем: быстро вернуться к тому, что уже анализировали.
-- Готово, когда: список хранится между запусками и очищается кнопкой.
-- Где смотреть: FR-SET-02; UX-03; ADR-012.
+#### I4.2 File types
+- What: how much is taken by video, music, images, documents, archives, disk images, programs, code, databases, system, other; clicking a type shows its files.
+- Why: you see "what" there is a lot of on the drive, not only "where".
+- From the owner: review the "extension → type" table (~300 rows).
+- Done when: classification tests (system attribute → table → Windows hint → "Other").
+- Where to look: FR-LIST-03; ARC-10 (`categories.json`, starter set, `AssocGetPerceivedType`); UX-07 "Categories".
 
-#### I6.3 Языки
-- Что это: русский и английский с переключением (после перезапуска), числа и даты в формате языка.
-- Зачем: программа говорит на языке пользователя.
-- Готово, когда: после переключения все надписи на выбранном языке.
-- Где смотреть: NFR-L10N-01; ARC-14 (язык при старте); UX-10; ADR-003.
+#### I4.3 Extensions
+- What: the same by extension (.mp4, .zip …) with file count and average size; clicking shows the files with that extension.
+- Why: more precise than types — e.g. to tell .iso from .vhdx.
+- Done when: sums by extension match the sum of the folder's files (tests).
+- Where to look: FR-LIST-04; ARC-10; UX-07 "Extensions".
 
-#### I6.4 Пункт «Анализировать занятое место» в меню Проводника
-- Что это: включается в настройках, только для текущей учётной записи; снимается командой `--unregister-shell`; если программа переехала — предлагается обновить пункт.
-- Зачем: запускать анализ прямо из Проводника.
-- Готово, когда: пункт работает на папке, фоне папки и диске; после выключения исчезает; ничего не пишется вне ключей текущего пользователя.
-- Где смотреть: FR-INT-01 (`--register-shell`), FR-INT-02; ARC-13 (ключи реестра — единственные разрешённые); ADR-005.
-
-#### I6.5 Узкое окно, иконка, доступность
-- Что это: раскладка при ширине < 1000 px, иконка приложения, проверка клавиатурой, диктором, в контрастной и тёмной теме.
-- Зачем: удобно на маленьком экране и для людей с особыми потребностями.
-- Готово, когда: проверки Accessibility Insights без серьёзных замечаний.
-- Где смотреть: NFR-A11Y-01, NFR-UX-01; UX-02 (узкое окно), UX-11 (иконка .ico 16–256 px, кольцевая диаграмма).
-
-#### I6.6 Надёжность
-- Что это: проверка, что программа не падает на необычных путях, при извлечении диска и при нескольких окнах сразу.
-- Зачем: уверенность в работе на любом диске.
-- Готово, когда: составлен и пройден чек-лист `checklists/reliability.md` по NFR-REL-01/03/04.
-- Где смотреть: NFR-REL-01, NFR-REL-03, NFR-REL-04; `checklists/deletion.md` п. 11 (том извлечён).
-
-#### I6.7 Выпуск
-- Что это: скрипт `build/publish.ps1` (без лишних языковых папок), холодный запуск ≤ 1,5 с, финальные замеры в `docs/perf.md`.
-- Зачем: получить готовую папку программы.
-- Готово, когда: папка `artifacts/FreeSpaceManager-win-x64/` работает «скопировал — запустил».
-- Где смотреть: NFR-PERF-03, NFR-BUILD-01; ADR-003; `docs/perf.md` (размер папки, старт); `perf.md` «Холодный старт»; publish сейчас 281 МБ из-за языковых папок WinAppSDK.
-
-**Готово, когда (весь этап):** все обязательные (P1) требования выполнены или с согласия владельца перенесены (запись в progress.md); покрытие Core ≥ 80%.
+**Done when (whole stage):** the run "find the 5 largest items and delete one" fits in 30 s: stopwatch, 3 runs on `C:\` after a scan (VIS-04, goal G1); repeat with the diagram — I5.
 
 ---
 
-### I7 Доводка навигации и пересчёта
-Зачем этап: сделать удобнее то, что уже работает. Новых возможностей нет.
+### I5 Sunburst diagram — the key feature
+Why this stage: see at once and visually where the "heavy" stuff is on the drive.
 
-#### I7.1 «Назад» и «Вперёд»
-- Что это: как в браузере — кнопки, Alt+←/→, боковые кнопки мыши.
-- Зачем: вернуться туда, где были, а не только на уровень вверх.
-- Готово, когда: переходы из дерева, списка, цепочки пути и диаграммы запоминаются и проходятся в обе стороны (тесты).
-- Где смотреть: FR-VIZ-04 (история), FR-MODEL-01 (история); UX-02 (кнопки), UX-09.
+#### I5.1 Diagram
+- What: in the center — the current folder (name, size, file count), around it in rings — subfolders and files; sector size is proportional to space; small items are merged into "N small items"; labels — where they fit.
+- Why: the program's main feature — see the structure of used space at a glance.
+- Done when: smooth (frame ≤ 8 ms) on the system drive and on a folder with 100,000 small files; layout of a new folder ≤ 50 ms on model L; an empty folder, a single child and a folder of only small items are shown correctly (tests); Core coverage ≥ 80%.
+- Where to look: FR-VIZ-01, FR-VIZ-02, FR-VIZ-06, FR-MODEL-02, NFR-PERF-05, NFR-PERF-06; ARC-08 (`SunburstLayout`), ARC-09 (Win2D rendering), ARC-16; UX-06 (labels, center); ADR-004.
 
-#### I7.2 Переключатель «На диске / Логический размер»
-- Что это: сейчас всегда показывается место на диске; переключатель покажет объём данных (различаются у сжатых и облачных файлов).
-- Зачем: видеть обе стороны — сколько данных и сколько места они реально занимают.
-- Готово, когда: пересчёт без сканирования; «неучтённое место» в логическом режиме скрыто.
-- Где смотреть: FR-SCAN-08, FR-SCAN-10; ARC-05 (сортировка); UX-02 (переключатель); заглушка выбора размера — `src/FreeSpaceManager.Presentation/ViewModels/ResultsViewModel.cs`.
+#### I5.2 Hover and link with the lists
+- What: the sector under the cursor is highlighted, tooltip — name, size, % of the folder and of the drive; the "Under cursor" card; hovering a row of any list highlights its sector; the diagram, tree and lists always show the same folder.
+- Why: understand what is under the cursor without clicking.
+- Done when: response within one frame; changing the folder anywhere changes it everywhere.
+- Where to look: FR-VIZ-03, FR-LIST-01, FR-LIST-05; ARC-08 (`SunburstHitTest`); UX-02 (card layout), UX-06, UX-07.
 
-#### I7.3 Пересканировать одну папку
-- Что это: обновить данные только по выбранной папке.
-- Зачем: не ждать сканирования всего диска.
-- Готово, когда: остальное дерево не меняется, суммы родителей пересчитываются (интеграционный тест).
-- Где смотреть: FR-SCAN-11, FR-VIZ-08 (пункт меню); ARC-05 (`ReplaceSubtree` — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`).
+#### I5.3 Navigation by click
+- What: click on a folder — smooth transition into it, on the center — one step up, on a file — selection, on small items — their contents in the list.
+- Why: "drill down" into the needed folder right on the diagram.
+- Done when: a double click does not "skip" two levels; animation is disabled if it is turned off in Windows.
+- Where to look: FR-VIZ-04 (no history — it is in I7), FR-VIZ-02 (click on an aggregate); ARC-09 (animation); UX-06.
 
-#### I7.4 Корректность при любых изменениях
-- Что это: после пересканирования папки или всего диска программа остаётся на ближайшей существующей папке, история и выделение очищаются от исчезнувшего.
-- Зачем: программа не показывает того, чего уже нет.
-- Готово, когда: тесты на каждый случай.
-- Где смотреть: FR-MODEL-01; ARC-05; ADR-016.
+#### I5.4 Colors
+- What: coloring by branch (a palette distinguishable with color vision deficiencies), by file type (from I4) and by age; light, dark and high-contrast themes.
+- Why: tell branches and file types apart at first glance.
+- From the owner: approve the colors.
+- Done when: colors approved; in the high-contrast theme — system colors and outlines.
+- Where to look: FR-VIZ-05, NFR-UX-01; ARC-10 (category colors); UX-06 "Colors". From design: exact palettes (Okabe-Ito by branch, category colors, age scale) for the light and dark theme, contrast check and color-blindness simulation.
 
-#### I7.5 Плавность
-- Что это: если паузы при смене экрана станут заметны — оптимизация.
-- Зачем: окно не должно подвисать.
-- Готово, когда: задержки в пределах бюджета или явно приняты владельцем.
-- Где смотреть: NFR-PERF-04; `docs/perf.md` «NFR-PERF-04» (методика `FSM_UI_LAG_PROBE`, где задержки и почему).
+#### I5.5 Menu and keyboard
+- What: right-click on a sector — the same actions as in I3; arrow-key navigation; Narrator announces the selected sector.
+- Why: everything is available without a mouse too.
+- Done when: all menu actions work from the diagram; Narrator reads the name and size.
+- Where to look: FR-VIZ-07, FR-VIZ-08, NFR-A11Y-01; UX-09.
 
 ---
 
-## Ждёт владельца
-Единственный список; в журнале и чек-листах — только ссылки сюда.
-| Что | Когда |
+### I6 Settings, languages, File Explorer, release
+Why this stage: bring the program to the "copy the folder — use it" state.
+
+#### I6.1 Settings page
+- What: theme, language, number of rings and colors, animations, units (as in File Explorer or decimal), hard links accounting, "do not expand cloud folders not downloaded", "About" (version, path, menu removal command), open the logs folder.
+- Why: tailor the program to yourself.
+- Done when: settings are saved; a corrupted file does not break startup; several program windows do not corrupt the settings.
+- Where to look: FR-SET-01, FR-SET-03, FR-SCAN-07 (cloud folders), FR-SCAN-09 (link accounting), NFR-REL-04, NFR-BUILD-01 (version); ARC-14; UX-10 (units); ADR-007, ADR-012; code `src/FreeSpaceManager.Core/Settings/`.
+
+#### I6.2 Recent paths
+- What: the last 5 folders on the start screen, non-existent ones grayed out, a "Clear" button.
+- Why: quickly return to what was already analyzed.
+- Done when: the list is kept between launches and is cleared by the button.
+- Where to look: FR-SET-02; UX-03; ADR-012.
+
+#### I6.3 Languages
+- What: Russian and English with switching (after restart), numbers and dates in the language's format.
+- Why: the program speaks the user's language.
+- Done when: after switching, all labels are in the selected language.
+- Where to look: NFR-L10N-01; ARC-14 (language at startup); UX-10; ADR-003.
+
+#### I6.4 "Analyze disk usage" item in the File Explorer menu
+- What: turned on in settings, only for the current user account; removed with the `--unregister-shell` command; if the program has moved — it offers to update the item.
+- Why: start the analysis right from File Explorer.
+- Done when: the item works on a folder, folder background and drive; disappears after being turned off; nothing is written outside the current user's keys.
+- Where to look: FR-INT-01 (`--register-shell`), FR-INT-02; ARC-13 (registry keys — the only ones allowed); ADR-005.
+
+#### I6.5 Narrow window, icon, accessibility
+- What: layout at width < 1000 px, app icon, checks with keyboard, Narrator, in high-contrast and dark theme.
+- Why: convenient on a small screen and for people with special needs.
+- Done when: Accessibility Insights checks without serious issues.
+- Where to look: NFR-A11Y-01, NFR-UX-01; UX-02 (narrow window), UX-11 (.ico icon 16–256 px, ring diagram).
+
+#### I6.6 Reliability
+- What: check that the program does not crash on unusual paths, on drive ejection and with several windows at once.
+- Why: confidence that it works on any drive.
+- Done when: checklist `checklists/reliability.md` for NFR-REL-01/03/04 is written and passed.
+- Where to look: NFR-REL-01, NFR-REL-03, NFR-REL-04; `checklists/deletion.md` item 11 (volume ejected).
+
+#### I6.7 Release
+- What: script `build/publish.ps1` (without extra language folders), cold start ≤ 1.5 s, final measurements in `docs/perf.md`.
+- Why: get a ready program folder.
+- Done when: the folder `artifacts/FreeSpaceManager-win-x64/` works "copy — run".
+- Where to look: NFR-PERF-03, NFR-BUILD-01; ADR-003; `docs/perf.md` (folder size, startup); `perf.md` "Cold start"; publish is currently 281 MB because of WinAppSDK language folders.
+
+**Done when (whole stage):** all mandatory (P1) requirements are met or moved with the owner's consent (entry in progress.md); Core coverage ≥ 80%.
+
+---
+
+### I7 Polishing navigation and recalculation
+Why this stage: make what already works more convenient. No new features.
+
+#### I7.1 "Back" and "Forward"
+- What: as in a browser — buttons, Alt+←/→, mouse side buttons.
+- Why: return to where you were, not only one level up.
+- Done when: transitions from the tree, list, path breadcrumbs and diagram are remembered and can be walked both ways (tests).
+- Where to look: FR-VIZ-04 (history), FR-MODEL-01 (history); UX-02 (buttons), UX-09.
+
+#### I7.2 "On disk / Logical size" toggle
+- What: currently space on disk is always shown; the toggle will show the data size (they differ for compressed and cloud files).
+- Why: see both sides — how much data there is and how much space it really takes.
+- Done when: recalculation without scanning; "unaccounted space" is hidden in logical mode.
+- Where to look: FR-SCAN-08, FR-SCAN-10; ARC-05 (sorting); UX-02 (toggle); size selection stub — `src/FreeSpaceManager.Presentation/ViewModels/ResultsViewModel.cs`.
+
+#### I7.3 Rescan one folder
+- What: refresh data only for the selected folder.
+- Why: do not wait for the whole drive to be scanned.
+- Done when: the rest of the tree does not change, parent sums are recalculated (integration test).
+- Where to look: FR-SCAN-11, FR-VIZ-08 (menu item); ARC-05 (`ReplaceSubtree` — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`).
+
+#### I7.4 Correctness under any changes
+- What: after rescanning a folder or the whole drive, the program stays on the nearest existing folder; history and selection are cleared of what has disappeared.
+- Why: the program does not show what no longer exists.
+- Done when: tests for each case.
+- Where to look: FR-MODEL-01; ARC-05; ADR-016.
+
+#### I7.5 Smoothness
+- What: if pauses on screen changes become noticeable — optimization.
+- Why: the window must not freeze.
+- Done when: delays are within budget or explicitly accepted by the owner.
+- Where to look: NFR-PERF-04; `docs/perf.md` "NFR-PERF-04" (`FSM_UI_LAG_PROBE` method, where the delays are and why).
+
+---
+
+## Awaiting owner
+The single list; the log and checklists only link here.
+| What | When |
 |---|---|
-| Подтвердить I3.1; ручные пункты `checklists/file-actions.md` | сейчас |
-| Ручные пункты `checklists/scan-and-navigation.md` (перетаскивание, второй монитор, масштаб, диктор, UNC) | до I6 |
-| Таблица «расширение → тип файла» | I4 |
-| Цвета диаграммы | I5 |
-| OneDrive с незагруженными файлами — `checklists/cloud-files.md`, `file-actions.md` п. 11 | I6 |
-| Холодный запуск после перезагрузки — `perf.md` «Холодный старт» | I6 |
-| Тестовый VHD для «неучтённого места» — `docs/perf.md` | по желанию |
-| Флешка без Корзины — `checklists/deletion.md` п. 12 (ADR-013 п. 6) | по желанию |
-| Подтвердить ADR-008 | когда удобно |
+| Confirm I3.1; manual items in `checklists/file-actions.md` | now |
+| Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
+| "Extension → file type" table | I4 |
+| Diagram colors | I5 |
+| OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
+| Cold start after reboot — `perf.md` "Cold start" | I6 |
+| Test VHD for "unaccounted space" — `docs/perf.md` | optional |
+| USB drive without a Recycle Bin — `checklists/deletion.md` item 12 (ADR-013 item 6) | optional |
+| Confirm ADR-008 | when convenient |
 
 ---
 
-## Фаза 2
-| # | Работа | Требования |
+## Phase 2
+| # | Work | Requirements |
 |---|---|---|
-| P2-1 | Treemap, переключатель видов | FR-VIZ-09; cushion-шейдинг и подписи |
-| P2-2 | MftScanner + режим администратора + сравнение с ApiScanner | FR-SCAN-12, FR-INT-03 |
-| P2-3 | Поиск и фильтры с подсветкой | FR-LIST-06 |
-| P2-4 | Экспорт CSV | FR-LIST-07 |
-| P2-5 | Сохранение/загрузка скана | FR-LIST-08 |
-| P2-6 | Нативное shell-меню | FR-ACT-10 |
-| P2-8 | Иконки файлов, прогресс в панели задач, свойства для нескольких объектов | UX-11, UX-04, FR-ACT-04 |
-| P2-9 | Полная UIA-навигация по сегментам | FR-VIZ-07 |
-| P2-10 | Пользовательские категории | FR-LIST-03 |
-| P2-11 | Эксперимент Native AOT → ADR | — |
+| P2-1 | Treemap, view switcher | FR-VIZ-09; cushion shading and labels |
+| P2-2 | MftScanner + administrator mode + comparison with ApiScanner | FR-SCAN-12, FR-INT-03 |
+| P2-3 | Search and filters with highlighting | FR-LIST-06 |
+| P2-4 | CSV export | FR-LIST-07 |
+| P2-5 | Save/load a scan | FR-LIST-08 |
+| P2-6 | Native shell menu | FR-ACT-10 |
+| P2-8 | File icons, taskbar progress, properties for multiple items | UX-11, UX-04, FR-ACT-04 |
+| P2-9 | Full UIA navigation over segments | FR-VIZ-07 |
+| P2-10 | User-defined categories | FR-LIST-03 |
+| P2-11 | Native AOT experiment → ADR | — |
 
-## Фаза 3
-Дубликаты (размер → частичный хэш → XxHash3, без облачных и hard links), сравнение снимков, живое обновление (FR-SCAN-13), предпросмотр (FR-ACT-12), drag наружу (FR-ACT-11), меню Win11 верхнего уровня (FR-INT-04), icicle (FR-VIZ-10), отмена удаления (`FOFX_ADDUNDORECORD` + синхронизация модели), «Очистить Корзину» из приложения.
+## Phase 3
+Duplicates (size → partial hash → XxHash3, excluding cloud files and hard links), snapshot comparison, live update (FR-SCAN-13), preview (FR-ACT-12), drag out (FR-ACT-11), Win11 top-level menu (FR-INT-04), icicle (FR-VIZ-10), undo deletion (`FOFX_ADDUNDORECORD` + model sync), "Empty Recycle Bin" from the app.
 
 ---
 
-## Риски
-| Риск | Вероятность | Митигация |
+## Risks
+| Risk | Likelihood | Mitigation |
 |---|---|---|
-| Страховку `PreDeleteItem` нельзя применить к одному объекту (подтверждено S2) | — | Команда недоступна на томах без Корзины (основная защита) + отмена остатка операции и повтор без объекта |
-| Определение «есть ли Корзина на томе» ошибается | Низкая | Двойная защита: предпроверка + страховка; ручной чек-лист |
-| Скорость API-скана ниже цели | Низкая (≈ 10 с при бюджете 30 с) | MFT в P2 |
-| Производительность Win2D | Низкая | Отсечение < 0,3 px, ограничение колец, кэш |
-| Память > бюджета | Низкая (335–436 МБ при 450) | Наблюдать; struct-of-arrays, FileId только где нужен |
+| The `PreDeleteItem` safety net cannot be applied to a single item (confirmed by S2) | — | Command unavailable on volumes without a Recycle Bin (main protection) + cancel the rest of the operation and retry without the item |
+| Detection of "does the volume have a Recycle Bin" is wrong | Low | Double protection: pre-check + safety net; manual checklist |
+| API scan speed below target | Low (≈ 10 s with a 30 s budget) | MFT in P2 |
+| Win2D performance | Low | Culling < 0.3 px, ring limit, cache |
+| Memory > budget | Low (335–436 MB at 450) | Monitor; struct-of-arrays, FileId only where needed |

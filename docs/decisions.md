@@ -1,76 +1,76 @@
-# Решения (ADR)
+# Decisions (ADR)
 
-> Почему сделано так. Каждое решение — итог: контекст → решение → последствия; история — в git. Статусы: Принято / Требует проверки / Заменено ADR-NNN. Новое решение — новый номер. Версии — без патч-номеров.
+> Why it is done this way. Each decision is a result: context → decision → consequences; history is in git. Statuses: Accepted / Needs verification / Superseded by ADR-NNN. A new decision gets a new number. Versions without patch numbers.
 
-### ADR-001 WinUI 3 + Windows App SDK 2.x + .NET 10 LTS — Принято
-**Контекст:** требование владельца — WinUI 3. WinAppSDK 1.8 снят с обслуживания, 2.x поддерживается до 2027-04-29; .NET 10 — LTS до 2028-11-14.
-**Решение:** WinAppSDK 2.x, `net10.0-windows10.0.26100.0`. Обновления внутри 2.x — без ADR.
+### ADR-001 WinUI 3 + Windows App SDK 2.x + .NET 10 LTS — Accepted
+**Context:** owner requirement — WinUI 3. WinAppSDK 1.8 is out of servicing, 2.x is supported until 2027-04-29; .NET 10 is LTS until 2028-11-14.
+**Decision:** WinAppSDK 2.x, `net10.0-windows10.0.26100.0`. Updates within 2.x need no ADR.
 
-### ADR-002 Только Windows 11 (22H2+) — Принято
-**Решение:** `TargetPlatformMinVersion=10.0.22621.0`. Новые API (`GetFileInformationByName`) — с проверкой наличия и fallback.
+### ADR-002 Windows 11 only (22H2+) — Accepted
+**Decision:** `TargetPlatformMinVersion=10.0.22621.0`. Newer APIs (`GetFileInformationByName`) — with an availability check and fallback.
 
-### ADR-003 Unpackaged self-contained, без MSIX — Принято
-**Решение:** публикация папкой с ReadyToRun (ARC-01). Single-file не используется (распаковка замедляет первый старт). Native AOT — эксперимент P2.
-**Последствия:** нет package identity → нет меню Win11 верхнего уровня (ADR-005); язык задаётся при каждом старте (ARC-14).
+### ADR-003 Unpackaged self-contained, no MSIX — Accepted
+**Decision:** folder publish with ReadyToRun (ARC-01). Single-file is not used (extraction slows the first start). Native AOT — a P2 experiment.
+**Consequences:** no package identity → no Win11 top-level menu (ADR-005); the language is set on every start (ARC-14).
 
-### ADR-004 Sunburst и Treemap — своя реализация на Win2D — Принято
-**Контекст:** готовых WinUI-библиотек sunburst/treemap с нужной интерактивностью нет; XAML Path медленен; SkiaSharp — CPU-рендер. Sunburst лучше передаёт глубину (в сравнении Stasko et al., 2000, пользователи предпочли его treemap — 51 vs 9 **[не проверено]**), treemap лучше использует площадь.
-**Решение:** раскладки и hit-test — чистый C# в Core; отрисовка — Win2D `CanvasControl`.
+### ADR-004 Sunburst and Treemap — own implementation on Win2D — Accepted
+**Context:** there are no ready-made WinUI sunburst/treemap libraries with the needed interactivity; XAML Path is slow; SkiaSharp renders on the CPU. Sunburst conveys depth better (in the Stasko et al., 2000 comparison, users preferred it to treemap — 51 vs 9 **[not verified]**), treemap uses area better.
+**Decision:** layouts and hit-test — pure C# in Core; rendering — Win2D `CanvasControl`.
 
-### ADR-005 Контекстное меню Проводника через HKCU — Принято
-**Контекст:** меню Win11 верхнего уровня требует `IExplorerCommand` + package identity.
-**Решение:** P1 — классические ключи `HKCU` (ARC-13), `MultiSelectModel=Single`, CLI для снятия. P3 — опционально sparse package.
+### ADR-005 File Explorer context menu via HKCU — Accepted
+**Context:** the Win11 top-level menu requires `IExplorerCommand` + package identity.
+**Decision:** P1 — classic `HKCU` keys (ARC-13), `MultiSelectModel=Single`, CLI for removal. P3 — optionally a sparse package.
 
-### ADR-006 Сканер: Win32 в P1, MFT в P2 через общий `IScanner` — Принято
-**Решение:** P1 — `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` + параллельная очередь (`FileSystemEnumerable` не отдаёт AllocationSize и FileId). P2 — `MftScanner`. Код GPL-проектов не копировать.
+### ADR-006 Scanner: Win32 in P1, MFT in P2 via a shared `IScanner` — Accepted
+**Decision:** P1 — `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` + a parallel queue (`FileSystemEnumerable` does not return AllocationSize and FileId). P2 — `MftScanner`. Do not copy code from GPL projects.
 
-### ADR-007 Учёт жёстких ссылок по умолчанию выключен — Принято
-**Контекст:** без учёта `WinSxS` выглядит вдвое больше (19,1 вместо 10,6 ГБ). Замер (`docs/perf.md`): учёт замедляет скан `C:\` на 85% способом ByName и на 286% способом ByHandle — выше порога 30%.
-**Решение (владелец, 2026-11-21):** по умолчанию выключено на всех томах; у `WinSxS` — подсказка о настройке. При включении — ByName (`HardLinkMethod.Auto`), ByHandle — только если `GetFileInformationByName` недоступна или ФС не поддерживает класс. Атрибуция детерминирована (минимальный путь).
+### ADR-007 Hard link accounting off by default — Accepted
+**Context:** without accounting, `WinSxS` looks twice as large (19.1 instead of 10.6 GB). Measurement (`docs/perf.md`): accounting slows a `C:\` scan by 85% with ByName and by 286% with ByHandle — above the 30% threshold.
+**Decision (owner, 2026-11-21):** off by default on all volumes; `WinSxS` shows a hint about the setting. When enabled — ByName (`HardLinkMethod.Auto`), ByHandle only if `GetFileInformationByName` is unavailable or the FS does not support the class. Attribution is deterministic (minimum path).
 
-### ADR-008 P/Invoke и COM через CsWin32 — Требует проверки (ждёт подтверждения владельца)
-**Решение:** все Win32/COM — через CsWin32 с COM source generators, без ручных `ComImport`. Конфигурация в `FreeSpaceManager.Windows`: `CsWin32RunAsBuildTask=true`, `DisableRuntimeMarshalling`, `CsWin32PlatformTarget=x64` (иначе не генерируются структуры с архитектурной упаковкой, например `SHQUERYRBINFO`; у x64 и arm64 она совпадает); `NativeMethods.json`: `allowMarshaling: true`, `comInterop.useComSourceGenerators: true`, `preserveSigMethods: ["*"]`. Sink — `[GeneratedComClass] partial class`; CLSID — `FileOperation.CreateInstance<IFileOperation>()`.
-**Последствия:** trimmed-сборка — 0 предупреждений от нашего кода и CsWin32; 35 предупреждений IL2081 из проекции Windows SDK — учесть в эксперименте AOT (P2).
+### ADR-008 P/Invoke and COM via CsWin32 — Needs verification (awaiting owner confirmation)
+**Decision:** all Win32/COM — via CsWin32 with COM source generators, no manual `ComImport`. Configuration in `FreeSpaceManager.Windows`: `CsWin32RunAsBuildTask=true`, `DisableRuntimeMarshalling`, `CsWin32PlatformTarget=x64` (otherwise structs with architecture-specific packing, e.g. `SHQUERYRBINFO`, are not generated; x64 and arm64 packing is the same); `NativeMethods.json`: `allowMarshaling: true`, `comInterop.useComSourceGenerators: true`, `preserveSigMethods: ["*"]`. Sink — `[GeneratedComClass] partial class`; CLSID — `FileOperation.CreateInstance<IFileOperation>()`.
+**Consequences:** trimmed build — 0 warnings from our code and CsWin32; 35 IL2081 warnings from the Windows SDK projection — to be considered in the AOT experiment (P2).
 
-### ADR-009 UI-зависимости: CommunityToolkit.WinUI 8.2 + WinUI.TableView — Принято
-**Решение:** SettingsControls и Sizers 8.2, таблицы — WinUI.TableView 1.x; на WinAppSDK 2.x + .NET 10 работают (спайк S1).
-**Последствия:** XAML-компилятор генерирует сеттеры для типов строк в `{Binding}` → у моделей строк TableView нет `required`/`init` (иначе CS9035/CS8852). Для AOT (P2) — `[GeneratedBindableCustomProperty]`.
+### ADR-009 UI dependencies: CommunityToolkit.WinUI 8.2 + WinUI.TableView — Accepted
+**Decision:** SettingsControls and Sizers 8.2, tables — WinUI.TableView 1.x; they work on WinAppSDK 2.x + .NET 10 (spike S1).
+**Consequences:** the XAML compiler generates setters for row types in `{Binding}` → TableView row models have no `required`/`init` (otherwise CS9035/CS8852). For AOT (P2) — `[GeneratedBindableCustomProperty]`.
 
-### ADR-010 Честная семантика «освобождено» — Принято
-**Решение:** после удаления в Корзину — «Перемещено в Корзину X — место освободится после её очистки» + «Открыть Корзину». Модель обновляется сразу. Отмена удаления и очистка Корзины из приложения — P3.
+### ADR-010 Honest "freed" semantics — Accepted
+**Decision:** after deletion to the Recycle Bin — "Moved X to the Recycle Bin — space will be freed after it is emptied" + "Open Recycle Bin". The model is updated immediately. Undoing a deletion and emptying the Recycle Bin from the app — P3.
 
-### ADR-011 Тестирование: MSTest 4 на Microsoft.Testing.Platform — Принято
-**Решение:** MSTest 4 (MTP), покрытие — `dotnet test --coverage` (`Microsoft.Testing.Extensions.CodeCoverage`), порог Core ≥ 80% в DoD I1/I5/I6; сводка — `tools/coverage-summary.ps1`. Smoke-тест в каждом тестовом проекте (MTP при 0 тестах возвращает код 8). Тесты, требующие привилегий (symlink), — `Inconclusive` без них; ручные — `[TestCategory("Manual")]`. UI-автотесты — не в P1.
+### ADR-011 Testing: MSTest 4 on Microsoft.Testing.Platform — Accepted
+**Decision:** MSTest 4 (MTP), coverage — `dotnet test --coverage` (`Microsoft.Testing.Extensions.CodeCoverage`), Core threshold ≥ 80% in the DoD of I1/I5/I6; summary — `tools/coverage-summary.ps1`. A smoke test in every test project (MTP returns code 8 with 0 tests). Tests requiring privileges (symlink) are `Inconclusive` without them; manual ones — `[TestCategory("Manual")]`. UI autotests — not in P1.
 
-### ADR-012 Настройки в JSON — Принято
-**Решение:** `%LOCALAPPDATA%\FreeSpaceManager\settings.json`, System.Text.Json source-gen, `SchemaVersion` (с 1), атомарная запись (temp + replace, 3 повтора при `IOException`), повреждённый файл → `settings.json.bak` + умолчания, last-writer-wins между процессами.
+### ADR-012 Settings in JSON — Accepted
+**Decision:** `%LOCALAPPDATA%\FreeSpaceManager\settings.json`, System.Text.Json source-gen, `SchemaVersion` (from 1), atomic write (temp + replace, 3 retries on `IOException`), corrupted file → `settings.json.bak` + defaults, last-writer-wins between processes.
 
-### ADR-013 Безопасность удаления — Требует проверки (п. 6 ниже)
-**Контекст:** если объект нельзя переместить в Корзину, Windows удаляет его безвозвратно (с вопросом или молча — по флагам).
-**Решение:** многоуровневая защита (ARC-11): (1) команда «Удалить» недоступна для объектов, непригодных для Корзины; (2) флаги `FOF_SILENT | FOF_NOERRORUI | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING` + `FOFX_RECYCLEONDELETE`; (3) страховка в `PreDeleteItem`; (4) проверка «перемещено/уничтожено» в `PostDeleteItem`; (5) сверка FileId. `Microsoft.VisualBasic.FileIO` и `SHFileOperation` не используются.
-**Факты спайка S2** (том C: NTFS с Корзиной, только `%TEMP%`):
-1. Видимых окон Windows не появилось ни в одном сценарии (без `SetOwnerWindow`; с окном приложения — `checklists/deletion.md` п. 10).
-2. `PreDeleteItem.dwFlags`: в Корзину — `0x282` (есть `TSF_DELETE_RECYCLE_IF_POSSIBLE` = 0x80), навсегда — `0x202`.
-3. `PostDeleteItem`: перемещение — `hrDelete=0x00270008` (`COPYENGINE_S_DONT_PROCESS_CHILDREN`, успех) и `psiNewlyCreated` = путь в `$Recycle.Bin`; безвозвратно — тот же код, `psiNewlyCreated=null`. Успех — только через `SUCCEEDED`.
-4. Вето в `PreDeleteItem` отменяет **все следующие объекты** операции (уже обработанные остаются удалёнными); `PerformOperations` возвращает код вето. `GetAnyOperationsAborted = TRUE` только для `COPYENGINE_E_USER_CANCELLED` (0x80270000) → использовать его и повторять операцию без объекта.
-5. Занятый файл: `hrDelete=0x80270027` (`COPYENGINE_E_SHARING_VIOLATION_SRC`), диалога нет, а `PerformOperations` = `S_OK` → итог только по `PostDeleteItem`.
-6. **Не проверено** (не блокирует, ADR-017): вызывается ли `PreDeleteItem` без флага 0x80 **до** безвозвратного удаления на томе без Корзины — нужна флешка/VHD владельца (`checklists/deletion.md` п. 12).
+### ADR-013 Deletion safety — Needs verification (item 6 below)
+**Context:** if an object cannot be moved to the Recycle Bin, Windows deletes it permanently (with a prompt or silently, depending on flags).
+**Decision:** multi-layer protection (ARC-11): (1) the "Delete" command is unavailable for objects not eligible for the Recycle Bin; (2) flags `FOF_SILENT | FOF_NOERRORUI | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING` + `FOFX_RECYCLEONDELETE`; (3) a safeguard in `PreDeleteItem`; (4) a "moved/destroyed" check in `PostDeleteItem`; (5) FileId verification. `Microsoft.VisualBasic.FileIO` and `SHFileOperation` are not used.
+**Spike S2 facts** (volume C: NTFS with Recycle Bin, `%TEMP%` only):
+1. No visible Windows windows appeared in any scenario (without `SetOwnerWindow`; with the app window — `checklists/deletion.md` item 10).
+2. `PreDeleteItem.dwFlags`: to Recycle Bin — `0x282` (has `TSF_DELETE_RECYCLE_IF_POSSIBLE` = 0x80), permanent — `0x202`.
+3. `PostDeleteItem`: move — `hrDelete=0x00270008` (`COPYENGINE_S_DONT_PROCESS_CHILDREN`, success) and `psiNewlyCreated` = a path in `$Recycle.Bin`; permanent — the same code, `psiNewlyCreated=null`. Success only via `SUCCEEDED`.
+4. A veto in `PreDeleteItem` cancels **all subsequent objects** of the operation (already processed ones stay deleted); `PerformOperations` returns the veto code. `GetAnyOperationsAborted = TRUE` only for `COPYENGINE_E_USER_CANCELLED` (0x80270000) → use it and retry the operation without the object.
+5. Locked file: `hrDelete=0x80270027` (`COPYENGINE_E_SHARING_VIOLATION_SRC`), no dialog, and `PerformOperations` = `S_OK` → the result comes only from `PostDeleteItem`.
+6. **Not verified** (not blocking, ADR-017): whether `PreDeleteItem` without flag 0x80 is called **before** permanent deletion on a volume without a Recycle Bin — needs the owner's USB stick/VHD (`checklists/deletion.md` item 12).
 
-### ADR-014 Обход reparse-точек и облачных папок — Принято
-**Контекст:** каталоги OneDrive сами являются reparse-точками с облачным тегом; перечисление незагруженного каталога подтягивает список имён, но не содержимое.
-**Решение:** не обходить только каталоги с тегами-суррогатами имени (`IsReparseTagNameSurrogate`); облачные каталоги обходить; облачные файлы никогда не открывать; настройка «Не раскрывать незагруженные облачные папки». Таблица — ARC-06.
+### ADR-014 Traversing reparse points and cloud folders — Accepted
+**Context:** OneDrive directories are themselves reparse points with a cloud tag; enumerating a non-downloaded directory fetches the list of names but not the content.
+**Decision:** skip only directories with name-surrogate tags (`IsReparseTagNameSurrogate`); traverse cloud directories; never open cloud files; setting "Don't expand cloud folders that are not downloaded". Table — ARC-06.
 
-### ADR-015 Сетевые тома в MVP — Принято
-**Решение:** UNC и сетевые диски в P1 (8 потоков, пометка «медленно», опрос с таймаутом). Удаление на них недоступно (нет Корзины, ADR-017). Запрет касается интернет-сервисов и телеметрии, не SMB к выбранным пользователем путям.
+### ADR-015 Network volumes in MVP — Accepted
+**Decision:** UNC and network drives in P1 (8 threads, "slow" mark, polling with a timeout). Deletion on them is unavailable (no Recycle Bin, ADR-017). The ban covers internet services and telemetry, not SMB to user-selected paths.
 
-### ADR-016 Стабильные ссылки на узлы — Принято
-**Решение:** `NodeId` = (index, generation), `ModelVersion` для фоновых читателей, правила FR-MODEL-01. Слоты удалённых узлов не переиспользуются до полного F5.
+### ADR-016 Stable node references — Accepted
+**Decision:** `NodeId` = (index, generation), `ModelVersion` for background readers, FR-MODEL-01 rules. Slots of deleted nodes are not reused until a full F5.
 
-### ADR-017 Удаление только в Корзину Windows — Принято (владелец, 2026-12-04)
-**Контекст:** промежуточный список «Отложенное» и удаление «навсегда» владелец счёл лишними.
-**Решение:** выделенные объекты удаляются сразу и только в Корзину, через диалог подтверждения. Если заранее известно, что удалить нельзя (Block, том без Корзины, сеть, путь ≥ 260, том недоступен), команда недоступна с подсказкой. Непредвиденные отказы (занят, нет прав, изменился) — «Не удалось удалить» с причиной, остальные объекты обрабатываются. Warn-предупреждения в диалоге остаются.
-**Последствия:** FR-ACT-05/07/13 исключены; Shift+Del не назначен; безвозвратное удаление — только новым ADR.
+### ADR-017 Deletion only to the Windows Recycle Bin — Accepted (owner, 2026-12-04)
+**Context:** the owner considered the intermediate "Deferred" list and "permanent" deletion unnecessary.
+**Decision:** selected objects are deleted immediately and only to the Recycle Bin, via a confirmation dialog. If it is known in advance that deletion is impossible (Block, volume without Recycle Bin, network, path ≥ 260, volume unavailable), the command is unavailable with a hint. Unexpected failures (in use, access denied, changed) — "Could not delete" with the reason, the remaining objects are processed. Warn warnings in the dialog remain.
+**Consequences:** FR-ACT-05/07/13 are excluded; Shift+Del is not assigned; permanent deletion — only via a new ADR.
 
-### ADR-018 «Открыть» — как в Проводнике — Принято (владелец, 2026-12-04)
-**Решение:** «Открыть» передаёт объект Windows (`ShellExecuteExW`, действие по умолчанию), как двойной клик в Проводнике; своих вопросов для программ, скриптов и ярлыков нет (UAC, «Чем открыть», SmartScreen показывает Windows). Исключение — незагруженный облачный файл: предупреждение «Файл будет загружен из облака (размер)», по умолчанию «Отмена».
-**Последствия:** Enter или двойной клик по программе запускает её. NFR-SAFE-01 не нарушается: само приложение файл не открывает.
+### ADR-018 "Open" — as in File Explorer — Accepted (owner, 2026-12-04)
+**Decision:** "Open" hands the object to Windows (`ShellExecuteExW`, default verb), like a double-click in File Explorer; no own prompts for programs, scripts and shortcuts (UAC, "Open with", SmartScreen are shown by Windows). Exception — a cloud file not downloaded (online-only): warning "The file will be downloaded from the cloud (size)", default "Cancel".
+**Consequences:** Enter or a double-click on a program launches it. NFR-SAFE-01 is not violated: the app itself does not open the file.

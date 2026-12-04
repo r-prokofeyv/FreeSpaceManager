@@ -1,44 +1,44 @@
-# AGENTS.md — правила для ИИ-агента (FreeSpaceManager)
+# AGENTS.md — rules for the AI agent (FreeSpaceManager)
 
-Персональный анализатор занятого места на диске для Windows 11: WinUI 3 (Windows App SDK 2.x), C#, .NET 10. Ключевая функция — интерактивная sunburst-диаграмма размеров папок и файлов с быстрым переходом к действиям (Проводник, удаление в Корзину).
+A personal disk-space analyzer for Windows 11: WinUI 3 (Windows App SDK 2.x), C#, .NET 10. Key feature: an interactive sunburst chart of folder and file sizes with quick access to actions (File Explorer, delete to the Recycle Bin).
 
-## Документы
-Каждый факт записан в одном месте, остальные ссылаются на него по ключу.
+## Documents
+Each fact is written in one place; the others refer to it by key. Documents (`docs/`, this file, skills) are written in English.
 
-| Файл (`docs/`) | Что в нём | Ключи |
+| File (`docs/`) | Contents | Keys |
 |---|---|---|
-| `plan.md` | Этапы и пункты, критерии готовности, «Ждёт владельца» | `I3`, `I3.2` |
-| `requirements.md` | Что программа делает: требования, критерии приёмки, бюджеты | `FR-ACT-06`, `NFR-PERF-04` |
-| `architecture.md` | Как устроено: проекты, компоненты, API Windows | `ARC-11` |
-| `ux.md` | Как выглядит: окно, диаграмма, диалоги, клавиши | `UX-09` |
-| `decisions.md` | Почему так (ADR) | `ADR-017` |
-| `vision.md` | Зачем и для кого: цели, не-цели, ограничения | `VIS-04` |
-| `progress.md` | Итоги этапов; подробно — текущий пункт | — |
-| `perf.md` | Стенд, методики и результаты замеров | — |
-| `checklists/*.md` | Ручные проверки | — |
+| `plan.md` | Stages and items, done criteria, "Awaiting owner" | `I3`, `I3.2` |
+| `requirements.md` | What the program does: requirements, acceptance criteria, budgets | `FR-ACT-06`, `NFR-PERF-04` |
+| `architecture.md` | How it is built: projects, components, Windows APIs | `ARC-11` |
+| `ux.md` | How it looks: window, chart, dialogs, keys | `UX-09` |
+| `decisions.md` | Why it is so (ADR) | `ADR-017` |
+| `vision.md` | Why and for whom: goals, non-goals, constraints | `VIS-04` |
+| `progress.md` | Stage summaries; the current item in detail | — |
+| `perf.md` | Test bench, methods and measurement results | — |
+| `checklists/*.md` | Manual checks | — |
 
-- **Ключ** — сквозной, уникальный во всех документах, стоит первым в заголовке своего раздела, после него пробел: `### FR-ACT-06 …`, `## ARC-11 …`, `#### I3.2 …`. В ссылках пишется только ключ.
-- **Найти раздел:** Grep `^#+ <ключ> ` по `docs/` с `-n`, затем Read с `offset`/`limit` до следующего заголовка того же уровня.
-- **Не читать документы целиком.** Начинай с пункта плана: его строка «Где смотреть» перечисляет всё нужное. Целиком — только текущий пункт в `progress.md`.
-- Термины: **фаза** (P1/P2/P3) → **этапы** I0–I7 → **пункты** I3.1, I3.2…
+- **Key** — global, unique across all documents, comes first in its section heading, followed by a space: `### FR-ACT-06 …`, `## ARC-11 …`, `#### I3.2 …`. References contain only the key.
+- **Find a section:** Grep `^#+ <key> ` in `docs/` with `-n`, then Read with `offset`/`limit` up to the next heading of the same level.
+- **Do not read documents whole.** Start from the plan item: its "Where to look" line lists everything needed. Read whole only the current item in `progress.md`.
+- Terms: **phase** (P1/P2/P3) → **stages** I0–I7 → **items** I3.1, I3.2…
 
-## Порядок работы
-- Только текущий этап (`plan.md`). Перед пунктом: перескажи цель и критерии готовности, уточни неясное.
-- Перед правкой кода — правила кода: скилл `fsm-code` (`.claude/skills/fsm-code/SKILL.md`; агентам без скиллов — прочитать этот файл).
-- В конце пункта: кратко обнови `progress.md`, покажи результат, жди подтверждения владельца. Всё, что ждёт владельца, — только в `plan.md` «Ждёт владельца».
+## Workflow
+- Current stage only (`plan.md`). Before an item: restate its goal and done criteria, clarify anything unclear.
+- Before editing code — the code rules: skill `fsm-code` (`.claude/skills/fsm-code/SKILL.md`; agents without skills read that file).
+- At the end of an item: briefly update `progress.md`, show the result, wait for the owner's confirmation. Everything awaiting the owner goes only to `plan.md` "Awaiting owner".
 
-## Правка документов
-- Факт — в его единственное место (таблица выше), в остальных — ключ. ADR — итог, без истории.
-- **Сам** (с записью в `progress.md`): уточнения без смены смысла — опечатки, ссылки, замеры, итоги спайков в ADR со статусом «Требует проверки».
-- **Только с согласия владельца:** смысл требования, критерий приёмки, фаза, бюджет, новые зависимости, смена мажорных версий, ADR со статусом «Принято».
-- Код и документ расходятся по смыслу — остановись и спроси.
+## Editing documents
+- A fact goes to its single place (table above); elsewhere — the key. ADR = the outcome, no history.
+- **On your own** (with a note in `progress.md`): clarifications that do not change meaning — typos, links, measurements, spike results in an ADR with status "Needs verification".
+- **Only with the owner's consent:** meaning of a requirement, acceptance criterion, phase, budget, new dependencies, major version changes, an ADR with status "Accepted".
+- Code and document disagree in meaning — stop and ask.
 
-## Жёсткие запреты (безопасность данных пользователя)
-- **Чтение и сканирование** реальных путей (в т.ч. `C:\`) разрешено. **Изменяющие операции** (создание, запись, перемещение, удаление) — только во временных папках, созданных тестом/спайком (`Path.GetTempPath()` + `Fsm*-<GUID>`), и в папке данных приложения (`%LOCALAPPDATA%\FreeSpaceManager`).
-- **Не открывать файлы с доступом к данным** (`GENERIC_READ`, `FILE_READ_DATA`, `File.Open*`, `FileStream`) в сканере и UI. Открытие с `FILE_READ_ATTRIBUTES` (+ `FILE_FLAG_OPEN_REPARSE_POINT`) допустимо, кроме облачных файлов (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) — их не открывать вовсе.
-- **Корзина Windows:** не очищать, не восстанавливать и не удалять из неё ничего. Тест/спайк может поместить туда только собственный файл `Fsm*-<GUID>` и обязан сообщить об этом владельцу.
-- Никаких удалений вне явной команды пользователя с подтверждением; конвейер удаления — строго по ARC-11; `Microsoft.VisualBasic.FileIO` и `SHFileOperation` не использовать; не обходить `DeletionPolicy` и канонизацию путей.
-- Реестр: запись только в ключи из ARC-13; регистрация sync root, служб, задач планировщика — запрещена.
-- Без обращений к интернет-сервисам и телеметрии (SMB к выбранному пользователем пути — разрешён).
-- Не запускать приложение и спайки с правами администратора без просьбы владельца.
-- Не копировать код из GPL-проектов (WinDirStat и др.) — только идеи.
+## Hard prohibitions (user data safety)
+- **Reading and scanning** real paths (incl. `C:\`) is allowed. **Modifying operations** (create, write, move, delete) — only in temp folders created by a test/spike (`Path.GetTempPath()` + `Fsm*-<GUID>`) and in the app data folder (`%LOCALAPPDATA%\FreeSpaceManager`).
+- **Do not open files with data access** (`GENERIC_READ`, `FILE_READ_DATA`, `File.Open*`, `FileStream`) in the scanner and UI. Opening with `FILE_READ_ATTRIBUTES` (+ `FILE_FLAG_OPEN_REPARSE_POINT`) is allowed, except for cloud files (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) — never open those.
+- **Windows Recycle Bin:** do not empty it, restore from it or delete anything from it. A test/spike may put only its own `Fsm*-<GUID>` file there and must tell the owner.
+- No deletions outside an explicit user command with confirmation; the deletion pipeline strictly per ARC-11; do not use `Microsoft.VisualBasic.FileIO` or `SHFileOperation`; do not bypass `DeletionPolicy` or path canonicalization.
+- Registry: write only to keys from ARC-13; registering a sync root, services or scheduler tasks is forbidden.
+- No calls to internet services and no telemetry (SMB to a path the user chose is allowed).
+- Do not run the app or spikes as administrator unless the owner asks.
+- Do not copy code from GPL projects (WinDirStat etc.) — ideas only.

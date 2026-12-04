@@ -1,348 +1,348 @@
-# Требования (функциональные и нефункциональные)
+# Requirements (functional and non-functional)
 
-> Что программа делает и как это проверить. ID, фаза (P1/P2/P3), критерии приёмки (КП). ID — в коммитах и тестах (`[TestProperty("Requirement", "FR-SCAN-03")]`). Смысл требования меняется только с согласия владельца и до правки кода.
-> Здесь — поведение; как устроено — `architecture.md` (ARC-), как выглядит и клавиши — `ux.md` (UX-), почему так — `decisions.md` (ADR-). Термины — глоссарий в конце.
+> What the program does and how to verify it. ID, phase (P1/P2/P3), acceptance criteria (AC). IDs go into commits and tests (`[TestProperty("Requirement", "FR-SCAN-03")]`). The meaning of a requirement changes only with the owner's consent and before the code is changed.
+> Here — behavior; how it is built — `architecture.md` (ARC-), how it looks and keys — `ux.md` (UX-), why — `decisions.md` (ADR-). Terms — glossary at the end.
 
 ---
 
-## FR-SCAN — Сканирование
+## FR-SCAN — Scanning
 
-### FR-SCAN-01 Выбор тома (P1)
-Стартовый экран показывает тома: буква, метка, ФС, тип (SSD/HDD/USB/сеть), полоса «занято/всего», свободно. Поддерживаются Fixed, Removable и сетевые (сетевые помечены «медленно»). Сведения о томах опрашиваются асинхронно, с таймаутом 3 с на том.
-- КП1: Первый кадр со списком букв томов ≤ 300 мс после старта; том, по которому данные ещё не получены, показывает индикатор загрузки; недоступный по таймауту том помечается «не отвечает».
-- КП2: Клик по тому запускает сканирование его корня.
+### FR-SCAN-01 Volume selection (P1)
+The start screen shows volumes: letter, label, FS, type (SSD/HDD/USB/network), "used/total" bar, free space. Fixed, Removable and network volumes are supported (network ones are marked "slow"). Volume information is queried asynchronously, with a 3 s timeout per volume.
+- AC1: First frame with the list of volume letters ≤ 300 ms after start; a volume whose data has not arrived yet shows a loading indicator; a volume unavailable due to timeout is marked "Not responding".
+- AC2: Clicking a volume starts scanning its root.
 
-### FR-SCAN-02 Выбор папки (P1)
-Источники пути: кнопка «Папка…» (`Microsoft.Windows.Storage.Pickers.FolderPicker`), drag&drop папки на окно (не работает под админом — P2), ввод/вставка в поле адреса, аргумент командной строки (FR-INT-01), недавние пути (FR-SET-02).
-Поддерживаемые формы ввода и нормализация (`PathInputNormalizer`, Core):
-| Ввод | Результат |
+### FR-SCAN-02 Folder selection (P1)
+Path sources: the "Folder…" button (`Microsoft.Windows.Storage.Pickers.FolderPicker`), drag&drop of a folder onto the window (does not work as admin — P2), typing/pasting into the address box, a command-line argument (FR-INT-01), recent paths (FR-SET-02).
+Supported input forms and normalization (`PathInputNormalizer`, Core):
+| Input | Result |
 |---|---|
 | `D:\Work`, `D:\Work\` | `D:\Work` |
-| `"D:\Work"` (с кавычками, «Копировать как путь») | кавычки снимаются |
-| `C:`, `C:"` (артефакт `"%V"` для диска) | `C:\` |
-| `%USERPROFILE%\Downloads` | переменные окружения раскрываются |
-| `\\server\share\dir` (UNC) | поддерживается (сетевой режим параллелизма) |
-| `\\?\D:\very\long\path` | префикс снимается для отображения, используется внутри |
-| относительные пути, `shell:…`, `file://…` | отклоняются с сообщением |
-- КП1: Табличный модульный тест на все строки таблицы.
-- КП2: Несуществующий/недоступный путь → `InfoBar` с ошибкой, без исключения.
-- КП3: Путь > 260 символов принимается.
+| `"D:\Work"` (with quotes, "Copy as path") | quotes are stripped |
+| `C:`, `C:"` (artifact of `"%V"` for a drive) | `C:\` |
+| `%USERPROFILE%\Downloads` | environment variables are expanded |
+| `\\server\share\dir` (UNC) | supported (network parallelism mode) |
+| `\\?\D:\very\long\path` | prefix is stripped for display, used internally |
+| relative paths, `shell:…`, `file://…` | rejected with a message |
+- AC1: Table-driven unit test covering every row of the table.
+- AC2: Non-existent/inaccessible path → `InfoBar` with an error, no exception.
+- AC3: A path > 260 characters is accepted.
 
-### FR-SCAN-03 Прогресс и отмена (P1)
-Во время сканирования: файлы, папки, объём, прошедшее время, текущий каталог (обновление ≤ 10 раз/с), кнопка «Отмена». Прогресс в панели задач — P2 (UX-04).
-- КП1: NFR-PERF-04 соблюдается во время скана.
-- КП2: После «Отмены» UI немедленно (≤ 100 мс) показывает частичный результат с пометкой «Скан прерван — данные неполные»; рабочие потоки завершаются в фоне (на локальном SSD ≤ 500 мс; на HDD/сети — по мере возврата системных вызовов).
+### FR-SCAN-03 Progress and cancellation (P1)
+During a scan: files, folders, size, elapsed time, current directory (updated ≤ 10 times/s), "Cancel" button. Taskbar progress — P2 (UX-04).
+- AC1: NFR-PERF-04 holds during the scan.
+- AC2: After "Cancel" the UI immediately (≤ 100 ms) shows the partial result marked "Scan cancelled — data is incomplete"; worker threads finish in the background (on a local SSD ≤ 500 ms; on HDD/network — as system calls return).
 
-### FR-SCAN-04 Быстрый многопоточный обход (P1)
-Обход каталогов пакетным чтением записей без открытия файлов на чтение данных; параллельная очередь каталогов; степень параллелизма по типу носителя (детали — ARC-06).
-- КП1: Бюджет — NFR-PERF-01.
-- КП2: **Эквивалентность:** на синтетических деревьях интеграционных тестов и на реальной папке без reparse-точек (ScanBench `compare`, например `C:\Windows\WinSxS`) многопоточный режим даёт те же количество файлов/папок, логический и allocated размер, что однопоточный режим того же сканера; логический размер и количество совпадают с `Directory.EnumerateFiles(root, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 })` на том же дереве (без reparse-точек).
-- КП3: Ревью: в сканере нет открытия файлов с доступом к данным (см. AGENTS «Жёсткие запреты»).
+### FR-SCAN-04 Fast multi-threaded traversal (P1)
+Directory traversal by batch-reading entries without opening files for data access; parallel directory queue; degree of parallelism by media type (details — ARC-06).
+- AC1: Budget — NFR-PERF-01.
+- AC2: **Equivalence:** on the synthetic trees of the integration tests and on a real folder without reparse points (ScanBench `compare`, e.g. `C:\Windows\WinSxS`) multi-threaded mode gives the same file/folder counts, logical and allocated size as the single-threaded mode of the same scanner; logical size and counts match `Directory.EnumerateFiles(root, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 })` on the same tree (without reparse points).
+- AC3: Review: the scanner never opens files with data access (see AGENTS "Hard prohibitions").
 
-### FR-SCAN-05 Недоступные папки (P1)
-Access denied / sharing violation не прерывают скан. Узел помечается `Incomplete`, ведётся счётчик ошибок, список ошибок доступен из статус-бара.
-- КП1: Скан `C:\` без админа завершается; `System Volume Information` помечен недоступным.
+### FR-SCAN-05 Inaccessible folders (P1)
+Access denied / sharing violation do not abort the scan. The node is marked `Incomplete`, an error counter is kept, the error list is available from the status bar.
+- AC1: A scan of `C:\` without admin completes; `System Volume Information` is marked inaccessible.
 
-### FR-SCAN-06 Точки повторной обработки (reparse points) (P1)
-Обход определяется таблицей «тег → поведение» (ARC-06): **не заходить** в каталоги с тегами-«суррогатами имени» (junction/mount point, symlink — `IsReparseTagNameSurrogate`); каталоги с облачными тегами (`IO_REPARSE_TAG_CLOUD*`) обходить; файлы с любым тегом — листья с реальным размером (WOF/DEDUP/CLOUD; у WOF-сжатых размер на диске уточняется отдельным запросом — ARC-06); symlink-файл, `APPEXECLINK`, `LX_SYMLINK` — как есть, обычно 0.
-- КП1: Цикл junction'ов не приводит к зависанию; `C:\Users\All Users` и `C:\Documents and Settings` не удваивают размер.
-- КП2: Табличный тест на все строки таблицы тегов (на синтетических данных, без файловой системы).
+### FR-SCAN-06 Reparse points (P1)
+Traversal is defined by a "tag → behavior" table (ARC-06): **do not enter** directories with "name surrogate" tags (junction/mount point, symlink — `IsReparseTagNameSurrogate`); directories with cloud tags (`IO_REPARSE_TAG_CLOUD*`) are traversed; files with any tag are leaves with their real size (WOF/DEDUP/CLOUD; for WOF-compressed files the size on disk is refined by a separate query — ARC-06); symlink file, `APPEXECLINK`, `LX_SYMLINK` — as is, usually 0.
+- AC1: A junction cycle does not cause a hang; `C:\Users\All Users` and `C:\Documents and Settings` do not double the size.
+- AC2: Table-driven test covering every row of the tag table (on synthetic data, without the file system).
 
-### FR-SCAN-07 Облачные заглушки (P1)
-- Файлы с `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN` или `OFFLINE` никогда не открываются (ни на чтение, ни на атрибуты): размеры только из записи каталога. «На диске» = AllocationSize (обычно ≈ 0), логический — полный. Помечаются значком облака.
-- Каталоги с `RECALL_ON_DATA_ACCESS` (содержимое не загружено локально) по умолчанию **перечисляются**: это подтягивает из облака только список имён, не содержимое файлов. Настройка «Не раскрывать незагруженные облачные папки» (FR-SET-01) превращает такие каталоги в лист «☁ не загружено» с неизвестным размером.
-- КП1 (ручной, `checklists/cloud-files.md`): после скана папки OneDrive с заглушками у файлов-заглушек по-прежнему стоит `RECALL_ON_DATA_ACCESS` (проверка `attrib`/PowerShell), OneDrive не показывает загрузку файлов.
+### FR-SCAN-07 Cloud placeholders (P1)
+- Files with `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN` or `OFFLINE` are never opened (neither for reading nor for attributes): sizes come only from the directory entry. "On disk" = AllocationSize (usually ≈ 0), logical — full. Marked with a cloud icon.
+- Directories with `RECALL_ON_DATA_ACCESS` (contents not downloaded locally) are **enumerated** by default: this pulls only the list of names from the cloud, not file contents. The setting "Do not expand cloud folders not downloaded" (FR-SET-01) turns such directories into a leaf "☁ not downloaded" with unknown size.
+- AC1 (manual, `checklists/cloud-files.md`): after scanning a OneDrive folder with placeholders, the placeholder files still have `RECALL_ON_DATA_ACCESS` (check via `attrib`/PowerShell), OneDrive shows no file downloads.
 
-### FR-SCAN-08 Режим размера (P1)
-Два режима: **«На диске»** (allocated, по умолчанию) и **«Логический»** (EndOfFile). Переключатель в панели инструментов, перестроение без пересканирования.
-- КП1: При включённом учёте жёстких ссылок (FR-SCAN-09) сумма «на диске» по корню тома ≤ занятого места тома.
+### FR-SCAN-08 Size mode (P1)
+Two modes: **"On disk"** (allocated, default) and **"Logical"** (EndOfFile). A toggle in the toolbar, rebuild without rescanning.
+- AC1: With hard link accounting enabled (FR-SCAN-09), the "on disk" sum over the volume root ≤ the volume's used space.
 
-### FR-SCAN-09 Жёсткие ссылки (P1)
-Файл с несколькими жёсткими ссылками учитывается один раз (ключ — серийный номер тома + FileId). **Детерминированная атрибуция:** после завершения скана в каждой группе ссылок «владельцем» становится узел с минимальным полным путём (ordinal, без учёта регистра); остальные помечаются `IsHardLinkDup` и не входят в агрегаты (в списках показываются с пометкой «жёсткая ссылка, учтено в <путь>»). Настройка «Учитывать жёсткие ссылки» по умолчанию **выключена** на всех томах (ADR-007: учёт замедляет скан на 40–85%); у `WinSxS` — подсказка о ней.
-- КП1: Два последовательных скана `C:\Windows` дают одинаковые размеры `WinSxS` и `System32`.
-- КП2: С включённой настройкой размер `C:\Windows\WinSxS` существенно меньше, чем без неё.
+### FR-SCAN-09 Hard links (P1)
+A file with several hard links is counted once (key — volume serial number + FileId). **Deterministic attribution:** after the scan finishes, in each link group the "owner" is the node with the minimal full path (ordinal, case-insensitive); the rest are marked `IsHardLinkDup` and are excluded from aggregates (in lists they are shown with the note "hard link, counted in <path>"). The setting "Count hard links" is **off** by default on all volumes (ADR-007: accounting slows the scan by 40–85%); `WinSxS` shows a hint about it.
+- AC1: Two consecutive scans of `C:\Windows` give identical sizes for `WinSxS` and `System32`.
+- AC2: With the setting on, the size of `C:\Windows\WinSxS` is substantially smaller than without it.
 
-### FR-SCAN-10 Неучтённое место (P1)
-При скане корня тома в режиме «На диске» добавляется виртуальный узел «Системное / неучтённое» = (занято по `GetDiskFreeSpaceExW`) − (сумма «на диске» скана). Если разность ≤ 0 — узел не показывается, в лог пишется предупреждение. В режиме «Логический» узел не показывается. Тултип объясняет состав: метаданные NTFS, теневые копии, недоступные папки, зарезервированное хранилище.
-- КП1 (интеграционный, ручной в I1): на тестовом VHD (NTFS, 1 ГБ, 10 000 синтетических файлов, создаётся пользователем по инструкции из `docs/perf.md`) неучтённое ≤ 5% занятого.
+### FR-SCAN-10 Unaccounted space (P1)
+When scanning a volume root in "On disk" mode, a virtual node "System / unaccounted" is added = (used per `GetDiskFreeSpaceExW`) − (scan's "on disk" sum). If the difference ≤ 0 — the node is not shown, a warning is written to the log. In "Logical" mode the node is not shown. The tooltip explains the composition: NTFS metadata, shadow copies, inaccessible folders, reserved storage.
+- AC1 (integration, manual in I1): on the test VHD (NTFS, 1 GB, 10,000 synthetic files, created by the user per the instructions in `docs/perf.md`) unaccounted ≤ 5% of used.
 
-### FR-SCAN-11 Повторный скан (P1)
-F5 — пересканировать текущий корень; контекстное меню узла — «Пересканировать папку» (заменяет поддерево, пересчитывает агрегаты предков). Поведение ссылок на узлы — FR-MODEL-01.
-- КП1: Пересканирование подпапки не меняет остальное дерево и обновляет суммы предков.
+### FR-SCAN-11 Rescan (P1)
+F5 — rescan the current root; node context menu — "Rescan folder" (replaces the subtree, recomputes ancestor aggregates). Behavior of node references — FR-MODEL-01.
+- AC1: Rescanning a subfolder does not change the rest of the tree and updates the ancestors' sums.
 
-### FR-SCAN-12 MFT-сканер (P2)
-С правами администратора на NTFS — сканирование через чтение `$MFT` (ARC-06, раздел MftScanner). Тот же `IScanner`, тот же результат. Без админа — кнопка «Быстрый режим (перезапуск от администратора)» (FR-INT-03).
-- КП1: MFT- и API-сканер совпадают по суммарному логическому размеру ±0,5% на тестовом томе.
-- КП2: Бюджет — NFR-PERF-01.
+### FR-SCAN-12 MFT scanner (P2)
+With administrator rights on NTFS — scanning by reading `$MFT` (ARC-06, MftScanner section). Same `IScanner`, same result. Without admin — the "Fast mode (restart as administrator)" button (FR-INT-03).
+- AC1: MFT and API scanners match in total logical size within ±0.5% on the test volume.
+- AC2: Budget — NFR-PERF-01.
 
-### FR-SCAN-13 Живое обновление (P3)
-USN-журнал (админ) или FileSystemWatcher с дебаунсом помечают поддеревья устаревшими и пересканируют их.
+### FR-SCAN-13 Live update (P3)
+The USN journal (admin) or a debounced FileSystemWatcher marks subtrees stale and rescans them.
 
 ---
 
-## FR-MODEL — Целостность модели
+## FR-MODEL — Model integrity
 
-### FR-MODEL-01 Ссылки на узлы после изменений (P1)
-Все ссылки UI на узлы (фокус, выделение, история «Назад/Вперёд», вычисления в фоне) используют стабильный `NodeId` (ARC-05). После удаления, пересканирования поддерева или полного F5:
-- **Фокус:** если узел больше не существует — переход к ближайшему существующему предку (по пути).
-- **История:** записи на несуществующие узлы удаляются.
-- **Выделение:** несуществующие узлы снимаются.
-- **Фоновые вычисления** (раскладка, топ файлов): если версия модели изменилась — результат отбрасывается, расчёт перезапускается.
-- КП1: Модульные тесты на каждый пункт (удалён фокус; удалён предок фокуса; пересканирована папка с выделенными элементами). Часть «после удаления» — в I3, остальное — в I7.
+### FR-MODEL-01 Node references after changes (P1)
+All UI references to nodes (focus, selection, "Back/Forward" history, background computations) use a stable `NodeId` (ARC-05). After a deletion, a subtree rescan or a full F5:
+- **Focus:** if the node no longer exists — move to the nearest existing ancestor (by path).
+- **History:** entries pointing to non-existent nodes are removed.
+- **Selection:** non-existent nodes are deselected.
+- **Background computations** (layout, top files): if the model version changed — the result is discarded, the computation restarts.
+- AC1: Unit tests for each item (focus deleted; focus ancestor deleted; folder with selected items rescanned). The "after deletion" part — in I3, the rest — in I7.
 
-### FR-MODEL-02 Граничные случаи (P1)
-| Случай | Поведение |
+### FR-MODEL-02 Edge cases (P1)
+| Case | Behavior |
 |---|---|
-| Фокус размером 0 Б | Центр показывает «Пусто», кольца не рисуются, проценты «—» |
-| Пустые папки, файлы 0 Б | В списках есть; на диаграмме не рисуются (нулевой угол) |
-| Единственный ребёнок | Полное кольцо 360° |
-| Папка из одних мелких объектов | Одно кольцо-агрегат «N мелких объектов» |
-| Неучтённое место в режиме «Логический» | Не показывается (FR-SCAN-10) |
-| Том исчез после скана | NFR-REL-03 |
-- КП1: Модульные тесты Core на каждую строку.
+| Focus of size 0 B | Center shows "Empty", no rings are drawn, percentages "—" |
+| Empty folders, 0 B files | Present in lists; not drawn on the chart (zero angle) |
+| Single child | Full 360° ring |
+| Folder of only small items | One aggregate ring "N small items" |
+| Unaccounted space in "Logical" mode | Not shown (FR-SCAN-10) |
+| Volume vanished after scan | NFR-REL-03 |
+- AC1: Core unit tests for each row.
 
 ---
 
-## FR-VIZ — Визуализация
+## FR-VIZ — Visualization
 
-### FR-VIZ-01 Sunburst (P1) — ключевая функция
-Центр — **фокус**: имя, размер, кол-во файлов. Кольца — уровни вложенности (по умолчанию 5, настройка 3–8). Угол сегмента ∝ размеру относительно фокуса. Дети — по убыванию размера по часовой стрелке от 12 часов. Рендер — Win2D.
-- КП1: Бюджеты — NFR-PERF-05 (кадр) и NFR-PERF-06 (раскладка).
+### FR-VIZ-01 Sunburst (P1) — key feature
+Center — **focus**: name, size, file count. Rings — nesting levels (5 by default, setting 3–8). Segment angle ∝ size relative to focus. Children — in descending size order, clockwise from 12 o'clock. Rendering — Win2D.
+- AC1: Budgets — NFR-PERF-05 (frame) and NFR-PERF-06 (layout).
 
-### FR-VIZ-02 Агрегация мелочи (P1)
-Дети с углом < 1° (настройка 0,5–3°) объединяются в сегмент «N мелких объектов» (полупрозрачный, штриховка). Сегменты < 0,3 px по дуге не рисуются. Клик по агрегату — правая панель показывает список этих объектов (вкладка «Содержимое», отфильтрованная по агрегату).
-- КП1: Папка со 100 000 мелких файлов укладывается в NFR-PERF-05.
+### FR-VIZ-02 Small item aggregation (P1)
+Children with angle < 1° (setting 0.5–3°) are merged into an "N small items" segment (semi-transparent, hatched). Segments < 0.3 px along the arc are not drawn. Clicking the aggregate — the right panel shows the list of these items (the "Contents" tab, filtered by the aggregate).
+- AC1: A folder with 100,000 small files fits NFR-PERF-05.
 
-### FR-VIZ-03 Наведение (P1)
-Hover подсвечивает сегмент и путь до центра, показывает тултип (имя, размер, % от фокуса, % от корня, кол-во файлов) и обновляет карточку «Под курсором». Наведение на строку списка подсвечивает соответствующий сегмент.
-- КП1: Реакция укладывается в один кадр (hit-test — математика, ARC-08).
+### FR-VIZ-03 Hover (P1)
+Hover highlights the segment and the path to the center, shows a tooltip (name, size, % of focus, % of root, file count) and updates the "Under cursor" card. Hovering a list row highlights the corresponding segment.
+- AC1: Response fits in one frame (hit-test is math, ARC-08).
 
-### FR-VIZ-04 Навигация (P1)
-Клик по папке → фокус (анимация 250 мс, ease-out). Клики во время анимации игнорируются (двойной клик по папке = один переход). Клик по центру → на уровень вверх. `BreadcrumbBar` — переход к любому предку. Назад/Вперёд — история фокуса. Клик по файлу — выделение. Клавиши — UX-09.
-- КП1: Анимация отключаема и отключается автоматически при `UISettings.AnimationsEnabled == false`.
+### FR-VIZ-04 Navigation (P1)
+Click on a folder → focus (250 ms animation, ease-out). Clicks during the animation are ignored (a double click on a folder = one transition). Click on the center → one level up. `BreadcrumbBar` — jump to any ancestor. Back/Forward — focus history. Click on a file — selection. Keys — UX-09.
+- AC1: Animation can be turned off and is turned off automatically when `UISettings.AnimationsEnabled == false`.
 
-### FR-VIZ-05 Цветовые схемы (P1)
-1) **По ветке** (по умолчанию): папки первого кольца от фокуса получают цвета из палитры Okabe-Ito (8 цветов, безопасна для дальтоников) по порядку размера; 9-я и далее — те же цвета по кругу со смещением светлоты; глубже — светлее и менее насыщенно; файлы — нейтрально-серые. 2) **По типу файла** — цвета категорий из `categories.json` (FR-LIST-03). 3) **По возрасту** — однотонная шкала по дате изменения. Отдельные наборы для светлой и тёмной темы; High Contrast — системные цвета + контуры. Точные значения — пункт I5.4.
+### FR-VIZ-05 Color schemes (P1)
+1) **By branch** (default): first-ring folders from the focus get colors from the Okabe-Ito palette (8 colors, color-blind safe) in size order; 9th and beyond — the same colors cyclically with a lightness shift; deeper — lighter and less saturated; files — neutral gray. 2) **By file type** — category colors from `categories.json` (FR-LIST-03). 3) **By age** — single-hue scale by modification date. Separate sets for light and dark themes; High Contrast — system colors + outlines. Exact values — item I5.4.
 
-### FR-VIZ-06 Подписи (P1)
-Имя (и размер, если влезает) рисуется на сегменте, если ширина дуги на среднем радиусе ≥ ширина текста + 8 px; иначе — только в тултипе и списке.
+### FR-VIZ-06 Labels (P1)
+The name (and size, if it fits) is drawn on the segment if the arc width at the mid radius ≥ text width + 8 px; otherwise — only in the tooltip and list.
 
-### FR-VIZ-07 Клавиатура и доступность диаграммы (P1)
-Диаграмма фокусируема; навигация по сегментам с клавиатуры (UX-09). P1: `AutomationProperties.Name` диаграммы + `AutomationPeer.RaiseNotificationEvent` с именем и размером при смене выделенного сегмента. P2: полная навигация по сегментам как по элементам UIA (fragment-провайдеры).
+### FR-VIZ-07 Chart keyboard and accessibility (P1)
+The chart is focusable; keyboard navigation across segments (UX-09). P1: `AutomationProperties.Name` of the chart + `AutomationPeer.RaiseNotificationEvent` with name and size when the selected segment changes. P2: full navigation across segments as UIA elements (fragment providers).
 
-### FR-VIZ-08 Контекстное меню сегмента (P1)
-Открыть, Показать в Проводнике, Копировать путь, Свойства (только для одного объекта), Пересканировать (папки), Удалить в Корзину… (недоступно по правилам FR-ACT-06); P2 — «Показать дополнительные параметры» (нативное shell-меню, FR-ACT-10).
+### FR-VIZ-08 Segment context menu (P1)
+Open, Show in File Explorer, Copy path, Properties (single item only), Rescan (folders), Delete to Recycle Bin… (unavailable per FR-ACT-06 rules); P2 — "Show more options" (native shell menu, FR-ACT-10).
 
 ### FR-VIZ-09 Treemap (P2)
-Squarified treemap (Bruls et al. 2000) с лёгким cushion-шейдингом, 2–3 уровня подписей, те же фокус/навигация/hover/цвета/меню. Выбор вида сохраняется в настройках.
+Squarified treemap (Bruls et al. 2000) with light cushion shading, 2–3 label levels, the same focus/navigation/hover/colors/menu. The view choice is saved in settings.
 
 ### FR-VIZ-10 Icicle (P3)
-Горизонтальная «сосулька» на раскладке sunburst.
+Horizontal "icicle" built on the sunburst layout.
 
 ---
 
-## FR-LIST — Списки и категории (правая и левая панели)
+## FR-LIST — Lists and categories (right and left panels)
 
-### FR-LIST-01 Содержимое фокуса (P1)
-Список детей фокуса: иконка, имя, полоса доли, размер, %, кол-во файлов, дата изменения. Сортировка по любому столбцу (по умолчанию — размер). Двойной клик по папке — фокус; по файлу — FR-ACT-01. Синхронизирован с диаграммой (FR-VIZ-03), фильтруется кликом по агрегату (FR-VIZ-02).
+### FR-LIST-01 Focus contents (P1)
+List of the focus's children: icon, name, share bar, size, %, file count, modification date. Sorting by any column (default — size). Double click on a folder — focus; on a file — FR-ACT-01. Synchronized with the chart (FR-VIZ-03), filtered by clicking an aggregate (FR-VIZ-02).
 
-### FR-LIST-02 Крупные файлы (P1)
-Топ-N (по умолчанию 1000, настройка) файлов внутри фокуса: имя, размер, путь (относительно фокуса), категория, дата изменения. `WinUI.TableView`: сортировка, фильтр по тексту и минимальному размеру, множественное выделение. Расчёт — в фоне, с отменой.
-- КП1: Бюджет — NFR-PERF-06.
+### FR-LIST-02 Large files (P1)
+Top-N (default 1000, configurable) files within the focus: name, size, path (relative to focus), category, modification date. `WinUI.TableView`: sorting, filter by text and minimum size, multiple selection. Computed in the background, cancellable.
+- AC1: Budget — NFR-PERF-06.
 
-### FR-LIST-03 Категории (P1)
-Категории: Видео, Аудио, Изображения, Документы, Архивы, Образы дисков и ВМ, Программы и библиотеки, Код и dev-артефакты, Базы данных, Системные, Прочее. Для каждой: размер, кол-во, доля. Клик — файлы категории в фокусе по убыванию размера.
-Классификация (по порядку): 1) атрибут `System` → «Системные»; 2) встроенная `categories.json` (расширение → категория, стартовый набор — ARC-10, расширяется агентом до ~300 и проверяется владельцем); 3) fallback `AssocGetPerceivedType` (кэш на расширение); 4) «Прочее». Пользовательские переопределения — P2.
+### FR-LIST-03 Categories (P1)
+Categories: Video, Audio, Images, Documents, Archives, Disk and VM images, Programs and libraries, Code and dev artifacts, Databases, System, Other. For each: size, count, share. Click — the category's files in the focus in descending size order.
+Classification (in order): 1) `System` attribute → "System"; 2) built-in `categories.json` (extension → category, starter set — ARC-10, extended by the agent to ~300 and checked by the owner); 3) fallback `AssocGetPerceivedType` (cached per extension); 4) "Other". User overrides — P2.
 
-### FR-LIST-04 Расширения (P1)
-Таблица: расширение, категория, цвет, суммарный размер, кол-во, средний размер. Клик — файлы с этим расширением в фокусе.
+### FR-LIST-04 Extensions (P1)
+Table: extension, category, color, total size, count, average size. Click — files with this extension in the focus.
 
-### FR-LIST-05 Дерево папок (P1)
-Левая сворачиваемая панель: дерево от корня скана, дети по убыванию размера, размер и полоса доли в каждой строке. Ленивое раскрытие (виртуализированный плоский список). Синхронизировано с фокусом диаграммы в обе стороны.
+### FR-LIST-05 Folder tree (P1)
+Left collapsible panel: tree from the scan root, children in descending size order, size and share bar in each row. Lazy expansion (virtualized flat list). Synchronized with the chart focus both ways.
 
-### FR-LIST-06 Фильтр/поиск (P2)
-Поиск по имени (wildcard) + фильтры размера (`>1GB`), даты (`<3months`), категории/расширения; подсветка совпадений на диаграмме.
+### FR-LIST-06 Filter/search (P2)
+Search by name (wildcard) + filters for size (`>1GB`), date (`<3months`), category/extension; matches highlighted on the chart.
 
-### FR-LIST-07 Экспорт CSV (P2)
-CSV (путь, размер, на диске, файлов, дата) для фокуса или текущего списка.
+### FR-LIST-07 CSV export (P2)
+CSV (path, size, on disk, files, date) for the focus or the current list.
 
-### FR-LIST-08 Сохранение и загрузка скана (P2)
-Сохранение результата скана в бинарный файл и загрузка без пересканирования (основа для сравнения снимков в P3).
-
----
-
-## FR-ACT — Действия и очистка
-
-### FR-ACT-01 Открыть (P1)
-Как в Проводнике (ADR-018): `ShellExecuteEx` (verb по умолчанию) — что и как открыть, решает Windows; для папки — окно Проводника. Своих подтверждений для программ, скриптов и ярлыков нет. Команда — для одного объекта.
-- **Облачные заглушки** (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) — предупреждение «Файл будет загружен из облака (размер)»; кнопка по умолчанию — «Отмена».
-- КП1: Тест ViewModel: незагруженный облачный файл без подтверждения не открывается; по умолчанию выбрана «Отмена».
-
-### FR-ACT-02 Показать в Проводнике (P1)
-`SHOpenFolderAndSelectItems`: объекты группируются по родителю, одно окно на группу. Если групп > 5 — подтверждение «Открыть N окон Проводника?». Fallback — `explorer.exe /select,"path"`.
-
-### FR-ACT-03 Копировать путь (P1)
-Полные пути выделенных объектов, по строке на путь.
-
-### FR-ACT-04 Свойства (P1)
-`SHObjectProperties` для одного объекта; при множественном выделении команда недоступна (P2 — `SHMultiFileProperties`).
-
-### FR-ACT-05 «Отложенное» — исключено (ADR-017)
-### FR-ACT-07 Удаление в обход Корзины — исключено (ADR-017); Shift+Del не назначен
-### FR-ACT-13 Перетаскивание в «Отложенное» — исключено (ADR-017)
-
-### FR-ACT-06 Удаление в Корзину Windows (P1)
-Кнопка «Удалить» (карточка выделения, контекстное меню, Del) → диалог подтверждения (UX-08) → **только в Корзину Windows** (ADR-017). Кнопка недоступна с подсказкой причины, если хотя бы один выделенный объект заранее нельзя удалить: защищённый путь (FR-ACT-08), на томе нет Корзины (съёмный без Корзины, сетевой), полный путь ≥ 260, том недоступен (NFR-REL-03). Перед операцией объект перепроверяется (существует, не изменился); во время операции объект, который Windows собралась бы уничтожить безвозвратно, пропускается. Как именно — ARC-11. Отказы, которые заранее не определить (файл занят, нет прав), — «Не удалось удалить» с причиной от Windows, остальные объекты обрабатываются.
-- КП1: Никакого удаления без подтверждения в диалоге приложения; никаких диалогов Windows с вопросом об удалении (ручной `checklists/deletion.md`).
-- КП2: Ошибка на одном объекте (файл занят) не останавливает остальные; итог: «Перемещено N, не удалось M» с причинами.
-- КП3: Папка с пометкой `Incomplete` показывается в диалоге с предупреждением «содержимое просканировано не полностью — фактический объём может быть больше».
-- КП4: Ни при каком сценарии объект не уничтожается безвозвратно (тесты ViewModel + `checklists/deletion.md`).
-
-### FR-ACT-08 Защищённые пути (P1)
-Путь каждого выделенного объекта приводится к каноническому виду (8.3-имена, регистр, `\\?\`, завершающие точки/пробелы, junction — ARC-12) и оценивается политикой; перед самой операцией оценка повторяется:
-- **Block** (удалить нельзя — кнопка «Удалить» недоступна, подсказка с причиной): корень тома; `%WINDIR%` и всё внутри; `Program Files`, `Program Files (x86)`, `ProgramData` (сами папки); `C:\Users` и корни профилей любых пользователей; корни Known Folders (Рабочий стол, Документы, Загрузки, Изображения, Музыка, Видео, OneDrive — содержимое удалять можно); `System Volume Information`, `$Recycle.Bin`, `Recovery`, `Boot`, `EFI`, `bootmgr`, `BOOTNXT`, `pagefile.sys`, `hiberfil.sys`, `swapfile.sys`; папка самого приложения и папка его данных/логов. Для системных файлов — подсказка правильного способа (`powercfg /h off`, «Очистка диска», настройки восстановления системы).
-- **Warn** (жёлтое предупреждение в диалоге): `AppData`, всё внутри `Program Files*` и `ProgramData`, объекты с атрибутом System, содержимое профилей других пользователей.
-- КП1: Табличные модульные тесты, включая псевдонимы (`C:\PROGRA~1`, `c:\windows\`, `\\?\C:\Windows`, `C:\Documents and Settings`, `C:\Windows.`).
-
-### FR-ACT-09 Обновление без пересканирования (P1)
-После удаления узлы удаляются из модели, размеры вычитаются по предкам; для файлов с оставшимися жёсткими ссылками освобождено 0. Если удалён фокус или его предок — фокус переходит к ближайшему существующему предку (FR-MODEL-01). Сообщения — ADR-010. Если пользователь восстановит файлы из Корзины, модель устареет — для этого есть F5/«Пересканировать».
-- КП1: Модульные тесты: после удаления суммы всех предков уменьшаются ровно на объём удалённого; фокус переходит к существующему предку.
-- КП2: При удалении в Корзину сообщение не обещает освобождения места (ADR-010).
-
-### FR-ACT-10 Нативное shell-меню (P2) — пункт «Показать дополнительные параметры».
-### FR-ACT-11 Перетаскивание наружу (P3) — drag файлов в другие окна (не работает под админом).
-### FR-ACT-12 Предпросмотр (P3) — Space: быстрый просмотр (кроме облачных заглушек).
+### FR-LIST-08 Saving and loading a scan (P2)
+Saving the scan result to a binary file and loading it without rescanning (basis for snapshot comparison in P3).
 
 ---
 
-## FR-INT — Интеграция с системой
+## FR-ACT — Actions and cleanup
 
-### FR-INT-01 Командная строка (P1)
-- `FreeSpaceManager.exe [<путь>]` — сразу начать скан; путь нормализуется по FR-SCAN-02.
-- `FreeSpaceManager.exe --register-shell` / `--unregister-shell` — зарегистрировать/снять контекстное меню (FR-INT-02) без UI, код возврата 0/1.
-- Каждый запуск — отдельный процесс и окно (последствия — NFR-REL-04).
+### FR-ACT-01 Open (P1)
+As in File Explorer (ADR-018): `ShellExecuteEx` (default verb) — Windows decides what and how to open; for a folder — a File Explorer window. No own confirmations for programs, scripts and shortcuts. The command is for a single item.
+- **Cloud placeholders** (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) — warning "The file will be downloaded from the cloud (size)"; the default button is "Cancel".
+- AC1: ViewModel test: a cloud file not downloaded (online-only) is not opened without confirmation; "Cancel" is selected by default.
 
-### FR-INT-02 Контекстное меню Проводника (P1)
-Переключатель в настройках «Добавить в контекстное меню Проводника» регистрирует пункт «Анализировать занятое место» для папки, фона папки и диска (ключи и формат — ARC-13), только в `HKCU`. В Windows 11 пункт находится в «Показать дополнительные параметры» (ADR-005). Пункт запускает один процесс даже при множественном выделении. Текст пункта перерегистрируется при смене языка.
-- КП1: После включения пункт работает на папке, фоне папки и диске (`C:\`); после выключения исчезает; ключей вне `HKCU` не создаётся.
-- КП2: При старте, если путь exe в реестре ≠ текущему, предлагается обновить регистрацию.
-- КП3: После удаления папки приложения пункт снимается командой `--unregister-shell` (описано в «О программе» и README).
+### FR-ACT-02 Show in File Explorer (P1)
+`SHOpenFolderAndSelectItems`: items are grouped by parent, one window per group. If groups > 5 — confirmation "Open N File Explorer windows?". Fallback — `explorer.exe /select,"path"`.
 
-### FR-INT-03 Режим администратора (P2) — `asInvoker` по умолчанию; «Перезапустить от администратора» (`Verb="runas"`, текущий путь аргументом); заголовок помечается «Администратор»; подсказки drag&drop скрываются.
-### FR-INT-04 Меню Win11 верхнего уровня (P3) — sparse package + `IExplorerCommand` + самоподписанный сертификат.
+### FR-ACT-03 Copy path (P1)
+Full paths of the selected items, one path per line.
+
+### FR-ACT-04 Properties (P1)
+`SHObjectProperties` for a single item; with multiple selection the command is unavailable (P2 — `SHMultiFileProperties`).
+
+### FR-ACT-05 "Deferred" — excluded (ADR-017)
+### FR-ACT-07 Deletion bypassing the Recycle Bin — excluded (ADR-017); Shift+Del is not assigned
+### FR-ACT-13 Drag into "Deferred" — excluded (ADR-017)
+
+### FR-ACT-06 Deletion to the Windows Recycle Bin (P1)
+The "Delete" button (selection card, context menu, Del) → confirmation dialog (UX-08) → **only to the Windows Recycle Bin** (ADR-017). The button is unavailable, with a hint giving the reason, if at least one selected item is known in advance to be undeletable: protected path (FR-ACT-08), the volume has no Recycle Bin (removable without Recycle Bin, network), full path ≥ 260, volume unavailable (NFR-REL-03). Before the operation the item is re-checked (exists, unchanged); during the operation an item that Windows would destroy permanently is skipped. How exactly — ARC-11. Failures that cannot be determined in advance (file in use, no permission) — "Could not delete" with the reason from Windows; the other items are processed.
+- AC1: No deletion without confirmation in the app's dialog; no Windows dialogs asking about deletion (manual `checklists/deletion.md`).
+- AC2: An error on one item (file in use) does not stop the others; summary: "Moved N, failed M" with reasons.
+- AC3: A folder marked `Incomplete` is shown in the dialog with the warning "contents were not fully scanned — the actual size may be larger".
+- AC4: In no scenario is an item destroyed permanently (ViewModel tests + `checklists/deletion.md`).
+
+### FR-ACT-08 Protected paths (P1)
+The path of each selected item is brought to canonical form (8.3 names, case, `\\?\`, trailing dots/spaces, junction — ARC-12) and evaluated by the policy; the evaluation is repeated right before the operation:
+- **Block** (cannot be deleted — the "Delete" button is unavailable, hint with the reason): volume root; `%WINDIR%` and everything inside; `Program Files`, `Program Files (x86)`, `ProgramData` (the folders themselves); `C:\Users` and the profile roots of any users; Known Folders roots (Desktop, Documents, Downloads, Pictures, Music, Videos, OneDrive — their contents can be deleted); `System Volume Information`, `$Recycle.Bin`, `Recovery`, `Boot`, `EFI`, `bootmgr`, `BOOTNXT`, `pagefile.sys`, `hiberfil.sys`, `swapfile.sys`; the app's own folder and its data/log folder. For system files — a hint at the proper way (`powercfg /h off`, "Disk Cleanup", System Restore settings).
+- **Warn** (yellow warning in the dialog): `AppData`, everything inside `Program Files*` and `ProgramData`, items with the System attribute, contents of other users' profiles.
+- AC1: Table-driven unit tests, including aliases (`C:\PROGRA~1`, `c:\windows\`, `\\?\C:\Windows`, `C:\Documents and Settings`, `C:\Windows.`).
+
+### FR-ACT-09 Update without rescanning (P1)
+After deletion, nodes are removed from the model, sizes are subtracted along the ancestors; for files with remaining hard links, freed = 0. If the focus or its ancestor was deleted — focus moves to the nearest existing ancestor (FR-MODEL-01). Messages — ADR-010. If the user restores files from the Recycle Bin, the model becomes stale — F5/"Rescan" exists for that.
+- AC1: Unit tests: after deletion the sums of all ancestors decrease by exactly the deleted size; focus moves to an existing ancestor.
+- AC2: When deleting to the Recycle Bin, the message does not promise freed space (ADR-010).
+
+### FR-ACT-10 Native shell menu (P2) — the "Show more options" item.
+### FR-ACT-11 Drag out (P3) — dragging files to other windows (does not work as admin).
+### FR-ACT-12 Preview (P3) — Space: quick look (except cloud placeholders).
 
 ---
 
-## FR-SET — Настройки и состояние
+## FR-INT — System integration
 
-### FR-SET-01 Настройки (P1)
-Страница настроек (`SettingsCard`/`SettingsExpander`): тема (система/светлая/тёмная); язык (система/русский/английский — применяется после перезапуска); режим размера; число колец; порог агрегации; цветовая схема; анимации; учёт жёстких ссылок; размер топа файлов; «Не раскрывать незагруженные облачные папки» (выкл.); контекстное меню Проводника; единицы — двоичные КБ/МБ/ГБ как в Проводнике (по умолчанию) или десятичные SI (kB/MB/GB); открыть папку логов; «О программе» (версия, путь exe, команда `--unregister-shell`).
-Сохраняются также размер/положение окна и ширины панелей (в DIP). При старте окно, не попадающее ни на один монитор, переносится на основной.
+### FR-INT-01 Command line (P1)
+- `FreeSpaceManager.exe [<path>]` — start scanning immediately; the path is normalized per FR-SCAN-02.
+- `FreeSpaceManager.exe --register-shell` / `--unregister-shell` — register/remove the context menu (FR-INT-02) without UI, exit code 0/1.
+- Each launch is a separate process and window (consequences — NFR-REL-04).
 
-### FR-SET-02 Недавние пути (P1)
-Последние 5 просканированных путей на стартовом экране; хранятся в настройках; кнопка «Очистить список»; несуществующие пути показываются серыми.
+### FR-INT-02 File Explorer context menu (P1)
+The settings toggle "Add to File Explorer context menu" registers the item "Analyze disk usage" for a folder, folder background and drive (keys and format — ARC-13), only in `HKCU`. In Windows 11 the item is under "Show more options" (ADR-005). The item launches one process even with multiple selection. The item text is re-registered when the language changes.
+- AC1: After enabling, the item works on a folder, folder background and drive (`C:\`); after disabling it disappears; no keys are created outside `HKCU`.
+- AC2: At startup, if the exe path in the registry ≠ the current one, the app offers to update the registration.
+- AC3: After the app folder is deleted, the item is removed with the `--unregister-shell` command (described in "About" and the README).
 
-### FR-SET-03 Надёжность хранения (P1)
-Формат, путь и `SchemaVersion` — ADR-012. Повреждённый файл переименовывается в `settings.json.bak`, загружаются умолчания, показывается `InfoBar`. Миграция по `SchemaVersion` — последовательные шаги. Несколько процессов: чтение при старте, атомарная запись (temp + replace) с 3 повторами при `IOException`; побеждает последняя запись.
+### FR-INT-03 Administrator mode (P2) — `asInvoker` by default; "Restart as administrator" (`Verb="runas"`, current path as argument); the title is marked "Administrator"; drag&drop hints are hidden.
+### FR-INT-04 Top-level Win11 menu (P3) — sparse package + `IExplorerCommand` + self-signed certificate.
 
 ---
 
-## NFR — Нефункциональные требования
+## FR-SET — Settings and state
 
-Замеры — в **Release**, на стенде из `docs/perf.md`. Эталоны:
-- **Системный том стенда** (`C:\`, ≥ 1 млн файлов) — скан, память, UI (NFR-PERF-01/02/04/05). Том меняется со временем, поэтому при каждом замере записываются число файлов и узлов.
-- **Модель L** — синтетическое дерево ScanBench (2 млн файлов, 200 тыс. папок, глубина до 11, фиксированный seed), строится в памяти без диска (`ScanBench model L`) — бенчмарки Core (NFR-PERF-06).
+### FR-SET-01 Settings (P1)
+Settings page (`SettingsCard`/`SettingsExpander`): theme (system/light/dark); language (system/Russian/English — applied after restart); size mode; number of rings; aggregation threshold; color scheme; animations; hard link accounting; top files size; "Do not expand cloud folders not downloaded" (off); File Explorer context menu; units — binary KB/MB/GB as in File Explorer (default) or decimal SI (kB/MB/GB); open the log folder; "About" (version, exe path, `--unregister-shell` command).
+Window size/position and panel widths (in DIP) are also saved. At startup, a window that does not fall on any monitor is moved to the primary one.
 
-«Тёплый кэш» — второй подряд прогон; «холодный» — после перезагрузки.
+### FR-SET-02 Recent paths (P1)
+The last 5 scanned paths on the start screen; stored in settings; "Clear list" button; non-existent paths are shown grayed out.
 
-### NFR-PERF-01 Скорость скана
-Скан системного тома стенда (≥ 1 млн файлов), тёплый кэш, NVMe: ≤ 30 с (API-сканер, P1); ≤ 5 с (MFT, P2)
-- Проверка: ScanBench `scan C:\`, `docs/perf.md`
+### FR-SET-03 Storage reliability (P1)
+Format, path and `SchemaVersion` — ADR-012. A corrupted file is renamed to `settings.json.bak`, defaults are loaded, an `InfoBar` is shown. Migration by `SchemaVersion` — sequential steps. Multiple processes: read at startup, atomic write (temp + replace) with 3 retries on `IOException`; last write wins.
 
-### NFR-PERF-02 Память
-Private Bytes процесса после полного GC с загруженным деревом системного тома стенда ≤ 450 МБ; в пересчёте на 2,2 млн узлов (объём модели L) — тоже ≤ 450 МБ (модель ≈ ≤ 150 Б/узел)
-- Проверка: ScanBench `scan C:\` + `dotnet-counters`
+---
 
-### NFR-PERF-03 Холодный старт
-Холодный старт до интерактивного стартового экрана ≤ 1,5 с (publish ReadyToRun)
-- Проверка: Замер по логу (время от старта процесса до первого `Loaded`)
+## NFR — Non-functional requirements
 
-### NFR-PERF-04 Отзывчивость UI
-UI-поток не блокируется > 50 мс; тяжёлая работа — в фоне
-- Проверка: Ручная проверка на скане системного тома стенда + ревью
+Measurements — in **Release**, on the test bench from `docs/perf.md`. References:
+- **Test bench system volume** (`C:\`, ≥ 1 million files) — scan, memory, UI (NFR-PERF-01/02/04/05). The volume changes over time, so the number of files and nodes is recorded with every measurement.
+- **Model L** — ScanBench synthetic tree (2 million files, 200 thousand folders, depth up to 11, fixed seed), built in memory without disk (`ScanBench model L`) — Core benchmarks (NFR-PERF-06).
 
-### NFR-PERF-05 Кадр диаграммы
-Кадр диаграммы ≤ 8 мс CPU (60 к/с) при hover и анимации на дереве системного тома стенда
-- Проверка: Debug-оверлей счётчика кадров в Release-сборке с флагом
+"Warm cache" — the second consecutive run; "cold" — after a reboot.
 
-### NFR-PERF-06 Фоновые расчёты
-Фоновые расчёты на модели L: раскладка нового фокуса ≤ 50 мс; топ-1000 файлов в поддереве ≤ 200 мс; агрегация + сортировка после скана ≤ 1 с
-- Проверка: Бенчмарки Core (BenchmarkDotNet не обязателен — достаточно Stopwatch-тестов в ScanBench)
+### NFR-PERF-01 Scan speed
+Scan of the test bench system volume (≥ 1 million files), warm cache, NVMe: ≤ 30 s (API scanner, P1); ≤ 5 s (MFT, P2)
+- Verification: ScanBench `scan C:\`, `docs/perf.md`
 
-### NFR-REL-01 Устойчивость к необычным путям
-Нет падений на: access denied, путях > 260, Unicode/эмодзи, именах с точкой/пробелом в конце, циклах junction, удалении файла во время скана, извлечении тома во время скана
-- Проверка: Интеграционные тесты + ручной чек-лист `docs/checklists/reliability.md`
+### NFR-PERF-02 Memory
+Process Private Bytes after a full GC with the test bench system volume tree loaded ≤ 450 MB; scaled to 2.2 million nodes (Model L size) — also ≤ 450 MB (model ≈ ≤ 150 B/node)
+- Verification: ScanBench `scan C:\` + `dotnet-counters`
 
-### NFR-REL-02 Необработанные исключения
-Необработанные исключения логируются и показываются диалогом
-- Проверка: Глобальные обработчики (ARC-15)
+### NFR-PERF-03 Cold start
+Cold start to an interactive start screen ≤ 1.5 s (publish ReadyToRun)
+- Verification: Measurement from the log (time from process start to the first `Loaded`)
 
-### NFR-REL-03 Том исчез после скана
-Том исчез или недоступен после скана (извлечение, сон, сеть): `InfoBar` «Том недоступен», действия над файлами заблокированы, просмотр результата доступен
-- Проверка: Ручной чек-лист
+### NFR-PERF-04 UI responsiveness
+The UI thread is not blocked > 50 ms; heavy work — in the background
+- Verification: Manual check during a scan of the test bench system volume + review
 
-### NFR-REL-04 Несколько процессов
-Несколько одновременных процессов не портят настройки и логи (FR-SET-03, ARC-15)
-- Проверка: Ручная проверка: 3 процесса одновременно
+### NFR-PERF-05 Chart frame
+Chart frame ≤ 8 ms CPU (60 fps) during hover and animation on the test bench system volume tree
+- Verification: Debug frame-counter overlay in a Release build with a flag
 
-### NFR-SAFE-01 Не открывать файлы
-Приложение не открывает файлы с доступом к данным (P1–P2); облачные файлы не открываются вовсе; запись на диск — только настройки, логи и удаление по явной команде
-- Проверка: Ревью: поиск `File.Open*`, `FileStream`, `GENERIC_READ`, `FILE_READ_DATA`
+### NFR-PERF-06 Background computations
+Background computations on Model L: layout of a new focus ≤ 50 ms; top-1000 files in a subtree ≤ 200 ms; aggregation + sorting after scan ≤ 1 s
+- Verification: Core benchmarks (BenchmarkDotNet is not required — Stopwatch tests in ScanBench suffice)
 
-### NFR-SAFE-02 Удаление только в Корзину
-Удаление только после подтверждения в диалоге приложения и только в Корзину Windows; безвозвратного удаления нет (ADR-017)
-- Проверка: Тесты ViewModel (I3)
+### NFR-REL-01 Robustness to unusual paths
+No crashes on: access denied, paths > 260, Unicode/emoji, names with a trailing dot/space, junction cycles, a file deleted during the scan, a volume ejected during the scan
+- Verification: Integration tests + manual checklist `docs/checklists/reliability.md`
 
-### NFR-PRIV-01 Без интернета
-Нет обращений к интернет-сервисам и телеметрии. Доступ к сетевым томам/UNC — только к путям, выбранным пользователем
-- Проверка: Ревью зависимостей и кода
+### NFR-REL-02 Unhandled exceptions
+Unhandled exceptions are logged and shown in a dialog
+- Verification: Global handlers (ARC-15)
 
-### NFR-A11Y-01 Доступность
-Всё доступно с клавиатуры; списки и кнопки озвучиваются Экранным диктором; High Contrast поддержан
-- Проверка: Accessibility Insights for Windows, чек-лист
+### NFR-REL-03 Volume vanished after scan
+Volume vanished or unavailable after the scan (ejection, sleep, network): `InfoBar` "Volume unavailable", file actions are blocked, viewing the result is available
+- Verification: Manual checklist
 
-### NFR-L10N-01 Локализация
-Все строки UI — в `Strings/{ru-RU,en-US}/Resources.resw`; числа/даты — по культуре UI
-- Проверка: Ревью + переключение языка
+### NFR-REL-04 Multiple processes
+Several simultaneous processes do not corrupt settings and logs (FR-SET-03, ARC-15)
+- Verification: Manual check: 3 processes simultaneously
+
+### NFR-SAFE-01 Do not open files
+The app does not open files with data access (P1–P2); cloud files are not opened at all; disk writes — only settings, logs and deletion on explicit command
+- Verification: Review: search for `File.Open*`, `FileStream`, `GENERIC_READ`, `FILE_READ_DATA`
+
+### NFR-SAFE-02 Deletion only to the Recycle Bin
+Deletion only after confirmation in the app's dialog and only to the Windows Recycle Bin; no permanent deletion (ADR-017)
+- Verification: ViewModel tests (I3)
+
+### NFR-PRIV-01 No internet
+No calls to internet services or telemetry. Access to network volumes/UNC — only to paths chosen by the user
+- Verification: Review of dependencies and code
+
+### NFR-A11Y-01 Accessibility
+Everything is keyboard-accessible; lists and buttons are announced by Narrator; High Contrast is supported
+- Verification: Accessibility Insights for Windows, checklist
+
+### NFR-L10N-01 Localization
+All UI strings — in `Strings/{ru-RU,en-US}/Resources.resw`; numbers/dates — per the UI culture
+- Verification: Review + language switching
 
 ### NFR-UX-01 Fluent
-Fluent: Mica, системная тема, Segoe UI Variable, моноширинные цифры для размеров
-- Проверка: Визуальная проверка светлая/тёмная/HC
+Fluent: Mica, system theme, Segoe UI Variable, monospaced digits for sizes
+- Verification: Visual check light/dark/HC
 
-### NFR-LOG-01 Логи
-Логи Serilog в `%LOCALAPPDATA%\FreeSpaceManager\logs`, файл на процесс, ротация; полные пути пользователя — только на уровне Debug (по умолчанию Info)
-- Проверка: Просмотр логов после скана
+### NFR-LOG-01 Logs
+Serilog logs in `%LOCALAPPDATA%\FreeSpaceManager\logs`, one file per process, rotation; full user paths — only at Debug level (default Info)
+- Verification: Viewing the logs after a scan
 
-### NFR-QA-01 Покрытие
-Покрытие строк Core ≥ 80%
-- Проверка: `dotnet test` с `--coverage` (ADR-011), порог в DoD I1/I5/I6
+### NFR-QA-01 Coverage
+Core line coverage ≥ 80%
+- Verification: `dotnet test` with `--coverage` (ADR-011), threshold in the DoD of I1/I5/I6
 
-### NFR-QA-02 Сборка без предупреждений
-Сборка без предупреждений, nullable, анализаторы `latest-recommended`
-- Проверка: `dotnet build`
+### NFR-QA-02 Warning-free build
+Build without warnings, nullable, `latest-recommended` analyzers
+- Verification: `dotnet build`
 
-### NFR-BUILD-01 Воспроизводимая сборка
-Воспроизводимая сборка: `global.json` (`rollForward: latestPatch`), `RestorePackagesWithLockFile=true`, версия приложения (SemVer) в `Directory.Build.props`, показывается в «О программе»; подпись exe не требуется
-- Проверка: `dotnet restore --locked-mode`
+### NFR-BUILD-01 Reproducible build
+Reproducible build: `global.json` (`rollForward: latestPatch`), `RestorePackagesWithLockFile=true`, app version (SemVer) in `Directory.Build.props`, shown in "About"; exe signing is not required
+- Verification: `dotnet restore --locked-mode`
 
 ---
 
-## Глоссарий
-- **Фокус** — папка в центре диаграммы.
-- **Корень скана** — папка/том, с которого начато сканирование.
-- **На диске (allocated)** — фактически занятые кластеры. **Логический** — длина файла.
-- **Корзина** — только Корзина Windows (другого списка «к удалению» в приложении нет, ADR-017).
-- **Агрегат мелочи** — синтетический сегмент «N мелких объектов».
-- **Неучтённое место** — занятое место тома, не покрытое результатами скана.
-- **Системный том** — том, на котором находится `%WINDIR%`.
-- **NodeId** — стабильный идентификатор узла модели (ARC-05).
+## Glossary
+- **Focus** — the folder at the center of the chart.
+- **Scan root** — the folder/volume the scan started from.
+- **On disk (allocated)** — clusters actually occupied. **Logical** — file length.
+- **Recycle Bin** — only the Windows Recycle Bin (the app has no other "to delete" list, ADR-017).
+- **Small item aggregate** — synthetic segment "N small items".
+- **Unaccounted space** — used volume space not covered by the scan results.
+- **System volume** — the volume where `%WINDIR%` resides.
+- **NodeId** — stable identifier of a model node (ARC-05).
