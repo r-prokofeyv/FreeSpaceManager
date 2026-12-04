@@ -238,3 +238,85 @@ internal static class Trees
     private static NodeData File(long size, DateTime lastWrite) =>
         NodeData.File(size, size) with { LastWrite = lastWrite.ToFileTime() };
 }
+
+/// <summary>Shell: записывает вызовы, возвращает заданный итог; ничего не открывает.</summary>
+internal sealed class FakeShell : FreeSpaceManager.Core.Shell.IShellService
+{
+    public List<string> Opened { get; } = [];
+
+    public List<FreeSpaceManager.Core.Shell.ExplorerSelection> Explorer { get; } = [];
+
+    public List<string> Properties { get; } = [];
+
+    public FreeSpaceManager.Core.Shell.ShellOutcome Outcome { get; set; } = FreeSpaceManager.Core.Shell.ShellOutcome.Success;
+
+    public Task<FreeSpaceManager.Core.Shell.ShellOutcome> OpenAsync(string path, CancellationToken cancellationToken)
+    {
+        Opened.Add(path);
+        return Task.FromResult(Outcome);
+    }
+
+    public Task<FreeSpaceManager.Core.Shell.ShellOutcome> ShowInExplorerAsync(FreeSpaceManager.Core.Shell.ExplorerSelection selection, CancellationToken cancellationToken)
+    {
+        Explorer.Add(selection);
+        return Task.FromResult(Outcome);
+    }
+
+    public Task<FreeSpaceManager.Core.Shell.ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken)
+    {
+        Properties.Add(path);
+        return Task.FromResult(Outcome);
+    }
+}
+
+internal sealed class FakeClipboard : IClipboard
+{
+    public string? Text { get; private set; }
+
+    public bool Available { get; set; } = true;
+
+    public bool TrySetText(string text)
+    {
+        if (Available)
+        {
+            Text = text;
+        }
+
+        return Available;
+    }
+}
+
+/// <summary>Диалоги: запоминает запросы, отвечает <see cref="Answer"/>.</summary>
+internal sealed class FakeDialogs : IDialogService
+{
+    public List<DialogRequest> Requests { get; } = [];
+
+    public DialogChoice Answer { get; set; } = DialogChoice.Close;
+
+    public Task<DialogChoice> ShowAsync(DialogRequest request)
+    {
+        Requests.Add(request);
+        return Task.FromResult(Answer);
+    }
+}
+
+internal sealed class FakeActionLog : IActionLog
+{
+    public List<(FileAction Action, int Objects, int Error, IReadOnlyList<string> Paths)> Entries { get; } = [];
+
+    public void ActionCompleted(FileAction action, int objects, int win32Error, IReadOnlyList<string> paths) =>
+        Entries.Add((action, objects, win32Error, paths));
+}
+
+internal sealed class FakeActions
+{
+    public FakeShell Shell { get; } = new();
+
+    public FakeClipboard Clipboard { get; } = new();
+
+    public FakeDialogs Dialogs { get; } = new();
+
+    public FakeActionLog Log { get; } = new();
+
+    public FileActionServices Services => new(Shell, Clipboard, Dialogs, Log);
+}

@@ -15,7 +15,7 @@ public sealed class MainViewModelTests
     private readonly FakeLog _log = new();
 
     private MainViewModel Create() =>
-        new(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), _picker, _compactor, _log);
+        new(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), _picker, _compactor, _log, new FakeActions().Services);
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-02")]
@@ -324,7 +324,7 @@ public sealed class MainViewModelTests
         bool? finishingDuringCompact = null;
         MainViewModel? vm = null;
         var compactor = new CallbackCompactor(() => finishingDuringCompact = vm!.Progress.IsFinishing && vm.IsScanning);
-        vm = new MainViewModel(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), _picker, compactor, _log);
+        vm = new MainViewModel(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), _picker, compactor, _log, new FakeActions().Services);
         await vm.ScanPathAsync(@"D:\Work");
         Assert.IsTrue(finishingDuringCompact);
         Assert.IsFalse(vm.Progress.CanCancel);
