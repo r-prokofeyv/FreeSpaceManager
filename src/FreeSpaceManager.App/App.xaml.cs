@@ -42,6 +42,8 @@ public partial class App : Application
         var placement = _host.Services.GetRequiredService<WindowPlacementService>();
         _window = _host.Services.GetRequiredService<MainWindow>();
         _host.Services.GetRequiredService<FolderPickerService>().Owner = _window.AppWindow.Id;
+        _host.Services.GetRequiredService<FreeSpaceManager.Windows.Shell.ShellService>().OwnerWindow = WinRT.Interop.WindowNative.GetWindowHandle(_window);
+        _host.Services.GetRequiredService<DialogService>().Root = _window.DialogRoot;
         _window.Closed += (_, _) =>
         {
             _lagProbe?.Stop();

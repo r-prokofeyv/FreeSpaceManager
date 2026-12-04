@@ -60,4 +60,10 @@ internal static partial class LogMessages
 
     [LoggerMessage(EventId = 33, Level = LogLevel.Information, Message = "Start screen: {Count} volume cards in first frame, {ElapsedMs} ms from process start")]
     public static partial void VolumesShown(ILogger logger, int count, long elapsedMs);
+
+    [LoggerMessage(EventId = 40, Level = LogLevel.Information, Message = "Action {Action}: {Objects} objects, result {Win32Error}")]
+    public static partial void ActionCompleted(ILogger logger, string action, int objects, int win32Error);
+
+    [LoggerMessage(EventId = 41, Level = LogLevel.Debug, Message = "Action {Action} path: {Path}")]
+    public static partial void ActionPath(ILogger logger, string action, string path);
 }

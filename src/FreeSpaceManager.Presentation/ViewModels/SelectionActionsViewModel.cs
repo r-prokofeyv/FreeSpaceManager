@@ -248,11 +248,20 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             var info = tree.GetInfo(id);
             Title = id == tree.Root ? tree.RootPath : NodeVisuals.Name(tree, id, info.Flags, strings);
             Glyph = NodeVisuals.Glyph(info.Flags);
-            string size = _display.Size(_size(info));
+            // «размер · N файлов · дата»; неизвестная дата не показывается.
+            var parts = new List<string> { _display.Size(_size(info)) };
+            if (info.IsDirectory)
+            {
+                parts.Add(strings.Format("Focus_FilesFormat", _display.Count(info.FileCount)));
+            }
+
             string date = DisplayFormat.ShortDate(info.LastWrite, _display.Culture);
-            Details = info.IsDirectory
-                ? strings.Format("Selection_FolderFormat", size, _display.Count(info.FileCount), date)
-                : strings.Format("Selection_FileFormat", size, date);
+            if (date.Length > 0)
+            {
+                parts.Add(date);
+            }
+
+            Details = string.Join(" · ", parts);
             return;
         }
 

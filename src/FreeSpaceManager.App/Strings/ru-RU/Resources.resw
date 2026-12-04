@@ -89,4 +89,36 @@
   <data name="Node_IncompleteHint" xml:space="preserve"><value>Просканировано не полностью (нет доступа) — размер может быть больше.</value></data>
   <data name="Node_HardLinkHint" xml:space="preserve"><value>Жёсткая ссылка: размер учтён в другом месте.</value></data>
   <data name="Settings_CorruptReset" xml:space="preserve"><value>Файл настроек был повреждён и заменён настройками по умолчанию (копия — settings.json.bak).</value></data>
+  <data name="Menu_Open.Text" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Menu_Open.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Enter</value></data>
+  <data name="Menu_ShowInExplorer.Text" xml:space="preserve"><value>Показать в Проводнике</value></data>
+  <data name="Menu_ShowInExplorer.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+E</value></data>
+  <data name="Menu_CopyPath.Text" xml:space="preserve"><value>Копировать путь</value></data>
+  <data name="Menu_CopyPath.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+Shift+C</value></data>
+  <data name="Menu_Properties.Text" xml:space="preserve"><value>Свойства</value></data>
+  <data name="Menu_Properties.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Enter</value></data>
+  <data name="Card_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Открыть (Enter)</value></data>
+  <data name="Card_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Card_OpenText.Text" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Card_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать в Проводнике (Ctrl+E)</value></data>
+  <data name="Card_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать в Проводнике</value></data>
+  <data name="Card_ShowInExplorerText.Text" xml:space="preserve"><value>В Проводнике</value></data>
+  <data name="Card_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Копировать путь (Ctrl+Shift+C)</value></data>
+  <data name="Card_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Копировать путь</value></data>
+  <data name="Card_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Свойства (Alt+Enter)</value></data>
+  <data name="Card_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Свойства</value></data>
+  <data name="Selection_CountFormat" xml:space="preserve"><value>Выделено объектов: {0}</value></data>
+  <data name="Explorer_ManyTitle" xml:space="preserve"><value>Открыть много окон Проводника?</value></data>
+  <data name="Explorer_ManyContentFormat" xml:space="preserve"><value>Выделенные объекты лежат в разных папках: откроется окон Проводника — {0}.</value></data>
+  <data name="Explorer_ManyOpen" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="OpenCloud_Title" xml:space="preserve"><value>Файл будет загружен из облака</value></data>
+  <data name="OpenCloud_ContentFormat" xml:space="preserve"><value>«{0}» хранится только в облаке. При открытии он будет загружен на этот компьютер ({1}).</value></data>
+  <data name="OpenCloud_Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Action_Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Action_ShowInExplorer" xml:space="preserve"><value>Показать в Проводнике</value></data>
+  <data name="Action_CopyPath" xml:space="preserve"><value>Копировать путь</value></data>
+  <data name="Action_Properties" xml:space="preserve"><value>Свойства</value></data>
+  <data name="Action_FailedFormat" xml:space="preserve"><value>Не удалось выполнить «{0}»: {1}</value></data>
+  <data name="Action_CopyFailed" xml:space="preserve"><value>Не удалось скопировать путь: буфер обмена занят другой программой. Попробуйте ещё раз.</value></data>
 </root>

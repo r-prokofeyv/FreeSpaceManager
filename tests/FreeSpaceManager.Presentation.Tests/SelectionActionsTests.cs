@@ -49,7 +49,7 @@ public sealed class SelectionActionsTests
 
         CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
         Assert.AreEqual(@"D:\Work", r.Actions.Title);
-        Assert.AreEqual("Selection_FolderFormat(0.98 KB|4|)", r.Actions.Details);
+        Assert.AreEqual("0.98 KB · Focus_FilesFormat(4)", r.Actions.Details);
 
         r.ActivatePane(ActivePane.Content);
         CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
@@ -76,7 +76,7 @@ public sealed class SelectionActionsTests
 
         Assert.AreEqual("z.txt", r.Actions.Title);
         Assert.AreEqual(NodeVisuals.FileGlyph, r.Actions.Glyph);
-        Assert.AreEqual("Selection_FileFormat(250 B|1/1/2024)", r.Actions.Details);
+        Assert.AreEqual("250 B · 1/1/2024", r.Actions.Details);
     }
 
     [TestMethod]
@@ -453,5 +453,44 @@ internal static class FileTreeTestExtensions
     {
         tree.Complete(attributeHardLinks: false);
         return tree;
+    }
+}
+
+[TestClass]
+public sealed class ContentSelectionRangesTests
+{
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-PERF-04")]
+    public async Task Ranges_MapToRowsInListOrder_OutOfRangeIgnored()
+    {
+        var r = new ResultsViewModel(Trees.Result(Trees.Wide(1)), new DisplayContext(new FakeStrings()));
+        await r.ContentLoad;
+        r.NavigateTo(Trees.Find(r.Tree, "many"));
+        await r.ContentLoad;
+        r.ActivatePane(ActivePane.Content);
+
+        r.Content.SetSelectedRanges([(0, 0), (-5, -1), (1, 99)]);
+
+        Assert.HasCount(1, r.Content.SelectedRows);
+        Assert.AreSame(r.Content.Items[0], r.Content.SelectedRows[0]);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-PERF-04")]
+    public async Task SelectAll_30000Rows_Fast()
+    {
+        var r = new ResultsViewModel(Trees.Result(Trees.Wide(30_000)), new DisplayContext(new FakeStrings()));
+        r.NavigateTo(Trees.Find(r.Tree, "many"));
+        await r.ContentLoad;
+        r.ActivatePane(ActivePane.Content);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        r.Content.SetSelectedRanges([(0, 29_999)]);
+        r.Content.SetSelectedRanges([(5, 5)]);
+        r.Content.SetSelectedRanges([(0, 29_999)]);
+
+        watch.Stop();
+        Assert.HasCount(30_000, r.Actions.Selection);
+        Assert.IsLessThan(150, watch.ElapsedMilliseconds, $"{watch.ElapsedMilliseconds} ms");
     }
 }
