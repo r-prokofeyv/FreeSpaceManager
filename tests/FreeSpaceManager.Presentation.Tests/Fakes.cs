@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Volumes;
@@ -425,4 +426,12 @@ internal sealed class FakeActions
     public FakeActionLog Log { get; } = new();
 
     public FileActionServices Services => new(Shell, Clipboard, Dialogs, Log);
+}
+
+/// <summary>Stands in for the Windows hint (FR-LIST-03 step 3): "txt" is a document, as Windows perceives it.</summary>
+internal sealed class FakeTypeHint : IFileTypeHint
+{
+    public static FileCategoryClassifier Classifier { get; } = new(new FakeTypeHint());
+
+    public FileCategory? GetCategory(string extension) => extension == "txt" ? FileCategory.Documents : null;
 }

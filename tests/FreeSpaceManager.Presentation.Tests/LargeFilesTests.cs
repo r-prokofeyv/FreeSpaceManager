@@ -14,7 +14,7 @@ public sealed class LargeFilesTests
     /// <summary>Sample tree, "Large files" tab shown and built.</summary>
     private async Task<ResultsViewModel> CreateAsync(FileTree? tree = null)
     {
-        var r = new ResultsViewModel(Trees.Result(tree ?? Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services);
+        var r = new ResultsViewModel(Trees.Result(tree ?? Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services, categories: FakeTypeHint.Classifier);
         await r.ContentLoad;
         r.IsLargeFilesTab = true;
         await r.LargeFilesLoad;
@@ -32,7 +32,7 @@ public sealed class LargeFilesTests
         CollectionAssert.AreEqual(new[] { "a.bin", "z.txt", "c.bin", "b.bin" }, Names(r));
         var c = r.LargeFiles.Items[2];
         Assert.AreEqual(@"big\sub", c.Path);
-        Assert.AreEqual(".bin", c.Type);
+        Assert.AreEqual("Category_Other", c.Type);
         Assert.AreEqual("100 B", c.SizeText);
         Assert.AreEqual(2, c.Index);
         Assert.AreEqual(string.Empty, r.LargeFiles.Items[1].Path);
@@ -45,7 +45,7 @@ public sealed class LargeFilesTests
     [TestProperty("Requirement", "FR-LIST-02")]
     public async Task Hidden_NothingComputed_UntilShown_ThenCurrentFocus()
     {
-        var r = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services);
+        var r = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services, categories: FakeTypeHint.Classifier);
         await r.ContentLoad;
         r.NavigateTo(Trees.Find(r.Tree, "big"));
         await r.LargeFilesLoad;
@@ -112,7 +112,7 @@ public sealed class LargeFilesTests
         CollectionAssert.AreEqual(new[] { "z.txt", "a.bin", "c.bin", "b.bin" }, Names(r)); // "", big, big\sub, small
 
         list.SortBy(LargeFileSortColumn.Type);
-        CollectionAssert.AreEqual(new[] { "a.bin", "c.bin", "b.bin", "z.txt" }, Names(r)); // ties keep size order
+        CollectionAssert.AreEqual(new[] { "z.txt", "a.bin", "c.bin", "b.bin" }, Names(r)); // Documents < Other; ties keep size order
 
         list.SortBy(LargeFileSortColumn.Modified);
         Assert.IsTrue(list.SortDescending);

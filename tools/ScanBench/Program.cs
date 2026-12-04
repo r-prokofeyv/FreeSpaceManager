@@ -347,6 +347,30 @@ namespace ScanBench
 
                 Console.WriteLine($"Top-1000 {label}: median {Median(times):F1} ms, max {times.Max():F1} ms ({runs} runs)");
             }
+
+            // "Types" from the root (FR-LIST-03) and the top-1000 of one category (click in "Types"), with the Windows hint as in the app.
+            var classifier = new FreeSpaceManager.Core.Categories.FileCategoryClassifier(new FreeSpaceManager.Windows.Categories.PerceivedTypeHint());
+            var typeTimes = new List<double>();
+            var filteredTimes = new List<double>();
+            for (int run = 1; run <= runs; run++)
+            {
+                var stopwatch = Stopwatch.StartNew();
+                var map = classifier.MapExtensions(tree);
+                var totals = new FreeSpaceManager.Core.Categories.CategoryTotals(tree.GetFileTotals(tree.Root, tree.SortMode), map);
+                stopwatch.Stop();
+                typeTimes.Add(stopwatch.Elapsed.TotalMilliseconds);
+                GC.KeepAlive(totals);
+
+                stopwatch.Restart();
+                var top = tree.GetLargestFiles(tree.Root, 1000, tree.SortMode, (ext, attributes) =>
+                    FreeSpaceManager.Core.Categories.FileCategoryClassifier.Classify(map, ext, attributes) == FreeSpaceManager.Core.Categories.FileCategory.Documents);
+                stopwatch.Stop();
+                filteredTimes.Add(stopwatch.Elapsed.TotalMilliseconds);
+                GC.KeepAlive(top);
+            }
+
+            Console.WriteLine($"Types (root): median {Median(typeTimes):F1} ms, max {typeTimes.Max():F1} ms ({runs} runs)");
+            Console.WriteLine($"Top-1000 Documents (root): median {Median(filteredTimes):F1} ms, max {filteredTimes.Max():F1} ms ({runs} runs)");
         }
 
         public static int Generate(Options o)

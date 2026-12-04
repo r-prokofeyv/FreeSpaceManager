@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
@@ -10,6 +11,14 @@ using FreeSpaceManager.Core.Shell;
 using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
+
+/// <summary>Details tab (UX-07).</summary>
+public enum DetailsTab
+{
+    Content = 0,
+    LargeFiles = 1,
+    Categories = 2,
+}
 
 /// <summary><c>BreadcrumbBar</c> item: an ancestor of the focus.</summary>
 public sealed record BreadcrumbItem(NodeId Id, string Name)
@@ -35,7 +44,8 @@ public sealed partial class ResultsViewModel : ObservableObject
         DisplayContext display,
         Action<int, TimeSpan>? contentApplied = null,
         FileActionServices? actions = null,
-        VolumeWatch? volume = null)
+        VolumeWatch? volume = null,
+        FileCategoryClassifier? categories = null)
     {
         _display = display;
         _tree = result.Tree;
@@ -47,8 +57,10 @@ public sealed partial class ResultsViewModel : ObservableObject
         Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
-        LargeFiles = new LargeFilesViewModel(Tree, display, SizeMode.Allocated, Actions.OpenNodeAsync); // "On disk" as `size` above
+        var classifier = categories ?? FileCategoryClassifier.Default;
+        LargeFiles = new LargeFilesViewModel(Tree, display, classifier, SizeMode.Allocated, Actions.OpenNodeAsync); // "On disk" as `size` above
         LargeFiles.SelectedRowsChanged += (_, _) => UpdateSelection();
+        Categories = new CategoriesViewModel(Tree, display, classifier, SizeMode.Allocated, ShowCategoryFiles);
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
 
@@ -68,6 +80,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         UpdateSelection();
         ContentLoad = Content.LoadAsync(Focus);
         LargeFilesLoad = LargeFiles.LoadAsync(Focus);
+        CategoriesLoad = Categories.LoadAsync(Focus);
     }
 
     /// <summary>Empty placeholder tree after <see cref="Detach"/>: the scan model is released.</summary>
@@ -88,12 +101,24 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// <summary>"Large files" tab (FR-LIST-02).</summary>
     public LargeFilesViewModel LargeFiles { get; }
 
-    /// <summary>Details tab: "Contents" (false) or "Large files" (true) — UX-02 <c>SelectorBar</c>.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsContentTab))]
-    public partial bool IsLargeFilesTab { get; set; }
+    /// <summary>"Types" tab (FR-LIST-03).</summary>
+    public CategoriesViewModel Categories { get; }
 
-    public bool IsContentTab => !IsLargeFilesTab;
+    /// <summary>Details tab — UX-02 <c>SelectorBar</c>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsContentTab), nameof(IsLargeFilesTab), nameof(IsCategoriesTab))]
+    public partial DetailsTab SelectedTab { get; set; }
+
+    public bool IsContentTab => SelectedTab == DetailsTab.Content;
+
+    /// <summary>"Large files" is shown; setting false shows "Contents".</summary>
+    public bool IsLargeFilesTab
+    {
+        get => SelectedTab == DetailsTab.LargeFiles;
+        set => SelectedTab = value ? DetailsTab.LargeFiles : DetailsTab.Content;
+    }
+
+    public bool IsCategoriesTab => SelectedTab == DetailsTab.Categories;
 
     /// <summary>"Selected" card and actions on the selection (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
@@ -106,17 +131,33 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     /// <summary>
     /// Tab switch: the hidden list must not drive actions (Del would delete what is not on screen), so a hidden active list
-    /// passes the role to the shown one; "Large files" is computed only while shown.
+    /// passes the role to the shown one ("Types" has no file selection — the focus); "Large files" and "Types" are computed
+    /// only while shown.
     /// </summary>
-    partial void OnIsLargeFilesTabChanged(bool value)
+    partial void OnSelectedTabChanged(DetailsTab value)
     {
-        var hidden = value ? ActivePane.Content : ActivePane.LargeFiles;
-        if (ActivePane == hidden)
+        if (ActivePane is ActivePane.Content or ActivePane.LargeFiles)
         {
-            ActivatePane(value ? ActivePane.LargeFiles : ActivePane.Content);
+            ActivatePane(value switch
+            {
+                DetailsTab.Content => ActivePane.Content,
+                DetailsTab.LargeFiles => ActivePane.LargeFiles,
+                _ => ActivePane.Tree,
+            });
         }
 
-        LargeFilesLoad = LargeFiles.SetActiveAsync(value);
+        LargeFilesLoad = LargeFiles.SetActiveAsync(value == DetailsTab.LargeFiles);
+        CategoriesLoad = Categories.SetActiveAsync(value == DetailsTab.Categories);
+    }
+
+    /// <summary>Last "Types" load (for tests and diagnostics).</summary>
+    internal Task CategoriesLoad { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Click in "Types": "Large files" with only the files of <paramref name="category"/> (FR-LIST-03).</summary>
+    private void ShowCategoryFiles(FileCategory category)
+    {
+        LargeFilesLoad = LargeFiles.SetCategoryFilterAsync(category);
+        SelectedTab = DetailsTab.LargeFiles;
     }
 
     /// <summary>Last "Large files" load (for tests and diagnostics).</summary>
@@ -192,6 +233,7 @@ public sealed partial class ResultsViewModel : ObservableObject
             UpdateSelection();
             ContentLoad = Content.LoadAsync(id);
             LargeFilesLoad = LargeFiles.LoadAsync(id);
+            CategoriesLoad = Categories.LoadAsync(id);
         }
         finally
         {
@@ -226,7 +268,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// </summary>
     internal async Task<DeletionSummary> ApplyDeletionAsync(IReadOnlyList<DeleteTarget> targets, DeleteResult result, bool volumeAvailable = true)
     {
-        await Task.WhenAll(Content.IdleAsync(), LargeFiles.IdleAsync()); // single writer: no background reader on the tree (ARC-04)
+        await Task.WhenAll(Content.IdleAsync(), LargeFiles.IdleAsync(), Categories.IdleAsync()); // single writer: no background reader on the tree (ARC-04)
         var tree = Tree;
         var focusChain = new List<NodeId>();
         for (var n = Focus; tree.IsValid(n); n = tree.GetParent(n))
@@ -323,6 +365,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         FolderTree.Detach();
         Content.Detach();
         LargeFiles.Detach();
+        Categories.Detach();
         Breadcrumbs.Clear();
         _tree = DetachedTree; // the tree itself is released even if someone still holds this view model
         Actions.SetSelection([]);
@@ -358,6 +401,7 @@ public sealed partial class ResultsViewModel : ObservableObject
             UpdateSelection();
             ContentLoad = Content.LoadAsync(focus);
             LargeFilesLoad = LargeFiles.LoadAsync(focus);
+            CategoriesLoad = Categories.LoadAsync(focus);
         }
         finally
         {

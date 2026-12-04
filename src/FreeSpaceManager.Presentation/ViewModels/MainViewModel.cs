@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Paths;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Volumes;
@@ -28,6 +29,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IMemoryCompactor _compactor;
     private readonly IScanLog _log;
     private readonly FileActionServices _actions;
+    private readonly FileCategoryClassifier _categories;
     private readonly DisplayContext _display;
     private CancellationTokenSource? _scanCts;
     private string? _lastScanPath;
@@ -41,7 +43,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IFolderPicker picker,
         IMemoryCompactor compactor,
         IScanLog log,
-        FileActionServices actions)
+        FileActionServices actions,
+        FileCategoryClassifier? categories = null)
     {
         ArgumentNullException.ThrowIfNull(scanner);
         ArgumentNullException.ThrowIfNull(volumes);
@@ -52,6 +55,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(log);
         ArgumentNullException.ThrowIfNull(actions);
         _actions = actions;
+        _categories = categories ?? FileCategoryClassifier.Default;
         _scanner = scanner;
         _volumes = volumes;
         _dispatcher = dispatcher;
@@ -244,7 +248,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         var volume = new VolumeWatch(_volumes, WatchRoot(path, normalized.IsUnc, volumeRoot), TimeProvider, _dispatcher, _actions.Log);
-        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, volume);
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, volume, _categories);
         volume.SetWindowActive(_windowActive);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);

@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "categories": [
+    { "id": "Video", "color": "#D9480F", "extensions": ["ts", "mts", "m2ts"] },
+    { "id": "Audio", "color": "#AE3EC9", "extensions": [] },
+    { "id": "Images", "color": "#2F9E44", "extensions": ["psd"] },
+    {
+      "id": "Documents",
+      "color": "#1971C2",
+      "extensions": ["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "epub", "md", "djvu"]
+    },
+    { "id": "Archives", "color": "#F08C00", "extensions": [] },
+    { "id": "Programs", "color": "#C2255C", "extensions": ["dll", "sys"] },
+    { "id": "System", "color": "#868E96", "extensions": [] },
+    { "id": "Other", "color": "#ADB5BD", "extensions": [] }
+  ]
+}

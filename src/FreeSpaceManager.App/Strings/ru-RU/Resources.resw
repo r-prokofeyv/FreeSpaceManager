@@ -88,6 +88,19 @@
   <data name="LargeFiles_PathColumn.Header" xml:space="preserve"><value>Папка</value></data>
   <data name="LargeFiles_TypeColumn.Header" xml:space="preserve"><value>Тип</value></data>
   <data name="LargeFiles_ModifiedColumn.Header" xml:space="preserve"><value>Изменён</value></data>
+  <data name="Results_CategoriesTab.Text" xml:space="preserve"><value>Типы</value></data>
+  <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Типы файлов</value></data>
+  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Снять фильтр по типу</value></data>
+  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать все типы</value></data>
+  <data name="Categories_FilesFormat" xml:space="preserve"><value>Файлов: {0}</value></data>
+  <data name="Category_Video" xml:space="preserve"><value>Видео</value></data>
+  <data name="Category_Audio" xml:space="preserve"><value>Музыка и звук</value></data>
+  <data name="Category_Images" xml:space="preserve"><value>Изображения</value></data>
+  <data name="Category_Documents" xml:space="preserve"><value>Документы</value></data>
+  <data name="Category_Archives" xml:space="preserve"><value>Архивы</value></data>
+  <data name="Category_Programs" xml:space="preserve"><value>Программы</value></data>
+  <data name="Category_System" xml:space="preserve"><value>Системные</value></data>
+  <data name="Category_Other" xml:space="preserve"><value>Прочее</value></data>
   <data name="LargeFiles_SummaryFormat" xml:space="preserve"><value>{0} из {1} файлов</value></data>
   <data name="Content_NameHeader.Text" xml:space="preserve"><value>Имя</value></data>
   <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Размер</value></data>

@@ -152,8 +152,8 @@ Top-N (1000; configurable with the settings window) files within the focus, all 
 - AC2: Until FR-LIST-03 (I4.2) the category column shows the file extension.
 
 ### FR-LIST-03 Categories (P1)
-Categories: Video, Audio, Images, Documents, Archives, Disk and VM images, Programs and libraries, Code and dev artifacts, Databases, System, Other. For each: size, count, share. Click — the category's files in the focus in descending size order.
-Classification (in order): 1) `System` attribute → "System"; 2) built-in `categories.json` (extension → category, starter set — ARC-10, extended by the agent to ~300 and checked by the owner); 3) fallback `AssocGetPerceivedType` (cached per extension); 4) "Other". User overrides — P2.
+Categories — large groups only, no detail: Video, Audio, Images, Documents, Archives, Programs, System, Other. For each: size, count, share. Click — the category's files in the focus in descending size order.
+Classification (in order): 1) `System` attribute → "System"; 2) built-in `categories.json` — a short correction table (~20 extensions) only where Windows is silent or wrong (ARC-10, checked by the owner); 3) the main source — Windows `AssocGetPerceivedType` (cached per extension); 4) "Other". User overrides — P2.
 
 ### FR-LIST-04 Extensions (P1)
 Table: extension, category, color, total size, count, average size. Click — files with this extension in the focus.

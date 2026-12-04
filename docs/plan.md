@@ -58,12 +58,12 @@ Why this stage: answer the question "which files exactly take up the space" with
 - Done when: the list is built in no more than 0.2 s on model L and is recalculated in the background when the folder changes.
 - Where to look: FR-LIST-02, NFR-PERF-06, FR-MODEL-01 (background calculations check `ModelVersion`); ARC-16 (sub-budgets); UX-07 "Large files"; ADR-009 (WinUI.TableView: row models without `required`/`init`); measurement — `tools/ScanBench` (`model L`), `docs/perf.md`.
 
-#### I4.2 File types
-- What: how much is taken by video, music, images, documents, archives, disk images, programs, code, databases, system, other; clicking a type shows its files.
+#### ✅ I4.2 File types — done (confirmed 2026-12-04)
+- What: how much is taken by large groups — video, music, images, documents, archives, programs, system, other; clicking a type shows its files.
 - Why: you see "what" there is a lot of on the drive, not only "where".
-- From the owner: review the "extension → type" table (~300 rows).
+- From the owner: review the short correction table (~20 extensions; the rest comes from Windows).
 - Done when: classification tests (system attribute → table → Windows hint → "Other").
-- Where to look: FR-LIST-03; ARC-10 (`categories.json`, starter set, `AssocGetPerceivedType`); UX-07 "Categories".
+- Where to look: FR-LIST-03; ARC-10 (`AssocGetPerceivedType`, `categories.json` corrections); UX-07 "Categories".
 
 #### I4.3 Extensions
 - What: the same by extension (.mp4, .zip …) with file count and average size; clicking shows the files with that extension.
@@ -204,7 +204,6 @@ The single list; the log and checklists only link here.
 | Confirm I4.1: "Large files" tab (right-click menu and double click — by hand) | now |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
-| "Extension → file type" table | I4 |
 | Diagram colors | I5 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |

@@ -48,6 +48,8 @@ Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\
 
 **Top-1000 files (FR-LIST-02; I4.1, 2026-12-04)** — same command, 5 runs, including names and relative paths: from the root in the sort mode — median **13.9 ms** (max 28.5); from the root in the other size mode (no early exit over sorted siblings) — 113.2 ms (max 128.7); from a folder with 1,000,000 files — 5.8 ms (max 10.3). Aggregation + sorting in the same run — 613 ms median (474–825).
 
+**Types (FR-LIST-03; I4.2, 2026-12-04, short correction table + Windows hint as in the app)** — same command, 3 runs, from the root: totals per category — median **21.8 ms** (max 28.5; includes the first `AssocGetPerceivedType` calls; a depth-first walk took 272 ms, replaced by one pass over slots); top-1000 of one category (Documents, `txt` via the Windows hint) — 18.6 ms (max 20.1). Without the hint the category is empty in this dataset and the filter walks every file — 233 ms — the worst case for an empty or rare category.
+
 ## Scanner mode comparison (FR-SCAN-04 AC2)
 | Folder | Multi-threaded | Single-threaded | `EnumerateFiles` | Match |
 |---|---|---|---|---|

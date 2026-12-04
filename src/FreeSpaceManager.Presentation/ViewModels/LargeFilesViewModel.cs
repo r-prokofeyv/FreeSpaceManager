@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Presentation.Services;
@@ -27,7 +28,7 @@ public sealed class LargeFileRowViewModel
     private string? _sizeText;
     private string? _modifiedText;
 
-    internal LargeFileRowViewModel(FileTree tree, NodeId id, NodeId focus, SizeMode mode, DisplayContext display)
+    internal LargeFileRowViewModel(FileTree tree, NodeId id, NodeId focus, SizeMode mode, DisplayContext display, FileCategory[] categories)
     {
         _display = display;
         Id = id;
@@ -38,8 +39,8 @@ public sealed class LargeFileRowViewModel
         Size = info.Size(mode);
         LastWrite = info.LastWrite;
         Path = tree.GetRelativePath(info.Parent, focus);
-        string extension = tree.GetExtension(id);
-        Type = extension.Length == 0 ? string.Empty : "." + extension; // the category replaces it in I4.2 (FR-LIST-03)
+        Category = FileCategoryClassifier.Classify(categories, tree.GetExtensionId(id), info.Attributes);
+        Type = CategoriesViewModel.DisplayName(Category, display);
     }
 
     public NodeId Id { get; }
@@ -58,7 +59,9 @@ public sealed class LargeFileRowViewModel
     /// <summary>Folder of the file relative to the focus ("" — directly in the focus).</summary>
     public string Path { get; }
 
-    /// <summary>Extension with the dot ("" — none).</summary>
+    public FileCategory Category { get; }
+
+    /// <summary>Category name (FR-LIST-03).</summary>
     public string Type { get; }
 
     public long LastWrite { get; }
@@ -84,6 +87,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     public const int MaxFiles = 1000;
 
     private readonly DisplayContext _display;
+    private readonly FileCategoryClassifier _classifier;
     private readonly SizeMode _mode;
     private readonly Func<NodeId, Task>? _open;
     private readonly Action<int, TimeSpan>? _applied;
@@ -98,12 +102,14 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     internal LargeFilesViewModel(
         FileTree tree,
         DisplayContext display,
+        FileCategoryClassifier classifier,
         SizeMode mode,
         Func<NodeId, Task>? open = null,
         Action<int, TimeSpan>? applied = null)
     {
         _tree = tree;
         _display = display;
+        _classifier = classifier;
         _mode = mode;
         _open = open;
         _applied = applied;
@@ -122,6 +128,16 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     /// <summary>"At least N MB" filter (units as in the UI, UX-10); <see cref="double.NaN"/> or ≤ 0 — no filter.</summary>
     [ObservableProperty]
     public partial double MinSizeMegabytes { get; set; } = double.NaN;
+
+    /// <summary>Only files of this category (click in "Types", FR-LIST-03); <see langword="null"/> — all files.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCategoryFilter), nameof(CategoryFilterText))]
+    public partial FileCategory? CategoryFilter { get; private set; }
+
+    public bool HasCategoryFilter => CategoryFilter is not null;
+
+    /// <summary>Name of the filter category ("" — no filter).</summary>
+    public string CategoryFilterText => CategoryFilter is { } c ? CategoriesViewModel.DisplayName(c, _display) : string.Empty;
 
     /// <summary>The list is being built.</summary>
     [ObservableProperty]
@@ -161,6 +177,25 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
 
         return LastLoad = RefreshAsync();
     }
+
+    /// <summary>
+    /// Shows only the files of <paramref name="category"/> (<see langword="null"/> — all). The list is rebuilt: the largest files of
+    /// a category are not necessarily among the overall largest.
+    /// </summary>
+    public Task SetCategoryFilterAsync(FileCategory? category)
+    {
+        if (category == CategoryFilter)
+        {
+            return Task.CompletedTask;
+        }
+
+        CategoryFilter = category;
+        return LoadAsync(Focus);
+    }
+
+    /// <summary>"×" on the category chip: back to all files.</summary>
+    [RelayCommand]
+    public Task ClearCategoryFilterAsync() => SetCategoryFilterAsync(null);
 
     /// <summary>The tab was shown or hidden (App).</summary>
     public Task SetActiveAsync(bool active)
@@ -271,15 +306,17 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         var cancel = new CancellationTokenSource(); // not disposed: the background build may still read the token
         _cancelBuild = cancel.Cancel;
         var tree = _tree;
-        var build = Task.Run(() => Build(tree, focus, cancel.Token), cancel.Token);
+        var category = CategoryFilter;
+        var build = Task.Run(() => Build(tree, focus, category, cancel.Token), cancel.Token);
         // Readers are awaited, not their outcome: a cancelled build must not fail IdleAsync.
         var settled = build.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         _builds = _builds.IsCompleted ? settled : Task.WhenAll(_builds, settled);
         IsLoading = true;
         List<LargeFileRowViewModel> rows;
+        int total;
         try
         {
-            rows = await build;
+            (rows, total) = await build;
         }
         catch (OperationCanceledException)
         {
@@ -296,21 +333,34 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         if (request == _request && version == _tree.ModelVersion)
         {
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            SetAll(rows, _tree.GetInfo(focus).FileCount);
+            SetAll(rows, total);
             _applied?.Invoke(rows.Count, System.Diagnostics.Stopwatch.GetElapsedTime(started));
         }
     }
 
-    private List<LargeFileRowViewModel> Build(FileTree tree, NodeId focus, CancellationToken cancellationToken)
+    /// <summary>Rows and the number of files they are taken from (all files of the focus or those of the category).</summary>
+    private (List<LargeFileRowViewModel> Rows, int Total) Build(FileTree tree, NodeId focus, FileCategory? category, CancellationToken cancellationToken)
     {
-        var ids = tree.GetLargestFiles(focus, MaxFiles, _mode, cancellationToken);
+        var map = _classifier.MapExtensions(tree);
+        FileFilter? filter = category is { } c ? (ext, attributes) => FileCategoryClassifier.Classify(map, ext, attributes) == c : null;
+        var ids = tree.GetLargestFiles(focus, MaxFiles, _mode, filter, cancellationToken);
         var rows = new List<LargeFileRowViewModel>(ids.Count);
         foreach (var id in ids)
         {
-            rows.Add(new LargeFileRowViewModel(tree, id, focus, _mode, _display));
+            rows.Add(new LargeFileRowViewModel(tree, id, focus, _mode, _display, map));
         }
 
-        return rows;
+        int total = tree.GetInfo(focus).FileCount;
+        if (category is { } only)
+        {
+            total = rows.Count;
+            if (rows.Count == MaxFiles)
+            {
+                total = new CategoryTotals(tree.GetFileTotals(focus, _mode, cancellationToken), map).Count(only);
+            }
+        }
+
+        return (rows, total);
     }
 
     private void SetAll(List<LargeFileRowViewModel> rows, int focusFiles)
