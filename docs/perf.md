@@ -13,7 +13,7 @@ Laptop: Intel Core i7-11800H (8 cores / 16 threads), 31.7 GB RAM, NVMe KIOXIA KB
 | NFR-PERF-03 | publish R2R | warm 325 ms (empty window, I0); 737–844 ms with start screen without R2R (I2); cold — awaiting owner | ≤ 1.5 s cold | ⏳ |
 | NFR-PERF-04 | scan `C:\` | during scan ✅; outside scan — up to 250 ms (see below), accepted by owner, optimization — I7.5 | ≤ 50 ms | ⚠ |
 | NFR-PERF-05 | — | — (I5) | ≤ 8 ms frame | — |
-| NFR-PERF-06 | Model L, 2.2 M nodes | aggregation + sorting 498 ms; layout and top-1000 — I4/I5 | ≤ 1 s / 50 ms / 200 ms | ✅ partially |
+| NFR-PERF-06 | Model L, 2.2 M nodes | aggregation + sorting 498 ms; top-1000 ≤ 113 ms (14 ms in the sort mode); layout — I5 | ≤ 1 s / 50 ms / 200 ms | ✅ partially |
 
 ## ScanBench
 Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\Release\net10.0-windows10.0.26100.0\ScanBench.exe <command>` (help — no arguments). Commands: `scan <path> [--runs N] [--no-expand-cloud]`, `links <path> --runs N`, `compare <path>`, `model L`, `generate S|L [--dry-run]`, `clean`. Real paths are only read; `generate` writes to `%TEMP%\FsmBench-<GUID>` (not needed for measurements), `clean` deletes only those. Private Bytes — after `GCCollectionMode.Aggressive`.
@@ -46,6 +46,8 @@ Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\
 ## Model L (NFR-PERF-06; I1)
 `model L` — in-memory shape of dataset L (2.2 M nodes), measuring `FileTree.Complete`: 855 / 498 / 489 ms, median **498 ms** (first run — with JIT). Live heap 226 MB (≈ 103 B/node with short names).
 
+**Top-1000 files (FR-LIST-02; I4.1, 2026-12-04)** — same command, 5 runs, including names and relative paths: from the root in the sort mode — median **13.9 ms** (max 28.5); from the root in the other size mode (no early exit over sorted siblings) — 113.2 ms (max 128.7); from a folder with 1,000,000 files — 5.8 ms (max 10.3). Aggregation + sorting in the same run — 613 ms median (474–825).
+
 ## Scanner mode comparison (FR-SCAN-04 AC2)
 | Folder | Multi-threaded | Single-threaded | `EnumerateFiles` | Match |
 |---|---|---|---|---|
@@ -68,6 +70,8 @@ Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\
 The cost is WinUI layout (view display, list container recreation, `BreadcrumbBar`) and full GC, not the model. Already done: `ProgressBar` in rows → `Rectangle` + `ScaleTransform`, chevron → `Border`, rows built in the background. Possible steps (I7.5): delay applying focus while paging through the tree, container reuse, non-aggressive GC on "New analysis".
 
 **I3.1 (2026-12-04, Debug, `WinSxS`, 31,410 rows):** selection is passed as `SelectedRanges` ranges — first Ctrl+A 346 ms (the `ListView` itself, model < 50 ms), the rest ≤ 50 ms. Iterating `SelectedItems` caused a 5.9 s pause.
+
+**I4.1 (2026-12-04, Debug, 6-file test folder):** first showing of "Large files" — 119 + 201 ms (the table control is created on first show); repeated tab switches (3 × there and back), focus change, filter, sorting — 0 pauses > 50 ms; after deleting from the list — 66 ms (known I3.2 cost). Optimization of the first show — I7.5.
 
 ## Cold start (NFR-PERF-03) — run by the owner
 1. `dotnet publish src/FreeSpaceManager.App -c Release -r win-x64`.

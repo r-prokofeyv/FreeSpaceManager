@@ -76,8 +76,19 @@
   <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ошибки доступа</value></data>
   <data name="Results_ErrorsTruncated.Text" xml:space="preserve"><value>Показаны первые 10 000 ошибок.</value></data>
   <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Дерево папок</value></data>
-  <data name="Results_ContentHeader.Text" xml:space="preserve"><value>Содержимое</value></data>
+  <data name="Results_ContentTab.Text" xml:space="preserve"><value>Содержимое</value></data>
   <data name="Results_ContentList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Содержимое</value></data>
+  <data name="Results_LargeFilesTab.Text" xml:space="preserve"><value>Большие файлы</value></data>
+  <data name="Results_LargeFilesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Большие файлы</value></data>
+  <data name="LargeFiles_MinSizeLabel.Text" xml:space="preserve"><value>Не меньше</value></data>
+  <data name="LargeFiles_MinSize.PlaceholderText" xml:space="preserve"><value>МБ</value></data>
+  <data name="LargeFiles_MinSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Минимальный размер, МБ</value></data>
+  <data name="LargeFiles_NameColumn.Header" xml:space="preserve"><value>Имя</value></data>
+  <data name="LargeFiles_SizeColumn.Header" xml:space="preserve"><value>Размер</value></data>
+  <data name="LargeFiles_PathColumn.Header" xml:space="preserve"><value>Папка</value></data>
+  <data name="LargeFiles_TypeColumn.Header" xml:space="preserve"><value>Тип</value></data>
+  <data name="LargeFiles_ModifiedColumn.Header" xml:space="preserve"><value>Изменён</value></data>
+  <data name="LargeFiles_SummaryFormat" xml:space="preserve"><value>{0} из {1} файлов</value></data>
   <data name="Content_NameHeader.Text" xml:space="preserve"><value>Имя</value></data>
   <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Размер</value></data>
   <data name="Content_FilesHeader.Text" xml:space="preserve"><value>Файлов</value></data>

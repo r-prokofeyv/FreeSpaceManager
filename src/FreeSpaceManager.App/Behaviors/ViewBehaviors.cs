@@ -204,14 +204,14 @@ public static class FolderDropBehavior
 }
 
 /// <summary>
-/// Selection and activity of the result lists (I3.1): selected "Contents" rows → model; receiving input focus →
+/// Selection and activity of the result lists (I3.1, I4.1): selected "Contents" / "Large files" rows → model; receiving input focus →
 /// active pane (the selection for actions depends on it); before the context menu, the row under the pointer is selected.
 /// </summary>
 public static class SelectionBehaviors
 {
-    /// <summary>The "Contents" list: selected ranges are passed to <see cref="ContentListViewModel.SetSelectedRanges"/>.</summary>
-    public static readonly DependencyProperty ContentTargetProperty = DependencyProperty.RegisterAttached(
-        "ContentTarget", typeof(ContentListViewModel), typeof(SelectionBehaviors), new PropertyMetadata(null, OnContentTargetChanged));
+    /// <summary>A result list: selected ranges are passed to <see cref="IRowSelection.SetSelectedRanges"/>.</summary>
+    public static readonly DependencyProperty RowsTargetProperty = DependencyProperty.RegisterAttached(
+        "RowsTarget", typeof(IRowSelection), typeof(SelectionBehaviors), new PropertyMetadata(null, OnRowsTargetChanged));
 
     /// <summary>Result screen that is notified when the list receives focus.</summary>
     public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
@@ -224,9 +224,9 @@ public static class SelectionBehaviors
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
         "Hooked", typeof(bool), typeof(SelectionBehaviors), new PropertyMetadata(false));
 
-    public static ContentListViewModel? GetContentTarget(DependencyObject o) => (ContentListViewModel?)o?.GetValue(ContentTargetProperty);
+    public static IRowSelection? GetRowsTarget(DependencyObject o) => (IRowSelection?)o?.GetValue(RowsTargetProperty);
 
-    public static void SetContentTarget(DependencyObject o, ContentListViewModel? value) => o?.SetValue(ContentTargetProperty, value);
+    public static void SetRowsTarget(DependencyObject o, IRowSelection? value) => o?.SetValue(RowsTargetProperty, value);
 
     public static ResultsViewModel? GetResults(DependencyObject o) => (ResultsViewModel?)o?.GetValue(ResultsProperty);
 
@@ -236,13 +236,13 @@ public static class SelectionBehaviors
 
     public static void SetPane(DependencyObject o, ActivePane value) => o?.SetValue(PaneProperty, value);
 
-    private static void OnContentTargetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnRowsTargetChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is ListViewBase list && e.OldValue is null && e.NewValue is not null && !(bool)list.GetValue(HookedProperty))
         {
             list.SetValue(HookedProperty, true);
             list.SelectionChanged += (_, _) =>
-                GetContentTarget(list)?.SetSelectedRanges(list.SelectedRanges.Select(r => (r.FirstIndex, r.LastIndex)));
+                GetRowsTarget(list)?.SetSelectedRanges(list.SelectedRanges.Select(r => (r.FirstIndex, r.LastIndex)));
         }
     }
 
@@ -285,5 +285,123 @@ public static class SelectionBehaviors
         }
 
         return null;
+    }
+}
+
+/// <summary>Details <c>SelectorBar</c> (UX-02): the second item is "Large files" → <see cref="ResultsViewModel.IsLargeFilesTab"/>.</summary>
+public static class DetailsTabBehavior
+{
+    public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
+        "Results", typeof(ResultsViewModel), typeof(DetailsTabBehavior), new PropertyMetadata(null, OnChanged));
+
+    private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
+        "Hooked", typeof(bool), typeof(DetailsTabBehavior), new PropertyMetadata(false));
+
+    public static ResultsViewModel? GetResults(DependencyObject o) => (ResultsViewModel?)o?.GetValue(ResultsProperty);
+
+    public static void SetResults(DependencyObject o, ResultsViewModel? value) => o?.SetValue(ResultsProperty, value);
+
+    private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not SelectorBar bar)
+        {
+            return;
+        }
+
+        if (!(bool)bar.GetValue(HookedProperty))
+        {
+            bar.SetValue(HookedProperty, true);
+            bar.SelectionChanged += (s, _) =>
+            {
+                if (GetResults(s) is { } results)
+                {
+                    results.IsLargeFilesTab = s.Items.IndexOf(s.SelectedItem) == 1;
+                }
+            };
+        }
+
+        // A new result screen starts on the tab the user left open.
+        if (e.NewValue is ResultsViewModel results && bar.Items.Count > 1)
+        {
+            results.IsLargeFilesTab = bar.Items.IndexOf(bar.SelectedItem) == 1;
+        }
+    }
+}
+
+/// <summary>
+/// "Large files" table (FR-LIST-02, UX-07): header clicks sort in <see cref="LargeFilesViewModel"/> (the table's own sorting and
+/// filtering are off, so selected ranges are indices of the model's list); the column whose <c>Tag</c> names the sort column
+/// shows the direction.
+/// </summary>
+public static class LargeFilesTableBehavior
+{
+    public static readonly DependencyProperty TargetProperty = DependencyProperty.RegisterAttached(
+        "Target", typeof(LargeFilesViewModel), typeof(LargeFilesTableBehavior), new PropertyMetadata(null, OnChanged));
+
+    private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
+        "Hooked", typeof(bool), typeof(LargeFilesTableBehavior), new PropertyMetadata(false));
+
+    public static LargeFilesViewModel? GetTarget(DependencyObject o) => (LargeFilesViewModel?)o?.GetValue(TargetProperty);
+
+    public static void SetTarget(DependencyObject o, LargeFilesViewModel? value) => o?.SetValue(TargetProperty, value);
+
+    private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not WinUI.TableView.TableView table)
+        {
+            return;
+        }
+
+        if (!(bool)table.GetValue(HookedProperty))
+        {
+            table.SetValue(HookedProperty, true);
+            table.Sorting += (s, args) =>
+            {
+                args.Handled = true;
+                if (s is DependencyObject o && GetTarget(o) is { } vm && Enum.TryParse<LargeFileSortColumn>(args.Column.Tag as string, out var column))
+                {
+                    vm.SortBy(column);
+                }
+            };
+        }
+
+        if (e.OldValue is LargeFilesViewModel old)
+        {
+            old.PropertyChanged -= Handler(table);
+        }
+
+        if (e.NewValue is LargeFilesViewModel vm)
+        {
+            vm.PropertyChanged += Handler(table);
+            ShowDirection(table, vm);
+        }
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WinUI.TableView.TableView, System.ComponentModel.PropertyChangedEventHandler> Handlers = [];
+
+    private static System.ComponentModel.PropertyChangedEventHandler Handler(WinUI.TableView.TableView table) =>
+        Handlers.GetValue(table, t => (sender, args) =>
+        {
+            if (args.PropertyName is nameof(LargeFilesViewModel.SortColumn) or nameof(LargeFilesViewModel.SortDescending) && sender is LargeFilesViewModel vm)
+            {
+                ShowDirection(t, vm);
+            }
+            else if (args.PropertyName == nameof(LargeFilesViewModel.Items))
+            {
+                // The view model resets the selection when the rows change (filter, sort, rebuild); the table would restore
+                // rows that are still present, and the card and Del would then act on something other than what is
+                // highlighted (UX-08). ListView ("Contents") clears it by itself.
+                t.DeselectAll();
+            }
+        });
+
+    private static void ShowDirection(WinUI.TableView.TableView table, LargeFilesViewModel vm)
+    {
+        foreach (var column in table.Columns)
+        {
+            column.SortDirection = column.Tag as string == vm.SortColumn.ToString()
+                ? vm.SortDescending ? WinUI.TableView.SortDirection.Descending : WinUI.TableView.SortDirection.Ascending
+                : null;
+        }
     }
 }
