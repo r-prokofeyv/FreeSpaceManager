@@ -29,3 +29,15 @@ GetMonitorInfo
 MONITORINFO
 GetDpiForMonitor
 MONITOR_DPI_TYPE
+MsgWaitForMultipleObjectsEx
+PeekMessage
+TranslateMessage
+DispatchMessage
+ShellExecuteEx
+SHELLEXECUTEINFOW
+SHParseDisplayName
+SHOpenFolderAndSelectItems
+ILFindLastID
+ILFree
+SHObjectProperties
+SHOP_TYPE
