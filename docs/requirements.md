@@ -191,23 +191,18 @@ Full paths of the selected items, one path per line.
 ### FR-ACT-07 Deletion bypassing the Recycle Bin — excluded (ADR-017); Shift+Del is not assigned
 ### FR-ACT-13 Drag into "Deferred" — excluded (ADR-017)
 
-### FR-ACT-06 Deletion to the Windows Recycle Bin (P1)
-The "Delete" button (selection card, context menu, Del) → confirmation dialog (UX-08) → **only to the Windows Recycle Bin** (ADR-017). The button is unavailable, with a hint giving the reason, if at least one selected item is known in advance to be undeletable: protected path (FR-ACT-08), the volume has no Recycle Bin (removable without Recycle Bin, network), full path ≥ 260, volume unavailable (NFR-REL-03). Before the operation the item is re-checked (exists, unchanged); during the operation an item that Windows would destroy permanently is skipped. How exactly — ARC-11. Failures that cannot be determined in advance (file in use, no permission) — "Could not delete" with the reason from Windows; the other items are processed.
-- AC1: No deletion without confirmation in the app's dialog; no Windows dialogs asking about deletion (manual `checklists/deletion.md`).
-- AC2: An error on one item (file in use) does not stop the others; summary: "Moved N, failed M" with reasons.
-- AC3: A folder marked `Incomplete` is shown in the dialog with the warning "contents were not fully scanned — the actual size may be larger".
-- AC4: In no scenario is an item destroyed permanently (ViewModel tests + `checklists/deletion.md`).
+### FR-ACT-06 Deletion to the Recycle Bin as in File Explorer (P1)
+The "Delete" button (selection card, context menu, Del) → the objects go to the Windows Recycle Bin exactly as from File Explorer (ADR-017): the confirmation, progress, "file in use" and "Delete permanently?" windows are Windows windows; the app has no own dialog and no own list of forbidden paths. The scan root itself cannot be deleted (the button is unavailable with a hint). During the operation the other actions and F5 are unavailable. How exactly — ARC-11.
+- AC1: Deletion only by an explicit user command; Windows windows are not suppressed (`FOF_NOCONFIRMATION`, `FOF_SILENT`, `FOF_NOERRORUI` are not set — ViewModel tests + `checklists/deletion.md`).
+- AC2: An object Windows did not delete (the user answered "No"/"Skip"/"Cancel", in use, no permission) stays in the model; the others are removed.
+- AC3: An object Windows deleted permanently (the user agreed in the Windows window) is named in the message (ADR-010).
 
-### FR-ACT-08 Protected paths (P1)
-The path of each selected item is brought to canonical form (8.3 names, case, `\\?\`, trailing dots/spaces, junction — ARC-12) and evaluated by the policy; the evaluation is repeated right before the operation:
-- **Block** (cannot be deleted — the "Delete" button is unavailable, hint with the reason): volume root; `%WINDIR%` and everything inside; `Program Files`, `Program Files (x86)`, `ProgramData` (the folders themselves); `C:\Users` and the profile roots of any users; Known Folders roots (Desktop, Documents, Downloads, Pictures, Music, Videos, OneDrive — their contents can be deleted); `System Volume Information`, `$Recycle.Bin`, `Recovery`, `Boot`, `EFI`, `bootmgr`, `BOOTNXT`, `pagefile.sys`, `hiberfil.sys`, `swapfile.sys`; the app's own folder and its data/log folder. For system files — a hint at the proper way (`powercfg /h off`, "Disk Cleanup", System Restore settings).
-- **Warn** (yellow warning in the dialog): `AppData`, everything inside `Program Files*` and `ProgramData`, items with the System attribute, contents of other users' profiles.
-- AC1: Table-driven unit tests, including aliases (`C:\PROGRA~1`, `c:\windows\`, `\\?\C:\Windows`, `C:\Documents and Settings`, `C:\Windows.`).
+### FR-ACT-08 Protected paths — excluded (owner, 2026-12-04; ADR-017): system folders are protected by Windows permissions
 
 ### FR-ACT-09 Update without rescanning (P1)
 After deletion, nodes are removed from the model, sizes are subtracted along the ancestors; for files with remaining hard links, freed = 0. If the focus or its ancestor was deleted — focus moves to the nearest existing ancestor (FR-MODEL-01). Messages — ADR-010. If the user restores files from the Recycle Bin, the model becomes stale — F5/"Rescan" exists for that.
 - AC1: Unit tests: after deletion the sums of all ancestors decrease by exactly the deleted size; focus moves to an existing ancestor.
-- AC2: When deleting to the Recycle Bin, the message does not promise freed space (ADR-010).
+- AC2: The message does not promise freed space while the files are in the Recycle Bin, offers "Open Recycle Bin" and names what was deleted permanently (ADR-010).
 
 ### FR-ACT-10 Native shell menu (P2) — the "Show more options" item.
 ### FR-ACT-11 Drag out (P3) — dragging files to other windows (does not work as admin).
@@ -299,8 +294,8 @@ Several simultaneous processes do not corrupt settings and logs (FR-SET-03, ARC-
 The app does not open files with data access (P1–P2); cloud files are not opened at all; disk writes — only settings, logs and deletion on explicit command
 - Verification: Review: search for `File.Open*`, `FileStream`, `GENERIC_READ`, `FILE_READ_DATA`
 
-### NFR-SAFE-02 Deletion only to the Recycle Bin
-Deletion only after confirmation in the app's dialog and only to the Windows Recycle Bin; no permanent deletion (ADR-017)
+### NFR-SAFE-02 Deletion only by an explicit command, as in File Explorer
+Deletion only by an explicit user command, to the Windows Recycle Bin; permanent deletion only after the Windows question "Delete permanently?"; Windows windows are not hidden (ADR-017)
 - Verification: ViewModel tests (I3)
 
 ### NFR-PRIV-01 No internet

@@ -98,6 +98,7 @@ public sealed partial class ContentListViewModel : ObservableObject
     private readonly Action<int, TimeSpan>? _applied;
     private FileTree _tree;
     private int _request;
+    private Task _builds = Task.CompletedTask;
 
     internal ContentListViewModel(
         FileTree tree,
@@ -231,6 +232,12 @@ public sealed partial class ContentListViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Completes when no background row build reads the tree (ARC-04, single writer: the model is changed only after that).
+    /// Superseded builds are awaited too: their result is ignored, but they still read the model.
+    /// </summary>
+    internal Task IdleAsync() => _builds;
+
     /// <summary>Last file open (for tests).</summary>
     internal Task LastActivation { get; private set; } = Task.CompletedTask;
 
@@ -263,7 +270,9 @@ public sealed partial class ContentListViewModel : ObservableObject
             return;
         }
 
-        var rows = await Task.Run(() => Build(focus, column, descending));
+        var build = Task.Run(() => Build(focus, column, descending));
+        _builds = _builds.IsCompleted ? build : Task.WhenAll(_builds, build);
+        var rows = await build;
         if (request == _request && version == _tree.ModelVersion)
         {
             long started = System.Diagnostics.Stopwatch.GetTimestamp();

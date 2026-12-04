@@ -1,6 +1,6 @@
 // Spike S2 (I0). Works ONLY inside %TEMP%\FsmSpike-<GUID>, created by this process.
 // At most one file goes to the Recycle Bin: FsmSpike-<GUID>.txt. The Recycle Bin is not emptied, nothing is deleted from it.
-// Outcome: docs/decisions.md (ADR-008, ADR-013).
+// Outcome: docs/decisions.md (ADR-008, ADR-013). Mode --explorer — ExplorerMode.cs (ADR-017).
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -9,6 +9,11 @@ using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Storage.FileSystem;
 using Windows.Win32.UI.Shell;
+
+if (args.Contains("--explorer"))
+{
+    return ExplorerMode.Run([.. args.Where(a => !a.StartsWith('-'))]);
+}
 
 var guid = Guid.NewGuid();
 var root = Path.Combine(Path.GetTempPath(), $"FsmSpike-{guid}");

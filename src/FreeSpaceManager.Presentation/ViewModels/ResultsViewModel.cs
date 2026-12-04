@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
+using FreeSpaceManager.Core.Shell;
 using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
@@ -37,7 +38,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
-        Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance);
+        Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance, ApplyDeletionAsync);
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
@@ -176,6 +177,98 @@ public sealed partial class ResultsViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Applies a deletion result (FR-ACT-09, FR-MODEL-01): only what is gone from disk leaves the model; a folder deleted
+    /// partially loses the reported objects and is marked incomplete if its contents are unclear. Focus moves to the nearest
+    /// existing ancestor; tree, breadcrumbs, summary and "Contents" are rebuilt; the selection is cleared.
+    /// </summary>
+    internal async Task<DeletionSummary> ApplyDeletionAsync(IReadOnlyList<DeleteTarget> targets, DeleteResult result)
+    {
+        await Content.IdleAsync(); // single writer: no background reader on the tree (ARC-04)
+        var tree = Tree;
+        var focusChain = new List<NodeId>();
+        for (var n = Focus; tree.IsValid(n); n = tree.GetParent(n))
+        {
+            focusChain.Add(n);
+        }
+
+        List<NodeId> recycled = [], destroyed = [], vanished = [], incomplete = [];
+        int notDeleted = 0;
+        for (int i = 0; i < targets.Count && i < result.Items.Count; i++)
+        {
+            var id = targets[i].Id;
+            if (!tree.IsValid(id))
+            {
+                continue;
+            }
+
+            var item = result.Items[i];
+            switch (item.Outcome)
+            {
+                case DeleteOutcome.Recycled:
+                    recycled.Add(id);
+                    break;
+                case DeleteOutcome.Destroyed:
+                    destroyed.Add(id);
+                    break;
+                case DeleteOutcome.Missing:
+                    vanished.Add(id);
+                    break;
+                default:
+                    notDeleted++;
+                    CollectPartial(tree, id, item.Nested, result.Unattributed, vanished, incomplete);
+                    break;
+            }
+        }
+
+        var recycledRemoval = tree.RemoveSubtrees(recycled);
+        var destroyedRemoval = tree.RemoveSubtrees(destroyed);
+        tree.RemoveSubtrees(vanished);
+        foreach (var id in incomplete)
+        {
+            tree.AddFlags(id, NodeTraits.Incomplete);
+        }
+
+        if (recycled.Count + destroyed.Count + vanished.Count + incomplete.Count > 0)
+        {
+            Refresh(focusChain.FirstOrDefault(tree.IsValid, tree.Root));
+        }
+
+        // I2: sizes "on disk"; the On disk / Logical toggle — I7.2 (FR-SCAN-08).
+        return new DeletionSummary(recycled.Count, destroyed.Count, notDeleted, recycledRemoval.Allocated, destroyedRemoval.Allocated);
+    }
+
+    /// <summary>
+    /// A folder still on disk after deletion: objects Windows reported as deleted inside it leave the model; if they cannot be
+    /// found or some reports could not be attributed, the folder is marked incomplete (its contents are unclear).
+    /// </summary>
+    private static void CollectPartial(FileTree tree, NodeId folder, IReadOnlyList<string> nested, bool unattributed, List<NodeId> vanished, List<NodeId> incomplete)
+    {
+        if (!tree.GetInfo(folder).IsDirectory)
+        {
+            return;
+        }
+
+        bool unclear = unattributed;
+        foreach (string relative in nested)
+        {
+            var node = tree.FindDescendant(folder, relative);
+            if (node.IsNone || node == folder)
+            {
+                unclear = true;
+            }
+            else
+            {
+                vanished.Add(node);
+            }
+        }
+
+        if (unclear)
+        {
+            incomplete.Add(folder);
+        }
+    }
+
+    /// <summary>
     /// Discarding the result before a new scan or returning to start: breaks references to the model from objects
     /// that XAML may hold (rows, collections) — otherwise the tree is not freed for garbage collection.
     /// </summary>
@@ -198,6 +291,26 @@ public sealed partial class ResultsViewModel : ObservableObject
             ? [.. Content.SelectedRows.Select(r => r.Id)]
             : Focus.IsNone ? [] : [Focus];
         Actions.SetSelection(selection);
+    }
+
+    /// <summary>The model changed under the screen: everything shown is rebuilt around <paramref name="focus"/>.</summary>
+    private void Refresh(NodeId focus)
+    {
+        _navigating = true;
+        try
+        {
+            Content.SetSelectedRows([]);
+            Focus = focus;
+            FolderTree.Refresh(focus);
+            UpdateBreadcrumbs();
+            UpdateFocusSummary();
+            UpdateSelection();
+            ContentLoad = Content.LoadAsync(focus);
+        }
+        finally
+        {
+            _navigating = false;
+        }
     }
 
     private static FileTree CreateDetachedTree()
@@ -248,11 +361,20 @@ internal sealed class InertActions : Core.Shell.IShellService, IClipboard, IDial
 
     public Task<Core.Shell.ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken) => NotSupported;
 
+    public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken) =>
+        Task.FromResult(new DeleteResult([.. paths.Select(p => new DeleteItemResult(p, DeleteOutcome.NotDeleted, []))]));
+
+    public Task<Core.Shell.ShellOutcome> OpenRecycleBinAsync(CancellationToken cancellationToken) => NotSupported;
+
     public bool TrySetText(string text) => false;
 
     public Task<DialogChoice> ShowAsync(DialogRequest request) => Task.FromResult(DialogChoice.Close);
 
     public void ActionCompleted(FileAction action, int objects, int win32Error, IReadOnlyList<string> paths)
+    {
+    }
+
+    public void DeleteCompleted(DeleteResult result)
     {
     }
 }

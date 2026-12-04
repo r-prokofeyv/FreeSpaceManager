@@ -71,6 +71,18 @@
                 IsOpen="{x:Bind ViewModel.Actions.IsActionErrorOpen, Mode=TwoWay, FallbackValue=False}"
                 Message="{x:Bind ViewModel.Actions.ActionErrorMessage, Mode=OneWay, FallbackValue=''}"
                 Severity="Error" />
+            <!-- Deletion result (ADR-010, UX-08): no promise of free space while files are in the Recycle Bin. -->
+            <InfoBar
+                IsOpen="{x:Bind ViewModel.Actions.IsDeleteMessageOpen, Mode=TwoWay, FallbackValue=False}"
+                Message="{x:Bind ViewModel.Actions.DeleteMessage, Mode=OneWay, FallbackValue=''}"
+                Severity="Success">
+                <InfoBar.ActionButton>
+                    <Button
+                        x:Uid="Results_OpenRecycleBinButton"
+                        Command="{x:Bind ViewModel.Actions.OpenRecycleBinCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                        Visibility="{x:Bind ViewModel.Actions.CanOpenRecycleBin, Mode=OneWay, FallbackValue=Collapsed}" />
+                </InfoBar.ActionButton>
+            </InfoBar>
             <InfoBar
                 x:Uid="Results_CancelledBar"
                 IsOpen="{x:Bind ViewModel.IsCancelledBarOpen, Mode=TwoWay}"
@@ -128,7 +140,7 @@
                 SelectedItem="{x:Bind ViewModel.FolderTree.SelectedRow, Mode=TwoWay}"
                 SelectionMode="Single">
                 <ListView.ContextFlyout>
-                    <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
+                    <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Rescan is I7.3. -->
                     <MenuFlyout>
                         <MenuFlyoutItem x:Uid="Menu_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
@@ -143,6 +155,12 @@
                         <MenuFlyoutItem x:Uid="Menu_CopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Uid="Menu_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE74D;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
@@ -296,6 +314,15 @@
                                 </Button.KeyboardAccelerators>
                                 <FontIcon FontSize="14" Glyph="&#xE946;" />
                             </Button>
+                            <!-- Del (UX-09): to the Recycle Bin as in File Explorer (ADR-017). A disabled button shows no tooltip: the hint is on the wrapper. -->
+                            <Border Background="Transparent" ToolTipService.ToolTip="{x:Bind ViewModel.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}">
+                                <Button x:Uid="Card_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <Button.KeyboardAccelerators>
+                                        <KeyboardAccelerator Key="Delete" />
+                                    </Button.KeyboardAccelerators>
+                                    <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                                </Button>
+                            </Border>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -358,6 +385,12 @@
                             <MenuFlyoutItem x:Uid="Menu_CopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE8C8;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="Menu_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE74D;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />

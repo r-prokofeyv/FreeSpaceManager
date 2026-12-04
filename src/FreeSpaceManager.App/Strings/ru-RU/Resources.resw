@@ -121,4 +121,15 @@
   <data name="Action_Properties" xml:space="preserve"><value>Свойства</value></data>
   <data name="Action_FailedFormat" xml:space="preserve"><value>Не удалось выполнить «{0}»: {1}</value></data>
   <data name="Action_CopyFailed" xml:space="preserve"><value>Не удалось скопировать путь: буфер обмена занят другой программой. Попробуйте ещё раз.</value></data>
+  <data name="Menu_Delete.Text" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Menu_Delete.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Del</value></data>
+  <data name="Card_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Удалить в Корзину (Del)</value></data>
+  <data name="Card_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Results_OpenRecycleBinButton.Content" xml:space="preserve"><value>Открыть Корзину</value></data>
+  <data name="Action_Delete" xml:space="preserve"><value>удалить</value></data>
+  <data name="Action_OpenRecycleBin" xml:space="preserve"><value>открыть Корзину</value></data>
+  <data name="Delete_RecycledFormat" xml:space="preserve"><value>Перемещено в Корзину: {0}. Место освободится после очистки Корзины.</value></data>
+  <data name="Delete_DestroyedFormat" xml:space="preserve"><value>Удалено безвозвратно: {0}.</value></data>
+  <data name="Delete_NotDeletedFormat" xml:space="preserve"><value>Не удалено объектов: {0}.</value></data>
+  <data name="Delete_RootHint" xml:space="preserve"><value>Саму просканированную папку здесь удалить нельзя: проанализируйте её родительскую папку.</value></data>
 </root>

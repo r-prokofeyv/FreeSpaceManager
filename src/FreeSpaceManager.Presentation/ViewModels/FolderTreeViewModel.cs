@@ -279,6 +279,66 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         return row;
     }
 
+    /// <summary>
+    /// The model changed (deletion, FR-ACT-09): rows are rebuilt with current sizes and order, folders that were expanded
+    /// and still exist stay expanded, <paramref name="select"/> is revealed without requesting focus.
+    /// </summary>
+    internal void Refresh(NodeId select)
+    {
+        var expanded = new HashSet<NodeId>();
+        foreach (var row in Rows)
+        {
+            if (row.IsExpanded && _tree.IsValid(row.Id))
+            {
+                expanded.Add(row.Id);
+            }
+
+            row.Detach();
+        }
+
+        var rows = new List<TreeRowViewModel>();
+        var stack = new Stack<(NodeId Id, int Depth, long ParentSize)>();
+        stack.Push((_tree.Root, 0, 0));
+        var children = new List<NodeId>();
+        while (stack.TryPop(out var next))
+        {
+            var row = new TreeRowViewModel(this, _tree, next.Id, next.Depth, next.ParentSize, _display, _size);
+            rows.Add(row);
+            if (!row.HasChildren || !(next.Depth == 0 || expanded.Contains(next.Id)))
+            {
+                continue;
+            }
+
+            row.IsExpanded = true;
+            children.Clear();
+            foreach (var child in _tree.GetChildren(next.Id))
+            {
+                if ((_tree.GetInfo(child).Flags & (NodeTraits.Directory | NodeTraits.Virtual)) == NodeTraits.Directory)
+                {
+                    children.Add(child);
+                }
+            }
+
+            for (int i = children.Count - 1; i >= 0; i--)
+            {
+                stack.Push((children[i], next.Depth + 1, row.Size));
+            }
+        }
+
+        _syncing = true;
+        try
+        {
+            SelectedRow = null;
+            Rows.ReplaceAll(rows);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        Reveal(select);
+    }
+
     /// <summary>Discarding the result: rows release the model, the list and selection are cleared.</summary>
     internal void Detach()
     {

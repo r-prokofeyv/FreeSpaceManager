@@ -37,7 +37,7 @@
 **Consequences:** the XAML compiler generates setters for row types in `{Binding}` → TableView row models have no `required`/`init` (otherwise CS9035/CS8852). For AOT (P2) — `[GeneratedBindableCustomProperty]`.
 
 ### ADR-010 Honest "freed" semantics — Accepted
-**Decision:** after deletion to the Recycle Bin — "Moved X to the Recycle Bin — space will be freed after it is emptied" + "Open Recycle Bin". The model is updated immediately. Undoing a deletion and emptying the Recycle Bin from the app — P3.
+**Decision:** after deletion to the Recycle Bin — "Moved X to the Recycle Bin — space will be freed after it is emptied" + "Open Recycle Bin"; what Windows deleted permanently (with the user's consent, ADR-017) is named separately: "Deleted permanently: Y". The model is updated immediately. Undoing a deletion and emptying the Recycle Bin from the app — P3.
 
 ### ADR-011 Testing: MSTest 4 on Microsoft.Testing.Platform — Accepted
 **Decision:** MSTest 4 (MTP), coverage — `dotnet test --coverage` (`Microsoft.Testing.Extensions.CodeCoverage`), Core threshold ≥ 80% in the DoD of I1/I5/I6; summary — `tools/coverage-summary.ps1`. A smoke test in every test project (MTP returns code 8 with 0 tests). Tests requiring privileges (symlink) are `Inconclusive` without them; manual ones — `[TestCategory("Manual")]`. UI autotests — not in P1.
@@ -45,31 +45,37 @@
 ### ADR-012 Settings in JSON — Accepted
 **Decision:** `%LOCALAPPDATA%\FreeSpaceManager\settings.json`, System.Text.Json source-gen, `SchemaVersion` (from 1), atomic write (temp + replace, 3 retries on `IOException`), corrupted file → `settings.json.bak` + defaults, last-writer-wins between processes.
 
-### ADR-013 Deletion safety — Needs verification (item 6 below)
+### ADR-013 Deletion safety — Superseded by ADR-017
 **Context:** if an object cannot be moved to the Recycle Bin, Windows deletes it permanently (with a prompt or silently, depending on flags).
-**Decision:** multi-layer protection (ARC-11): (1) the "Delete" command is unavailable for objects not eligible for the Recycle Bin; (2) flags `FOF_SILENT | FOF_NOERRORUI | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING` + `FOFX_RECYCLEONDELETE`; (3) a safeguard in `PreDeleteItem`; (4) a "moved/destroyed" check in `PostDeleteItem`; (5) FileId verification. `Microsoft.VisualBasic.FileIO` and `SHFileOperation` are not used.
+**Decision (superseded, kept for the record):** multi-layer protection: (1) the "Delete" command is unavailable for objects not eligible for the Recycle Bin; (2) flags `FOF_SILENT | FOF_NOERRORUI | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING` + `FOFX_RECYCLEONDELETE`; (3) a safeguard in `PreDeleteItem`; (4) a "moved/destroyed" check in `PostDeleteItem`; (5) FileId verification. `Microsoft.VisualBasic.FileIO` and `SHFileOperation` are not used.
 **Spike S2 facts** (volume C: NTFS with Recycle Bin, `%TEMP%` only):
 1. No visible Windows windows appeared in any scenario (without `SetOwnerWindow`; with the app window — `checklists/deletion.md` item 10).
 2. `PreDeleteItem.dwFlags`: to Recycle Bin — `0x282` (has `TSF_DELETE_RECYCLE_IF_POSSIBLE` = 0x80), permanent — `0x202`.
 3. `PostDeleteItem`: move — `hrDelete=0x00270008` (`COPYENGINE_S_DONT_PROCESS_CHILDREN`, success) and `psiNewlyCreated` = a path in `$Recycle.Bin`; permanent — the same code, `psiNewlyCreated=null`. Success only via `SUCCEEDED`.
 4. A veto in `PreDeleteItem` cancels **all subsequent objects** of the operation (already processed ones stay deleted); `PerformOperations` returns the veto code. `GetAnyOperationsAborted = TRUE` only for `COPYENGINE_E_USER_CANCELLED` (0x80270000) → use it and retry the operation without the object.
 5. Locked file: `hrDelete=0x80270027` (`COPYENGINE_E_SHARING_VIOLATION_SRC`), no dialog, and `PerformOperations` = `S_OK` → the result comes only from `PostDeleteItem`.
-6. **Not verified** (not blocking, ADR-017): whether `PreDeleteItem` without flag 0x80 is called **before** permanent deletion on a volume without a Recycle Bin — needs the owner's USB stick/VHD (`checklists/deletion.md` item 12).
+6. On a network path (`\\localhost\C$`) `PreDeleteItem` is called without flag 0x80 (`0x202`) before the permanent deletion (S2 `--explorer`, ADR-017).
 
 ### ADR-014 Traversing reparse points and cloud folders — Accepted
 **Context:** OneDrive directories are themselves reparse points with a cloud tag; enumerating a non-downloaded directory fetches the list of names but not the content.
 **Decision:** skip only directories with name-surrogate tags (`IsReparseTagNameSurrogate`); traverse cloud directories; never open cloud files; setting "Don't expand cloud folders that are not downloaded". Table — ARC-06.
 
 ### ADR-015 Network volumes in MVP — Accepted
-**Decision:** UNC and network drives in P1 (8 threads, "slow" mark, polling with a timeout). Deletion on them is unavailable (no Recycle Bin, ADR-017). The ban covers internet services and telemetry, not SMB to user-selected paths.
+**Decision:** UNC and network drives in P1 (8 threads, "slow" mark, polling with a timeout). Deletion on them — as in File Explorer: there is no Recycle Bin, Windows asks "Delete permanently?" (ADR-017). The ban covers internet services and telemetry, not SMB to user-selected paths.
 
 ### ADR-016 Stable node references — Accepted
 **Decision:** `NodeId` = (index, generation), `ModelVersion` for background readers, FR-MODEL-01 rules. Slots of deleted nodes are not reused until a full F5.
 
-### ADR-017 Deletion only to the Windows Recycle Bin — Accepted (owner, 2026-12-04)
-**Context:** the owner considered the intermediate "Deferred" list and "permanent" deletion unnecessary.
-**Decision:** selected objects are deleted immediately and only to the Recycle Bin, via a confirmation dialog. If it is known in advance that deletion is impossible (Block, volume without Recycle Bin, network, path ≥ 260, volume unavailable), the command is unavailable with a hint. Unexpected failures (in use, access denied, changed) — "Could not delete" with the reason, the remaining objects are processed. Warn warnings in the dialog remain.
-**Consequences:** FR-ACT-05/07/13 are excluded; Shift+Del is not assigned; permanent deletion — only via a new ADR.
+### ADR-017 Deletion as in File Explorer, Windows decides — Accepted (owner, 2026-12-04)
+**Context:** the owner considered the intermediate "Deferred" list and the app's own "permanent" deletion unnecessary, and then decided that deletion works exactly as in File Explorer — on the condition that Windows really handles it (checked by spike S2 `--explorer`).
+**Decision:** selected objects go to the Recycle Bin via `IFileOperation` with `FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING` only. No own confirmation dialog, progress, error summary or list of protected paths: confirmation (by the user's Explorer setting), progress and cancel, "file in use" and "Delete permanently?" are Windows windows owned by the main window. System folders are protected by Windows permissions; the program runs without administrator rights. The app takes from Windows only the result: what went to the Recycle Bin, what was deleted permanently, what stayed — and updates the model.
+**Spike S2 `--explorer` facts** (C: NTFS with Recycle Bin, `%TEMP%\FsmSpike-<GUID>` only, Windows windows answered via UI Automation):
+1. The user's "Display delete confirmation" is off on the test PC (`SHGetSetSettings(SSF_NOCONFIRMRECYCLE)`); without `FOF_NOCONFIRMATION` Windows did not ask and moved the file to the Recycle Bin — it follows the setting itself. The setting turned on — manual check (`checklists/deletion.md` item 2).
+2. Without `FOF_NOCONFIRMATION`, a network path (`\\localhost\C$\…`, no Recycle Bin) → Windows asks "Are you sure you want to permanently delete this file?"; "No" → the file stays, no `PostDeleteItem`, `PerformOperations = 0x80270000`. **With** `FOF_NOCONFIRMATION` (+ `FOF_WANTNUKEWARNING`) the file was destroyed silently — so `FOF_NOCONFIRMATION` is never set.
+3. A path of 392 characters went to the Recycle Bin (Windows used 8.3 names; the shell item path came back in 8.3 form) — the result is matched by `IShellItem::Compare`, not by path strings.
+4. Locked file: the Windows "File In Use" window (Try Again / Skip / Cancel); "Skip" → the other file went to the Recycle Bin. `PostDeleteItem` for the skipped file came twice with **success** codes and no new item: `0x0027000B` (pending), then `0x00270005` (user ignored). Only `S_OK` and `0x00270008` mean the object is gone; after the operation existence is checked on disk (attributes only), and an object still on disk is never counted as deleted.
+5. "Cancel" in the Windows progress window (400 files): `PerformOperations = 0x800704C7`, `GetAnyOperationsAborted = FALSE`; `PostDeleteItem` reported exactly the 271 files that were gone.
+**Consequences:** FR-ACT-05/07/08/13 are excluded, Shift+Del is not assigned; I3.3 and I3.4 are excluded; the app's own permanent deletion — only via a new ADR.
 
 ### ADR-018 "Open" — as in File Explorer — Accepted (owner, 2026-12-04)
 **Decision:** "Open" hands the object to Windows (`ShellExecuteExW`, default verb), like a double-click in File Explorer; no own prompts for programs, scripts and shortcuts (UAC, "Open with", SmartScreen are shown by Windows). Exception — a cloud file not downloaded (online-only): warning "The file will be downloaded from the cloud (size)", default "Cancel".

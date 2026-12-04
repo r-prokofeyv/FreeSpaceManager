@@ -29,4 +29,13 @@ public interface IShellService
 
     /// <summary>Properties window of a single object (FR-ACT-04).</summary>
     Task<ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Delete to the Recycle Bin as in File Explorer (FR-ACT-06, ADR-017): confirmation, progress, "file in use" and
+    /// "Delete permanently?" are Windows windows. Cancellation is checked only before the operation starts.
+    /// </summary>
+    Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken);
+
+    /// <summary>Opens the Recycle Bin in File Explorer (ADR-010).</summary>
+    Task<ShellOutcome> OpenRecycleBinAsync(CancellationToken cancellationToken);
 }

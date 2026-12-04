@@ -94,4 +94,37 @@ public sealed class ShellServiceTests
     [DataRow(unchecked((int)0x800704C7), 1223)]
     [DataRow(unchecked((int)0x80004005), unchecked((int)0x80004005))]
     public void HResult_MappedToWin32(int hresult, int expected) => Assert.AreEqual(expected, ShellService.ToWin32(hresult));
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    public async Task Delete_NothingQueued_NoWindowsOperation()
+    {
+        using var shell = new ShellService();
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        string missing = Path.Combine(Path.GetTempPath(), $"FsmTest-{Guid.NewGuid()}", "missing.txt");
+
+        Assert.IsEmpty((await shell.DeleteAsync([], CancellationToken.None)).Items);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => shell.DeleteAsync([missing], cts.Token));
+        var result = await shell.DeleteAsync([missing], CancellationToken.None); // cannot be parsed → not queued → no window
+
+        Assert.AreEqual(new DeleteItemResult(missing, DeleteOutcome.Missing, []).Outcome, result.Items.Single().Outcome);
+        Assert.AreEqual(missing, result.Items.Single().Path);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    public void Exists_FilesFoldersLongPaths()
+    {
+        using var temp = new TempTree();
+        string file = temp.File("a.txt", 10);
+        string deep = temp.Dir(string.Join(Path.DirectorySeparatorChar, Enumerable.Repeat(new string('d', 60), 5)));
+        string deepFile = temp.File(Path.GetRelativePath(temp.Root, deep) + @"\f.txt", 10);
+
+        Assert.IsTrue(FileOperationRunner.Exists(file));
+        Assert.IsTrue(FileOperationRunner.Exists(temp.Root));
+        Assert.IsGreaterThan(260, deepFile.Length);
+        Assert.IsTrue(FileOperationRunner.Exists(deepFile));
+        Assert.IsFalse(FileOperationRunner.Exists(file + ".missing"));
+        Assert.IsFalse(FileOperationRunner.Exists(@"\localhost\fsm-no-such-share-" + Guid.NewGuid() + @"\x"));
+    }
 }

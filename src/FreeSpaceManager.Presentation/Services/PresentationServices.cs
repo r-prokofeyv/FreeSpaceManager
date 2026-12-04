@@ -87,19 +87,24 @@ public interface IDialogService
     Task<DialogChoice> ShowAsync(DialogRequest request);
 }
 
-/// <summary>Action on the selected objects (FR-ACT-01..04).</summary>
+/// <summary>Action on the selected objects (FR-ACT-01..04, FR-ACT-06).</summary>
 public enum FileAction
 {
     Open = 0,
     ShowInExplorer = 1,
     CopyPath = 2,
     Properties = 3,
+    Delete = 4,
+    OpenRecycleBin = 5,
 }
 
 /// <summary>Action log: kind, object count, result code; paths — Debug only (NFR-LOG-01).</summary>
 public interface IActionLog
 {
     void ActionCompleted(FileAction action, int objects, int win32Error, IReadOnlyList<string> paths);
+
+    /// <summary>Deletion (FR-ACT-06): counts at Info; each path with its outcome — Debug only.</summary>
+    void DeleteCompleted(Core.Shell.DeleteResult result);
 }
 
 /// <summary>File action services for the results screen (I3).</summary>

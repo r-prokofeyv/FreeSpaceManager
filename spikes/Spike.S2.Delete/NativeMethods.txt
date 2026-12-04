@@ -20,3 +20,5 @@ SIGDN
 S_OK
 E_ABORT
 E_FAIL
+SHGetSetSettings
+SSF_MASK

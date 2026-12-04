@@ -85,7 +85,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial ResultsViewModel? Results { get; private set; }
 
-    public bool CanRescan => Screen != AppScreen.Scanning && _lastScanPath is not null;
+    public bool CanRescan => Screen != AppScreen.Scanning && !IsDeleting && _lastScanPath is not null;
+
+    /// <summary>A deletion is running on the results screen: the tree must not be replaced or discarded (FR-ACT-06).</summary>
+    private bool IsDeleting => Results?.Actions.IsDeleting == true;
+
+    partial void OnResultsChanged(ResultsViewModel? oldValue, ResultsViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.Actions.PropertyChanged -= OnActionsPropertyChanged;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.Actions.PropertyChanged += OnActionsPropertyChanged;
+        }
+
+        OnPropertyChanged(nameof(CanRescan));
+    }
+
+    private void OnActionsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SelectionActionsViewModel.IsDeleting))
+        {
+            OnPropertyChanged(nameof(CanRescan));
+        }
+    }
 
     /// <summary>General window notification (e.g. reset of corrupted settings — FR-SET-03).</summary>
     [ObservableProperty]
@@ -133,7 +159,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task ScanPathAsync(string rawPath)
     {
-        if (Screen == AppScreen.Scanning)
+        if (Screen == AppScreen.Scanning || IsDeleting)
         {
             return;
         }
@@ -233,7 +259,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Ctrl+O — "Analyze folder…" (FR-SCAN-02).</summary>
     public async Task BrowseFolderAsync()
     {
-        if (Screen == AppScreen.Scanning)
+        if (Screen == AppScreen.Scanning || IsDeleting)
         {
             return;
         }
@@ -248,7 +274,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Return to the start screen (new scan). The tree is discarded, memory is returned to the OS.</summary>
     public async Task GoHomeAsync()
     {
-        if (Screen != AppScreen.Results)
+        if (Screen != AppScreen.Results || IsDeleting)
         {
             return;
         }

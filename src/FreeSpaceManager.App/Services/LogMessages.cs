@@ -66,4 +66,10 @@ internal static partial class LogMessages
 
     [LoggerMessage(EventId = 41, Level = LogLevel.Debug, Message = "Action {Action} path: {Path}")]
     public static partial void ActionPath(ILogger logger, string action, string path);
+
+    [LoggerMessage(EventId = 42, Level = LogLevel.Information, Message = "Delete: {Requested} objects, recycled {Recycled}, deleted permanently {Destroyed}, not deleted {NotDeleted}, gone without report {Missing}, unattributed reports {Unattributed}")]
+    public static partial void DeleteCompleted(ILogger logger, int requested, int recycled, int destroyed, int notDeleted, int missing, bool unattributed);
+
+    [LoggerMessage(EventId = 43, Level = LogLevel.Debug, Message = "Delete {Outcome}: {Path} (nested deleted: {Nested})")]
+    public static partial void DeletePath(ILogger logger, string outcome, string path, int nested);
 }

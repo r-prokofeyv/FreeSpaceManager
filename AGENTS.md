@@ -37,7 +37,7 @@ Each fact is written in one place; the others refer to it by key. Documents (`do
 - **Reading and scanning** real paths (incl. `C:\`) is allowed. **Modifying operations** (create, write, move, delete) — only in temp folders created by a test/spike (`Path.GetTempPath()` + `Fsm*-<GUID>`) and in the app data folder (`%LOCALAPPDATA%\FreeSpaceManager`).
 - **Do not open files with data access** (`GENERIC_READ`, `FILE_READ_DATA`, `File.Open*`, `FileStream`) in the scanner and UI. Opening with `FILE_READ_ATTRIBUTES` (+ `FILE_FLAG_OPEN_REPARSE_POINT`) is allowed, except for cloud files (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) — never open those.
 - **Windows Recycle Bin:** do not empty it, restore from it or delete anything from it. A test/spike may put only its own `Fsm*-<GUID>` file there and must tell the owner.
-- No deletions outside an explicit user command with confirmation; the deletion pipeline strictly per ARC-11; do not use `Microsoft.VisualBasic.FileIO` or `SHFileOperation`; do not bypass `DeletionPolicy` or path canonicalization.
+- No deletions outside an explicit user command; the deletion pipeline strictly per ARC-11 (never suppress Windows windows: no `FOF_NOCONFIRMATION`, `FOF_SILENT`, `FOF_NOERRORUI`); do not use `Microsoft.VisualBasic.FileIO` or `SHFileOperation`.
 - Registry: write only to keys from ARC-13; registering a sync root, services or scheduler tasks is forbidden.
 - No calls to internet services and no telemetry (SMB to a path the user chose is allowed).
 - Do not run the app or spikes as administrator unless the owner asks.

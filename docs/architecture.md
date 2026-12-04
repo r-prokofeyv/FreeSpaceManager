@@ -24,7 +24,7 @@
 | MSTest, Microsoft.Testing.Extensions.CodeCoverage | tests | ADR-011 |
 | System.IO.Hashing | Core | P3 only (duplicates) |
 
-**Not used:** commercial chart libraries, LiveCharts2/ScottPlot (no sunburst/treemap), Toolkit DataGrid (not ported to 8.x), XAML `Path` for segments, SkiaSharp (CPU rendering), WinUIEx, `Microsoft.VisualBasic.FileIO` and `SHFileOperation` (ADR-013).
+**Not used:** commercial chart libraries, LiveCharts2/ScottPlot (no sunburst/treemap), Toolkit DataGrid (not ported to 8.x), XAML `Path` for segments, SkiaSharp (CPU rendering), WinUIEx, `Microsoft.VisualBasic.FileIO` and `SHFileOperation` (ARC-11).
 
 ## ARC-03 Projects
 - `src/FreeSpaceManager.Core` (`net10.0`, no Windows/WinUI) — model, aggregation, layouts, hit-test, categories, policies, path normalization, settings.
@@ -55,14 +55,14 @@ Compact storage (NFR-PERF-02): node arrays in chunks ≤ 64 KB (no LOH), names �
 | ExtId | `int` | index in the extension table |
 | Attributes | `uint` | FILE_ATTRIBUTE_* |
 | ReparseTag | `uint` | 0 if none |
-| FileId | `UInt128` or a separate table | deletion pre-check and hard links |
+| FileId | `UInt128` or a separate table | hard links |
 | LastWrite | `long` | FILETIME |
 | Traits | `ushort` | IsDir, Incomplete, IsReparse, IsCloud, IsCloudNotLoaded, IsHardLinkDup, IsVirtual |
 
 - **`NodeId`** = (index, generation); invalid if the slot is freed or generation does not match. Deleted slots are not reused until a full F5 (ADR-016).
 - Child index > parent index → aggregation in a single bottom-up pass. Full path — via the parent chain.
 - After a scan: hard link attribution (FR-SCAN-09) → aggregation → child sorting (size ↓, name case-insensitive).
-- Mutations — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`: `RemoveSubtree(NodeId)` (subtraction along ancestors, hard link accounting), `ReplaceSubtree(NodeId, FileTree)` (target keeps its `NodeId`).
+- Mutations — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`: `RemoveSubtrees(NodeIds)` (batch: subtraction along ancestors, hard link accounting, re-sorting of changed folders, one version; returns the decrease of the root), `ReplaceSubtree(NodeId, FileTree)` (target keeps its `NodeId`).
 
 ## ARC-06 Scanner (Windows) — `IScanner`
 ```csharp
@@ -99,7 +99,7 @@ When `NumberOfLinks > 1`, FileId and path go into a thread-safe group dictionary
 **MftScanner (P2):** `\\.\X:` → `FSCTL_GET_NTFS_VOLUME_DATA` → `$MFT` run-list → reading in large blocks → fixups → `$STANDARD_INFORMATION`, `$FILE_NAME` (no DOS names), `$DATA`, `$ATTRIBUTE_LIST` → tree by parent FRN. NTFS + admin only. Own implementation (WinDirStat code is GPLv3, do not copy). Mandatory comparison test against ApiScanner.
 
 ## ARC-07 Volumes (Windows) — `IVolumeService`
-Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeout per volume: `GetDiskFreeSpaceExW`, `GetVolumeInformationW` (FS, serial number, cluster), media type, `GetDriveKind`. Recycle Bin presence on the volume — for deletion (5.7). "Volume unavailable" (NFR-REL-03): `ERROR_NOT_READY`/`ERROR_DEV_NOT_EXIST` during actions, and a check of the current scan's volume every 5 s while the window is active.
+Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeout per volume: `GetDiskFreeSpaceExW`, `GetVolumeInformationW` (FS, serial number, cluster), media type, `GetDriveKind`. "Volume unavailable" (NFR-REL-03): `ERROR_NOT_READY`/`ERROR_DEV_NOT_EXIST` during actions, and a check of the current scan's volume every 5 s while the window is active.
 
 ## ARC-08 Layouts (Core, pure functions)
 - **SunburstLayout**: input — `FileTree`, focus, size mode, maxDepth, minAngle; output — `SunburstSegment[]` (NodeId | aggregate, ring, startAngle, sweep, colorKey) by ring, ascending startAngle. Edge cases — FR-MODEL-02.
@@ -143,17 +143,15 @@ All calls — on a dedicated STA thread with a message queue (`StaThread`).
 | Open Recycle Bin | `shell:RecycleBinFolder` |
 | Native menu (P2) | `SHBindToParent` → `IShellFolder.GetUIObjectOf(IContextMenu)` → `TrackPopupMenuEx`; WndProc subclassing for `IContextMenu2/3` |
 
-**Deletion pipeline (FR-ACT-06, ADR-013, ADR-017) — source of truth:**
-0. **Command availability** (on selection change): for each object — `DeletionPolicy` (5.8) on the canonical path and Recycle Bin eligibility (step 3). At least one Block, "cannot go to Recycle Bin" or volume unavailable → "Delete" is disabled with a hint. Volume Recycle Bin info is cached for the duration of the scan.
-1. **Policy again** before the operation: Block → do not delete, reason in the result.
-2. **Existence:** open with `FILE_READ_ATTRIBUTES | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS` (cloud files too: attributes only) → compare FileId (for files — also size + LastWrite) with the model. Mismatch → do not delete, "object changed after scanning".
-3. **Recycle Bin eligibility:** volume is local Fixed or Removable with NTFS/ReFS/exFAT/FAT32, `SHQueryRecycleBinW(root)` succeeds, full path < 260; network paths are ineligible.
-4. **Operation:** `IFileOperation` (CLSID_FileOperation) on the STA thread; `SetOwnerWindow(hwnd)`; flags `FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING`. Do not use `FOFX_ADDUNDORECORD` until P3.
-5. **Safeguard:** in `IFileOperationProgressSink.PreDeleteItem(dwFlags, item)`, no `TSF_DELETE_RECYCLE_IF_POSSIBLE` (0x80) → return `COPYENGINE_E_USER_CANCELLED`. This stops **the entire remainder** of the operation (ADR-013), so the operation is repeated without that object, and it goes to the result as "failed: Recycle Bin unavailable".
-6. **Result** — per object from `PostDeleteItem(hrDelete, psiNewlyCreated)`, not from `PerformOperations`. Success — `SUCCEEDED(hrDelete)` (not `== S_OK`: a move returns `0x00270008`): `psiNewlyCreated != null` → in Recycle Bin; without it → destroyed — safeguard failure, Error log. Failure (in use — `0x80270027`, access denied) → "Could not delete" with the Windows text. User cancellation — via the sink between objects.
+**Deletion pipeline (FR-ACT-06, ADR-017) — source of truth:**
+1. **Command:** `SelectionActionsViewModel.DeleteCommand` — the selection is actionable and is not the scan root, no other deletion is running. A snapshot NodeId → full path is taken.
+2. **Operation:** `ShellService.DeleteAsync` → `FileOperationRunner` on the STA thread: `IFileOperation` (CLSID_FileOperation), `SetOwnerWindow(main window)`, flags `FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING` only — never `FOF_NOCONFIRMATION` (S2: with it an object without a Recycle Bin is destroyed silently), `FOF_SILENT`, `FOF_NOERRORUI`, `FOFX_ADDUNDORECORD` (P3). `Microsoft.VisualBasic.FileIO` and `SHFileOperation` are not used. Windows shows its windows; once started, the operation is not cancelled by the app.
+3. **Result** — `IFileOperationProgressSink.PostDeleteItem` → `DeleteReportCollector` (Core): the item is matched to a requested object by `IShellItem::Compare` (long paths come back as 8.3); `DeleteClassifier`: `S_OK`/`0x00270008` + new item → Recycled, without it → Destroyed, any other code (including `0x0027000B` pending, `0x00270005` skipped) → NotDeleted; the last report wins. Reports for items inside a requested folder → its `Nested` list (relative paths); unmatched → `Unattributed`. `PerformOperations` HRESULT is not used.
+4. **Disk check:** after the operation each requested path is checked (`File/Directory.Exists` on `\\?\`, attributes only): still on disk → NotDeleted regardless of reports; gone without a report → Missing.
+5. **Model:** `ResultsViewModel.ApplyDeletionAsync` waits for background readers ("Contents" builds, ARC-04), then `RemoveSubtrees` for Recycled, Destroyed, Missing and the `Nested` objects of a folder still on disk; a folder whose nested objects cannot be found, or with `Unattributed` reports, is marked `Incomplete`. Focus → nearest existing ancestor (FR-MODEL-01); tree, breadcrumbs, summary, "Contents" rebuilt; selection cleared.
+6. **Message and log:** UX-08, ADR-010; `IActionLog.DeleteCompleted` — counts at Info, paths at Debug (NFR-LOG-01).
 
-## ARC-12 Protected paths (Core) — `DeletionPolicy`
-Pure function `Evaluate(canonicalPath, attributes, KnownPaths) → Allow | Warn(reason) | Block(reason, hint)`. Lists — FR-ACT-08. `KnownPaths` (Windows, profiles, Known Folders, app and data folders) — from the Windows layer (`SHGetKnownFolderPath`, `ProfileList` in the registry — read only). Canonicalization — `PathCanonicalizer` (Windows): `GetFinalPathNameByHandleW` + `GetLongPathNameW`, case, trailing characters.
+## ARC-12 Protected paths — excluded (owner, 2026-12-04; ADR-017)
 
 ## ARC-13 File Explorer integration (Windows) — `IExplorerIntegration`
 Source of truth for registry keys; read and write only these. For each `<base>` of `Directory`, `Directory\Background`, `Drive`:
@@ -177,7 +175,7 @@ User-facing budgets — NFR-PERF-01..06. Targets: hit-test ≤ 0.1 ms; `CanvasCo
 
 ## ARC-17 Known limitations
 - As admin, drag&drop from File Explorer and `StartDragAsync` do not work (UIPI); the old `Windows.Storage.Pickers` neither, hence only `Microsoft.Windows.Storage.Pickers`.
-- Shell APIs are unreliable for paths ≥ 260 and names ending in a dot/space → deletion disabled (5.7 step 3), other actions show the reason on failure.
+- Shell APIs are unreliable for paths ≥ 260 and names ending in a dot/space → actions show the reason on failure; deletion reports such paths in 8.3 form (ARC-11).
 - Deleting to the Recycle Bin does not free space until it is emptied (ADR-010).
 - Sizes of files open for writing may be stale in directory entries.
 - ADS are not counted in P1.
