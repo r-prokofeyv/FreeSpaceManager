@@ -1,90 +1,90 @@
-# Производительность: стенд и замеры
+# Performance: test bench and measurements
 
-> Бюджеты и эталоны — NFR-PERF-01..06 (requirements.md). Замеры — Release. «Тёплый» — второй и последующие запуски подряд; «холодный» — первый после перезагрузки. Новый замер — новая строка в таблице своего раздела, с датой и числом файлов/узлов.
+> Budgets and references — NFR-PERF-01..06 (requirements.md). Measurements — Release. "Warm" — second and subsequent runs in a row; "cold" — first after reboot. A new measurement — a new row in its section's table, with date and file/node count.
 
-## Стенд (2026-11-20)
-Ноутбук: Intel Core i7-11800H (8 ядер / 16 потоков), 31,7 ГБ RAM, NVMe KIOXIA KBG40ZNS512G 512 ГБ (один том C:, NTFS), Intel UHD + RTX 3050 Laptop; Windows 11 Pro 25H2 (10.0.26200); схема питания «Сбалансированная»; Microsoft Defender без исключений; .NET SDK 10.0.401.
+## Test bench (2026-11-20)
+Laptop: Intel Core i7-11800H (8 cores / 16 threads), 31.7 GB RAM, NVMe KIOXIA KBG40ZNS512G 512 GB (single volume C:, NTFS), Intel UHD + RTX 3050 Laptop; Windows 11 Pro 25H2 (10.0.26200); power plan "Balanced"; Microsoft Defender without exclusions; .NET SDK 10.0.401.
 
-## Итог по бюджетам
-| ID | Эталон | Результат | Бюджет | Итог |
+## Budget summary
+| ID | Reference | Result | Budget | Verdict |
 |---|---|---|---|---|
-| NFR-PERF-01 | `C:\`, 1,5 млн файлов, тёплый | 9,9 с (ScanBench); 9,8–10,9 с в приложении | ≤ 30 с | ✅ |
-| NFR-PERF-02 | `C:\`, 1,8–1,9 млн узлов | 273 МБ в ScanBench (148 Б/узел); 335–361 МБ в приложении, 436 МБ после ≈ 3 ч работы | ≤ 450 МБ | ✅, наблюдать |
-| NFR-PERF-03 | publish R2R | тёплый 325 мс (пустое окно, I0); 737–844 мс со стартовым экраном без R2R (I2); холодный — ждёт владельца | ≤ 1,5 с холодный | ⏳ |
-| NFR-PERF-04 | скан `C:\` | во время скана ✅; вне скана — до 250 мс (см. ниже), принято владельцем, оптимизация — I7.5 | ≤ 50 мс | ⚠ |
-| NFR-PERF-05 | — | — (I5) | ≤ 8 мс кадр | — |
-| NFR-PERF-06 | модель L, 2,2 млн узлов | агрегация + сортировка 498 мс; раскладка и топ-1000 — I4/I5 | ≤ 1 с / 50 мс / 200 мс | ✅ частично |
+| NFR-PERF-01 | `C:\`, 1.5 M files, warm | 9.9 s (ScanBench); 9.8–10.9 s in the app | ≤ 30 s | ✅ |
+| NFR-PERF-02 | `C:\`, 1.8–1.9 M nodes | 273 MB in ScanBench (148 B/node); 335–361 MB in the app, 436 MB after ≈ 3 h of use | ≤ 450 MB | ✅, monitor |
+| NFR-PERF-03 | publish R2R | warm 325 ms (empty window, I0); 737–844 ms with start screen without R2R (I2); cold — awaiting owner | ≤ 1.5 s cold | ⏳ |
+| NFR-PERF-04 | scan `C:\` | during scan ✅; outside scan — up to 250 ms (see below), accepted by owner, optimization — I7.5 | ≤ 50 ms | ⚠ |
+| NFR-PERF-05 | — | — (I5) | ≤ 8 ms frame | — |
+| NFR-PERF-06 | Model L, 2.2 M nodes | aggregation + sorting 498 ms; layout and top-1000 — I4/I5 | ≤ 1 s / 50 ms / 200 ms | ✅ partially |
 
 ## ScanBench
-Сборка `dotnet build FreeSpaceManager.slnx -c Release`; запуск `tools\ScanBench\bin\Release\net10.0-windows10.0.26100.0\ScanBench.exe <команда>` (справка — без аргументов). Команды: `scan <путь> [--runs N] [--no-expand-cloud]`, `links <путь> --runs N`, `compare <путь>`, `model L`, `generate S|L [--dry-run]`, `clean`. Реальные пути только читаются; `generate` пишет в `%TEMP%\FsmBench-<GUID>` (для замеров не нужен), `clean` удаляет только их. Private Bytes — после `GCCollectionMode.Aggressive`.
+Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\Release\net10.0-windows10.0.26100.0\ScanBench.exe <command>` (help — no arguments). Commands: `scan <path> [--runs N] [--no-expand-cloud]`, `links <path> --runs N`, `compare <path>`, `model L`, `generate S|L [--dry-run]`, `clean`. Real paths are only read; `generate` writes to `%TEMP%\FsmBench-<GUID>` (not needed for measurements), `clean` deletes only those. Private Bytes — after `GCCollectionMode.Aggressive`.
 
-## Скан и память — реальный `C:\` (I1, 2026-11-21)
-`scan C:\ --runs 3`, учёт ссылок выключен, 16 потоков.
+## Scan and memory — real `C:\` (I1, 2026-11-21)
+`scan C:\ --runs 3`, link accounting off, 16 threads.
 
-| Показатель | Значение |
+| Metric | Value |
 |---|---|
-| Узлов | 1 900 161 (1 497 750 файлов, 402 410 папок), ≈ 27 символов на имя |
-| Скан, первый в процессе / тёплый | 20,2 с / **9,9 с** |
-| Агрегация + сортировка | 310–470 мс |
-| Ошибки доступа / ссылки не пройдены / WOF уточнено | 497 / 1 485 / 1 567 |
-| Private Bytes после GC Aggressive | **273 МБ**; живая куча 260 МБ |
-| Неучтённое (FR-SCAN-10) | 12,88 ГБ из 429,18 ГБ (3,0%) |
+| Nodes | 1,900,161 (1,497,750 files, 402,410 folders), ≈ 27 chars per name |
+| Scan, first in process / warm | 20.2 s / **9.9 s** |
+| Aggregation + sorting | 310–470 ms |
+| Access errors / links not traversed / WOF refined | 497 / 1,485 / 1,567 |
+| Private Bytes after GC Aggressive | **273 MB**; live heap 260 MB |
+| Unaccounted (FR-SCAN-10) | 12.88 GB of 429.18 GB (3.0%) |
 
-- После обычного полного GC Private Bytes растёт с числом сканов (365 → 463 МБ) — GC держит память временных аллокаций; поэтому приложение после скана делает GC Aggressive.
-- FR-SCAN-08 КП1: «на диске» 416,3 ГБ без ссылок, 408,8 ГБ со ссылками ≤ занятого 429,2 ГБ.
+- After a regular full GC, Private Bytes grows with the number of scans (365 → 463 MB) — the GC retains memory from temporary allocations; so the app does GC Aggressive after a scan.
+- FR-SCAN-08 AC1: "on disk" 416.3 GB without links, 408.8 GB with links ≤ used 429.2 GB.
 
-## Жёсткие ссылки (FR-SCAN-09, ADR-007; I1)
-`links <путь> --runs N`, медиана, тёплый кэш, 16 потоков.
+## Hard links (FR-SCAN-09, ADR-007; I1)
+`links <path> --runs N`, median, warm cache, 16 threads.
 
-| Путь | Файлов | Без ссылок | ByName | ByHandle |
+| Path | Files | Without links | ByName | ByHandle |
 |---|---|---|---|---|
-| `C:\Windows` | 216 358 | 2,66 с | 3,77 с (+42%) | 8,03 с (+202%) |
-| `C:\` | 1 497 961 | 12,68 с | 23,39 с (+85%) | 48,88 с (+286%) |
+| `C:\Windows` | 216,358 | 2.66 s | 3.77 s (+42%) | 8.03 s (+202%) |
+| `C:\` | 1,497,961 | 12.68 s | 23.39 s (+85%) | 48.88 s (+286%) |
 
-`WinSxS` 19,14 → 10,63 ГБ; размеры `WinSxS` и `System32` одинаковы во всех 6 сканах. ByHandle не открывает 2 системных файла (считает их как 1 ссылку), ByName читает.
+`WinSxS` 19.14 → 10.63 GB; `WinSxS` and `System32` sizes are identical across all 6 scans. ByHandle fails to open 2 system files (counts them as 1 link), ByName reads them.
 
-## Модель L (NFR-PERF-06; I1)
-`model L` — форма датасета L в памяти (2,2 млн узлов), замер `FileTree.Complete`: 855 / 498 / 489 мс, медиана **498 мс** (первый прогон — с JIT). Живая куча 226 МБ (≈ 103 Б/узел при коротких именах).
+## Model L (NFR-PERF-06; I1)
+`model L` — in-memory shape of dataset L (2.2 M nodes), measuring `FileTree.Complete`: 855 / 498 / 489 ms, median **498 ms** (first run — with JIT). Live heap 226 MB (≈ 103 B/node with short names).
 
-## Сравнение режимов сканера (FR-SCAN-04 КП2)
-| Папка | Многопоточный | Однопоточный | `EnumerateFiles` | Совпадение |
+## Scanner mode comparison (FR-SCAN-04 AC2)
+| Folder | Multi-threaded | Single-threaded | `EnumerateFiles` | Match |
 |---|---|---|---|---|
-| `C:\Windows\WinSxS` (152 059 файлов, I1) | 2,45 с | 9,14 с | 18,28 с | все показатели равны |
-| `C:\Program Files` (97 925 файлов, I3.1) | — | — | — | равны |
+| `C:\Windows\WinSxS` (152,059 files, I1) | 2.45 s | 9.14 s | 18.28 s | all metrics equal |
+| `C:\Program Files` (97,925 files, I3.1) | — | — | — | equal |
 
-## UI-поток (NFR-PERF-04)
-**Методика:** `FSM_UI_LAG_PROBE=1` включает `UiLagProbe` (App): `DispatcherQueueTimer` 16 мс на UI-потоке; пауза > 50 мс → строка `UI stall: … during '<экран>'` в логе; при смене экрана — сводка `UI lag summary`. Нажатия — через `SetForegroundWindow` + `SendKeys`, без UI Automation: обход UIA по большим спискам сам даёт паузы 0,2–1,8 с.
+## UI thread (NFR-PERF-04)
+**Method:** `FSM_UI_LAG_PROBE=1` enables `UiLagProbe` (App): 16 ms `DispatcherQueueTimer` on the UI thread; pause > 50 ms → line `UI stall: … during '<screen>'` in the log; on screen change — `UI lag summary`. Key presses — via `SetForegroundWindow` + `SendKeys`, without UI Automation: UIA traversal of large lists itself causes 0.2–1.8 s pauses.
 
-**I2 (2026-11-21, `C:\`: 1,43 млн файлов, 1,82 млн узлов):**
-| Фаза | Результат | Итог |
+**I2 (2026-11-21, `C:\`: 1.43 M files, 1.82 M nodes):**
+| Phase | Result | Verdict |
 |---|---|---|
-| Тёплый скан `C:\`, 4 прогона | 0 пауз > 50 мс в 3 прогонах, 1 × 71 мс в одном; p99 33–40 мс | ✅ |
-| Первый скан в процессе | 100–580 мс в первые 0,5 с — создание окна | ⚠ относится к старту |
-| Переход «скан → результат» | первый 100–250 мс, повторный 55–135 мс | ❌ |
-| Смена фокуса из дерева | 50–93 мс на каждом 2–3-м шаге; `WinSxS` (30 848 строк) — 160–223 мс | ❌ |
-| «Новый анализ» (GC Aggressive, 1,8 млн узлов) | 111–261 мс | ❌ |
-| Прокрутка «Содержимого» 30 848 строк, присваивание списка | 0 пауз; 0–2 мс | ✅ |
+| Warm scan `C:\`, 4 runs | 0 pauses > 50 ms in 3 runs, 1 × 71 ms in one; p99 33–40 ms | ✅ |
+| First scan in process | 100–580 ms in the first 0.5 s — window creation | ⚠ belongs to startup |
+| "Scan → result" transition | first 100–250 ms, repeat 55–135 ms | ❌ |
+| Focus change from the tree | 50–93 ms on every 2nd–3rd step; `WinSxS` (30,848 rows) — 160–223 ms | ❌ |
+| "New analysis" (GC Aggressive, 1.8 M nodes) | 111–261 ms | ❌ |
+| Scrolling "Contents" 30,848 rows, list assignment | 0 pauses; 0–2 ms | ✅ |
 
-Стоимость — раскладка WinUI (показ вида, пересоздание контейнеров списка, `BreadcrumbBar`) и полный GC, а не модель. Уже сделано: `ProgressBar` в строках → `Rectangle` + `ScaleTransform`, шеврон → `Border`, строки строятся в фоне. Возможные шаги (I7.5): задержка применения фокуса при листании дерева, повторное использование контейнеров, неагрессивный GC на «Новый анализ».
+The cost is WinUI layout (view display, list container recreation, `BreadcrumbBar`) and full GC, not the model. Already done: `ProgressBar` in rows → `Rectangle` + `ScaleTransform`, chevron → `Border`, rows built in the background. Possible steps (I7.5): delay applying focus while paging through the tree, container reuse, non-aggressive GC on "New analysis".
 
-**I3.1 (2026-12-04, Debug, `WinSxS`, 31 410 строк):** выделение передаётся диапазонами `SelectedRanges` — первое Ctrl+A 346 мс (сам `ListView`, модель < 50 мс), остальное ≤ 50 мс. Перебор `SelectedItems` давал паузу 5,9 с.
+**I3.1 (2026-12-04, Debug, `WinSxS`, 31,410 rows):** selection is passed as `SelectedRanges` ranges — first Ctrl+A 346 ms (the `ListView` itself, model < 50 ms), the rest ≤ 50 ms. Iterating `SelectedItems` caused a 5.9 s pause.
 
-## Холодный старт (NFR-PERF-03) — выполняет владелец
+## Cold start (NFR-PERF-03) — run by the owner
 1. `dotnet publish src/FreeSpaceManager.App -c Release -r win-x64`.
-2. Перезагрузить ПК, подождать ~2 минуты простоя.
-3. Запустить `FreeSpaceManager.exe` из папки publish, закрыть окно.
-4. В последнем `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-<pid>-*.log` найти `Startup: first Loaded after N ms` и записать сюда.
+2. Reboot the PC, wait ~2 minutes idle.
+3. Run `FreeSpaceManager.exe` from the publish folder, close the window.
+4. In the latest `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-<pid>-*.log`, find `Startup: first Loaded after N ms` and record it here.
 
-| Дата | Сборка | N, мс | Итог |
+| Date | Build | N, ms | Verdict |
 |---|---|---|---|
 | | | | ⏳ |
 
-## Тестовый VHD (FR-SCAN-10 КП1) — выполняет владелец, по желанию
-Создание VHD требует прав администратора; агент только сканирует.
-1. «Управление дисками» → «Действие» → «Создать виртуальный жёсткий диск»: 1 ГБ, VHDX, динамический (например `%TEMP%\FsmVhd-<GUID>.vhdx`); GPT, простой том NTFS, буква `V:`.
-2. Заполнить 10 000 файлами (обычный пользователь):
+## Test VHD (FR-SCAN-10 AC1) — run by the owner, optional
+Creating a VHD requires admin rights; the agent only scans.
+1. "Disk Management" → "Action" → "Create VHD": 1 GB, VHDX, dynamically expanding (e.g. `%TEMP%\FsmVhd-<GUID>.vhdx`); GPT, simple NTFS volume, letter `V:`.
+2. Fill with 10,000 files (regular user):
    ```powershell
    $r = [Random]::new(1); 1..100 | % { $d = "V:\d$_"; mkdir $d | Out-Null; 1..100 | % { [IO.File]::WriteAllBytes("$d\f$_.bin", [byte[]]::new($r.Next(0, 64KB))) } }
    ```
-3. `ScanBench.exe scan V:\ --runs 2` → строка `Volume V:\ NTFS: used …, unaccounted … (x% of used)`; ожидание ≤ 5%.
-4. Записать результат сюда; отсоединить и удалить VHD.
+3. `ScanBench.exe scan V:\ --runs 2` → line `Volume V:\ NTFS: used …, unaccounted … (x% of used)`; expected ≤ 5%.
+4. Record the result here; detach and delete the VHD.

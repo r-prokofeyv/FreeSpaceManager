@@ -1,53 +1,54 @@
-# Журнал прогресса
+# Progress log
 
-> Итоги этапов. Подробно — только текущий этап; у завершённых — несколько строк, подробности в git (`git log -- docs/progress.md`). Что ждёт владельца — только в plan.md «Ждёт владельца». Замеры — `perf.md`.
+> Stage results. In detail — only the current stage; completed ones get a few lines, details in git (`git log -- docs/progress.md`). What awaits the owner — only in plan.md "Awaiting owner". Measurements — `perf.md`.
 
-## Завершённые этапы
+## Completed stages
 
-**I0. Подготовка — подтверждено 2026-11-20.** Репозиторий, сборка (CPM, lock-файлы, предупреждения = ошибки), оболочка приложения (Mica, TitleBar, DI, Serilog, глобальные обработчики, строки в .resw). Спайки: S1 — библиотеки интерфейса работают (ADR-009); S2 — удаление через `IFileOperation` и COM через CsWin32 (ADR-008, ADR-013); S3 — публикация папкой запускается. В Корзине остался один файл спайка `FsmSpike-de92f700-0ec0-4355-b205-531edbf04152.txt`.
+**I0. Preparation — confirmed 2026-11-20.** Repository, build (CPM, lock files, warnings = errors), app shell (Mica, TitleBar, DI, Serilog, global handlers, strings in .resw). Spikes: S1 — UI libraries work (ADR-009); S2 — deletion via `IFileOperation` and COM via CsWin32 (ADR-008, ADR-013); S3 — folder publish runs. One spike file remains in the Recycle Bin: `FsmSpike-de92f700-0ec0-4355-b205-531edbf04152.txt`.
 
-**I1. Модель и сканер — подтверждено 2026-11-21.** `FileTree`, `PathInputNormalizer`, `ApiScanner` (многопоточный, reparse-таблица, облачные правила, WOF-уточнение), жёсткие ссылки двумя способами, `IVolumeService`, «неучтённое место», ScanBench. Решения владельца: эталон замеров — `C:\` и модель L в памяти, датасеты на диск не генерируются; учёт ссылок по умолчанию выключен (ADR-007); WOF — уточнение размера отдельным запросом. 184 теста, покрытие Core 98,6%.
+**I1. Model and scanner — confirmed 2026-11-21.** `FileTree`, `PathInputNormalizer`, `ApiScanner` (multithreaded, reparse table, cloud rules, WOF refinement), hard links in two ways, `IVolumeService`, "unaccounted space", ScanBench. Owner decisions: measurement reference — `C:\` and model L in memory, datasets are not generated on disk; hard link accounting off by default (ADR-007); WOF — size refinement via a separate query. 184 tests, Core coverage 98.6%.
 
-**I2. Интерфейс и сканирование — подтверждено 2026-12-04.** Проект Presentation (ViewModel без WinUI), главное окно, стартовый экран, прогресс и отмена, дерево и «Содержимое», Вверх, крошки, F5, сохранение окна, `SettingsStore`, GC Aggressive после скана (исправлена утечка дерева между сканами), диагностика `FSM_UI_LAG_PROBE` / `FSM_LOG_DEBUG`. Паузы UI вне скана (до 250 мс) владелец принял; оптимизация — I7.5. 324 теста.
+**I2. UI and scanning — confirmed 2026-12-04.** Presentation project (ViewModels without WinUI), main window, start screen, progress and cancellation, tree and "Contents", Up, breadcrumbs, F5, window state saving, `SettingsStore`, GC Aggressive after a scan (fixed a tree leak between scans), diagnostics `FSM_UI_LAG_PROBE` / `FSM_LOG_DEBUG`. UI pauses outside a scan (up to 250 ms) accepted by the owner; optimization — I7.5. 324 tests.
 
-**Пересмотр плана — 2026-12-04.** Новый порядок этапов I3–I7 (plan.md). Удаление только в Корзину Windows (ADR-017): исключены «Отложенное», удаление навсегда, перетаскивание в «Отложенное».
+**Plan revision — 2026-12-04.** New order of stages I3–I7 (plan.md). Deletion only to the Windows Recycle Bin (ADR-017): "Deferred", permanent deletion and drag-to-"Deferred" are excluded.
 
-## Текущий пункт: I3.1 Безопасные действия (2026-12-04) — ждёт подтверждения владельца
+## Current item: I3.1 Safe actions (2026-12-04) — awaiting owner confirmation
 
-### Решения владельца (до начала)
-1. «Открыть» — как в Проводнике, решает Windows (ADR-018).
-2. Незагруженный облачный файл — предупреждение с размером, по умолчанию «Отмена».
-3. Выбор нескольких строк в «Содержимом» — в этом пункте.
+### Owner decisions (before start)
+1. "Open" — as in File Explorer, Windows decides (ADR-018).
+2. Cloud file not downloaded (online-only) — warning with the size, default "Cancel".
+3. Selecting multiple rows in "Contents" — in this item.
 
-### Сделано
-- **Core** `Shell/`: `IShellService`, `ShellOutcome` (отмена окна Windows — не ошибка), `ExplorerSelection.Group` (окно Проводника на папку, корень тома отдельно, порог 5 окон), `OpenPolicy.RequiresCloudDownload`.
-- **Windows** `Shell/`: `StaThread` (STA-поток с очередью сообщений, на нём же будет `IFileOperation`), `ShellService` (`ShellExecuteExW`, `SHOpenFolderAndSelectItems` с запасным `explorer.exe /select`, `SHObjectProperties`). COM-конфигурация CsWin32 перенесена из спайка S2 (ADR-008).
-- **Presentation** `SelectionActionsViewModel`: карточка «Выделено» и команды; выделение — выбранные строки «Содержимого», если оно активно, иначе текущая папка; ошибка — плашка с причиной от Windows. Выбор нескольких строк передаётся диапазонами. Сервисы `IClipboard`, `IDialogService`, `IActionLog`.
-- **App**: карточка «Выделено», меню в дереве и «Содержимом» (правый клик, Menu, Shift+F10), Ctrl+E, Ctrl+Shift+C, Alt+Enter; строки ru-RU / en-US.
-- Чек-лист `checklists/file-actions.md`.
+### Done
+- **Core** `Shell/`: `IShellService`, `ShellOutcome` (cancelling a Windows window is not an error), `ExplorerSelection.Group` (one Explorer window per folder, volume root separately, threshold of 5 windows), `OpenPolicy.RequiresCloudDownload`.
+- **Windows** `Shell/`: `StaThread` (STA thread with a message queue; `IFileOperation` will run on it too), `ShellService` (`ShellExecuteExW`, `SHOpenFolderAndSelectItems` with fallback `explorer.exe /select`, `SHObjectProperties`). CsWin32 COM configuration moved over from spike S2 (ADR-008).
+- **Presentation** `SelectionActionsViewModel`: the "Selection" card and commands; selection — the selected rows of "Contents" if it is active, otherwise the current folder; error — info bar with the reason from Windows. Multi-row selection is passed as ranges. Services `IClipboard`, `IDialogService`, `IActionLog`.
+- **App**: the "Selection" card, menus in the tree and "Contents" (right-click, Menu, Shift+F10), Ctrl+E, Ctrl+Shift+C, Alt+Enter; ru-RU / en-US strings.
+- Checklist `checklists/file-actions.md`.
 
-### Проверки
-| Что | Результат |
+### Checks
+| What | Result |
 |---|---|
-| Сборка | ✅ 0 предупреждений |
-| Тесты | ✅ 393/393 |
-| Покрытие | Core 92,3%, Presentation 95,5%, Windows (свой код) 76,7% — `ShellService` 17%: реальные вызовы shell открывают окна, проверяются вручную |
-| Проверка агентом (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ кнопки карточки, выбор строк, копирование путей, свойства, Проводник, «Открыть», меню по Shift+F10 |
-| NFR-PERF-04 (31 410 строк) | ✅ кроме первого Ctrl+A — 346 мс |
+| Build | ✅ 0 warnings |
+| Tests | ✅ 393/393 |
+| Coverage | Core 92.3%, Presentation 95.5%, Windows (own code) 76.7% — `ShellService` 17%: real shell calls open windows, checked manually |
+| Agent check (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ card buttons, row selection, path copying, properties, File Explorer, "Open", menu via Shift+F10 |
+| NFR-PERF-04 (31,410 rows) | ✅ except the first Ctrl+A — 346 ms |
 
-### Уточнения (смысл требований не менялся)
-1. «% диска» в карточке — вместе с подсказкой диаграммы (I5.2).
-2. «Открыть» и «Свойства» — только для одного объекта.
-3. Правый клик по строке дерева выбирает её и переходит в эту папку.
-4. Если пользователь щёлкнул в дерево, действия относятся к текущей папке, даже если в «Содержимом» есть выбор.
-5. Пути ≥ 260 и имена с точкой/пробелом в конце shell обрабатывает ненадёжно — при отказе плашка с причиной.
+### Clarifications (requirement meaning unchanged)
+1. "% of disk" in the card — together with the diagram tooltip (I5.2).
+2. "Open" and "Properties" — for a single item only.
+3. Right-clicking a tree row selects it and navigates to that folder.
+4. If the user clicked in the tree, actions apply to the current folder, even if "Contents" has a selection.
+5. The shell handles paths ≥ 260 and names with a trailing dot/space unreliably — on failure, an info bar with the reason.
 
-### Временные папки и система
-Создана и удалена `%TEMP%\FsmCheck-<GUID>`; открывались и закрывались окна Проводника, Блокнота и свойств. Корзина и реестр не затрагивались; права администратора не требовались.
+### Temporary folders and system
+`%TEMP%\FsmCheck-<GUID>` was created and deleted; File Explorer, Notepad and Properties windows were opened and closed. The Recycle Bin and registry were not touched; administrator rights were not required.
 
-## Документация — 2026-12-04 (по просьбе владельца)
-- Документы сокращены на треть, дубли и история убраны; ревью спецификации, чек-листы спайка I0 и пустая заготовка надёжности удалены (есть в git).
-- Файлы названы по смыслу без номеров (`plan.md`, `requirements.md`, `architecture.md`, `ux.md`, `decisions.md`, `vision.md`); исследования разнесены по `vision.md` (VIS-07), `architecture.md` (ARC-18), ADR-004; холодный старт — в `perf.md`; чек-листы названы по теме.
-- Один формат ключей: сквозной ключ первым в заголовке (`FR-…`, `NFR-…`, `ARC-NN`, `UX-NN`, `VIS-NN`, `ADR-NNN`, `I3.2`); бюджеты NFR — заголовками; ссылки в документах и комментариях кода переведены на ключи (код не менялся по смыслу).
-- Правила кода вынесены из AGENTS.md в скилл `.claude/skills/fsm-code/SKILL.md`.
-- Исправлено: умолчание учёта жёстких ссылок в FR-SCAN-09 (выключено, ADR-007), формулировка про WOF в FR-SCAN-06, имя атрибута тестов (`Requirement`), испорченный путь к ScanBench.
+## Documentation — 2026-12-04 (at the owner's request)
+- Documents shortened by a third, duplicates and history removed; the spec review, I0 spike checklists and the empty reliability stub deleted (available in git).
+- Files named by meaning without numbers (`plan.md`, `requirements.md`, `architecture.md`, `ux.md`, `decisions.md`, `vision.md`); research split across `vision.md` (VIS-07), `architecture.md` (ARC-18), ADR-004; cold start — in `perf.md`; checklists named by topic.
+- One key format: a global key first in the heading (`FR-…`, `NFR-…`, `ARC-NN`, `UX-NN`, `VIS-NN`, `ADR-NNN`, `I3.2`); NFR budgets as headings; references in documents and code comments switched to keys (code meaning unchanged).
+- Code rules moved from AGENTS.md to the skill `.claude/skills/fsm-code/SKILL.md`.
+- Fixed: hard link accounting default in FR-SCAN-09 (off, ADR-007), WOF wording in FR-SCAN-06, test attribute name (`Requirement`), broken path to ScanBench.
+- Translated to English (owner's request, to cut agent token cost): all of `docs/`, AGENTS.md, the `fsm-code` skill. Keys, heading levels, tables and line counts unchanged; UI labels taken from `en-US/Resources.resw` where they exist; numbers in English format. Code comments and `ru-RU` strings remain Russian.

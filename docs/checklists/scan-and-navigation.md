@@ -1,58 +1,58 @@
-# I2 — каркас UI и сценарий сканирования (ручные проверки)
+# I2 — UI shell and scan scenario (manual checks)
 
-Сборка: `dotnet build FreeSpaceManager.slnx -c Release`, запуск `src\FreeSpaceManager.App\bin\Release\net10.0-windows10.0.26100.0\win-x64\FreeSpaceManager.exe [путь]`.
-Лог: `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-<pid>-*.log`. Настройки: `%LOCALAPPDATA%\FreeSpaceManager\settings.json`.
-Диагностика: `FSM_UI_LAG_PROBE=1` — детектор задержек UI-потока (NFR-PERF-04), `FSM_LOG_DEBUG=1` — уровень Debug (пути сканов в логе).
+Build: `dotnet build FreeSpaceManager.slnx -c Release`, run `src\FreeSpaceManager.App\bin\Release\net10.0-windows10.0.26100.0\win-x64\FreeSpaceManager.exe [path]`.
+Log: `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-<pid>-*.log`. Settings: `%LOCALAPPDATA%\FreeSpaceManager\settings.json`.
+Diagnostics: `FSM_UI_LAG_PROBE=1` — UI-thread lag detector (NFR-PERF-04), `FSM_LOG_DEBUG=1` — Debug level (scan paths in the log).
 
-Обозначения: ✅ агент — проверено агентом (запуск, скриншот, лог, UI Automation/клавиши); ⏳ — ждёт владельца.
+Legend: ✅ agent — checked by the agent (run, screenshot, log, UI Automation/keys); ⏳ — awaiting owner.
 
-## Стартовый экран (FR-SCAN-01, FR-SCAN-02, FR-INT-01)
+## Start screen (FR-SCAN-01, FR-SCAN-02, FR-INT-01)
 
-| # | Проверка | Ожидание | Статус |
+| # | Check | Expected | Status |
 |---|---|---|---|
-| 1 | Запуск без аргументов | Карточки томов (только несъёмные, съёмные, сетевые); сведения появляются асинхронно; окно не «замирает» | ✅ агент (скриншот, лог `Volumes shown`) |
-| 2 | Съёмный диск / сетевой диск без ответа | Карточка «не отвечает» через ~3 с, остальные работают | ⏳ |
-| 3 | «Папка…» (Ctrl+O) | Диалог выбора папки, после выбора — скан | ⏳ |
-| 4 | Поле пути: `C:"`, `%WINDIR%`, `\\?\C:\Windows`, относительный путь | Первые три сканируются; относительный — InfoBar с понятной ошибкой | ⏳ (нормализатор покрыт тестами Core) |
-| 5 | Перетаскивание папки из Проводника на окно (старт и результат) | Подсказка «Анализировать папку», скан папки | ⏳ |
-| 6 | Аргумент командной строки `FreeSpaceManager.exe C:\Windows\WinSxS` | Скан начинается сразу | ✅ агент |
-| 7 | Несуществующий путь / путь без доступа (`C:\System Volume Information`) | Возврат на старт с InfoBar | ⏳ (покрыто тестами ViewModel) |
+| 1 | Launch without arguments | Volume cards (fixed only, removable, network); details appear asynchronously; window does not freeze | ✅ agent (screenshot, log `Volumes shown`) |
+| 2 | Removable drive / unresponsive network drive | Card shows "Not responding" after ~3 s, the others work | ⏳ |
+| 3 | "Analyze folder…" (Ctrl+O) | Folder picker dialog, scan after selection | ⏳ |
+| 4 | Path box: `C:"`, `%WINDIR%`, `\\?\C:\Windows`, relative path | The first three are scanned; relative — InfoBar with a clear error | ⏳ (normalizer covered by Core tests) |
+| 5 | Drag a folder from File Explorer onto the window (start and results) | Hint "Analyze folder", folder scan | ⏳ |
+| 6 | Command-line argument `FreeSpaceManager.exe C:\Windows\WinSxS` | Scan starts immediately | ✅ agent |
+| 7 | Nonexistent path / path without access (`C:\System Volume Information`) | Return to start with InfoBar | ⏳ (covered by ViewModel tests) |
 
-## Прогресс и отмена (FR-SCAN-03, FR-SCAN-05)
+## Progress and cancel (FR-SCAN-03, FR-SCAN-05)
 
-| # | Проверка | Ожидание | Статус |
+| # | Check | Expected | Status |
 |---|---|---|---|
-| 8 | Скан `C:\` | Счётчики и текущий путь обновляются, окно двигается и меняет размер без рывков | ✅ агент (лог детектора: 0 задержек > 50 мс на тёплом скане) |
-| 9 | «Отмена» во время скана | Частичный результат + InfoBar «Скан прерван — данные неполные» | ⏳ (покрыто тестами ViewModel) |
-| 10 | Скан с ошибками доступа (`C:\`) | InfoBar «N ошибок доступа…», список ошибок во всплывающем окне статус-бара | ⏳ визуально (в логе 497 ошибок; открытие InfoBar покрыто тестами ViewModel) |
+| 8 | Scan `C:\` | Counters and current path update, window moves and resizes without stutter | ✅ agent (detector log: 0 lags > 50 ms on a warm scan) |
+| 9 | "Cancel" during scan | Partial result + InfoBar "Scan cancelled — data is incomplete" | ⏳ (covered by ViewModel tests) |
+| 10 | Scan with access errors (`C:\`) | InfoBar "N access errors…", error list in the status bar flyout | ⏳ visually (497 errors in the log; opening the InfoBar covered by ViewModel tests) |
 
-## Результат (FR-LIST-05, FR-LIST-01, UX-02, UX-09)
+## Results (FR-LIST-05, FR-LIST-01, UX-02, UX-09)
 
-| # | Проверка | Ожидание | Статус |
+| # | Check | Expected | Status |
 |---|---|---|---|
-| 11 | Дерево: →/← раскрывает и сворачивает, двойной клик/Enter раскрывает, шеврон — мышью | Фокус и «Содержимое» следуют за выделением | ✅ агент (клавиши, UI Automation) |
-| 12 | «Содержимое»: сортировка по 4 столбцам (повторный клик — обратный порядок) | Порядок и стрелка меняются | ⏳ |
-| 13 | Двойной клик по папке в «Содержимом» | Переход в папку; по файлу — «Открыть» (I3.1) | ⏳ |
-| 14 | Вверх: кнопка, Backspace, Alt+↑; хлебные крошки | Переход к родителю / к предку | ✅ агент (Backspace) |
-| 15 | F5 — пересканировать, «Новый анализ» — на старт | Скан того же пути; на старте память возвращается (лог `Memory compacted`) | ✅ агент |
-| 16 | Скрыть/показать дерево (кнопка в строке команд) | Панель скрывается, диаграммная зона расширяется | ⏳ |
-| 17 | Папка с ~30 тыс. детей (`C:\Windows\WinSxS`) | Список прокручивается колесом и PageDown без рывков | ✅ агент (колесо и PageDown по «Содержимому» — 0 задержек; см. perf.md о смене фокуса) |
+| 11 | Tree: →/← expands and collapses, double-click/Enter expands, chevron — by mouse | Focus and "Contents" follow the selection | ✅ agent (keys, UI Automation) |
+| 12 | "Contents": sort by 4 columns (second click — reverse order) | Order and arrow change | ⏳ |
+| 13 | Double-click a folder in "Contents" | Navigates into the folder; on a file — "Open" (I3.1) | ⏳ |
+| 14 | Up: button, Backspace, Alt+↑; breadcrumbs | Go to parent / to ancestor | ✅ agent (Backspace) |
+| 15 | F5 — rescan, "New analysis" — to start | Same path rescanned; at start memory is released (log `Memory compacted`) | ✅ agent |
+| 16 | Hide/show the tree (button in the command bar) | Pane hides, chart area widens | ⏳ |
+| 17 | Folder with ~30K children (`C:\Windows\WinSxS`) | List scrolls with wheel and PageDown without stutter | ✅ agent (wheel and PageDown in "Contents" — 0 lags; see perf.md on focus change) |
 
-## Окно и настройки (FR-SET-01)
+## Window and settings (FR-SET-01)
 
-| # | Проверка | Ожидание | Статус |
+| # | Check | Expected | Status |
 |---|---|---|---|
-| 18 | Изменить размер окна и ширину панелей (GridSplitter), закрыть, открыть | Размер, положение, ширины восстановлены | ⏳ |
-| 19 | Развернуть окно, закрыть, открыть | Открывается развёрнутым на том же мониторе | ⏳ |
-| 20 | Второй монитор с другим масштабом: закрыть окно на нём, отключить монитор, открыть | Окно по центру основного монитора, целиком видно | ⏳ |
-| 21 | Испорченный `settings.json` (временно заменить содержимое на `{`) | InfoBar о сбросе настроек, рядом `settings.json.bak` | ⏳ |
-| 22 | Масштаб 100% / 150% / 200% | Раскладка без обрезаний, минимальный размер окна соблюдается | ⏳ |
-| 23 | Тема светлая / тёмная, язык интерфейса ru-RU / en-US | Все строки переведены, контраст в норме | ⏳ |
-| 24 | Экранный диктор: дерево и «Содержимое» | Строки читаются как «имя, размер[, доля]» | ⏳ |
+| 18 | Change window size and pane widths (GridSplitter), close, reopen | Size, position, widths restored | ⏳ |
+| 19 | Maximize window, close, reopen | Opens maximized on the same monitor | ⏳ |
+| 20 | Second monitor with different scaling: close the window on it, disconnect the monitor, reopen | Window centered on the primary monitor, fully visible | ⏳ |
+| 21 | Corrupted `settings.json` (temporarily replace contents with `{`) | InfoBar about settings reset, `settings.json.bak` next to it | ⏳ |
+| 22 | Scaling 100% / 150% / 200% | Layout without clipping, minimum window size enforced | ⏳ |
+| 23 | Light / dark theme, UI language ru-RU / en-US | All strings translated, contrast OK | ⏳ |
+| 24 | Narrator: tree and "Contents" | Rows read as "name, size[, share]" | ⏳ |
 
 ## UNC (DoD I2)
 
-| # | Проверка | Ожидание | Статус |
+| # | Check | Expected | Status |
 |---|---|---|---|
-| 25 | Скан `\\сервер\общая папка` (поле пути и аргумент) | Скан и навигация по дереву; без строки «неучтённое» | ⏳ на стенде нет общей папки |
-| 26 | Недоступный сервер | Возврат на старт с InfoBar (ошибка 53/67) за разумное время | ⏳ |
+| 25 | Scan `\\server\shared folder` (path box and argument) | Scan and tree navigation; no "unaccounted" row | ⏳ no shared folder on the test bench |
+| 26 | Unreachable server | Return to start with InfoBar (error 53/67) within reasonable time | ⏳ |

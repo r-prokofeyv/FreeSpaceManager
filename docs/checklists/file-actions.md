@@ -1,6 +1,6 @@
-# Действия с файлами (FR-ACT-01..04, FR-VIZ-08, ADR-018) — пункт I3.1
+# File actions (FR-ACT-01..04, FR-VIZ-08, ADR-018) — item I3.1
 
-Только во временной папке `%TEMP%\FsmCheck-<GUID>`: на диске ничего не меняется (кроме создания и удаления этой папки). Скрипт подготовки (PowerShell):
+Only in the temp folder `%TEMP%\FsmCheck-<GUID>`: nothing on disk changes (except creating and deleting this folder). Setup script (PowerShell):
 
 ```powershell
 $root = Join-Path $env:TEMP ("FsmCheck-" + [guid]::NewGuid()); New-Item -ItemType Directory $root | Out-Null
@@ -12,21 +12,21 @@ Set-Content -Encoding utf8 (Join-Path $root 'a\inner.txt') 'inner'
 $root
 ```
 
-Затем «Папка…» (Ctrl+O) → выбрать эту папку. После проверки папку можно удалить: `Remove-Item -Recurse <путь>`.
+Then "Analyze folder…" (Ctrl+O) → pick this folder. After the check the folder can be deleted: `Remove-Item -Recurse <path>`.
 
-| # | Действие | Ожидание | Итог |
+| # | Action | Expected | Result |
 |---|---|---|---|
-| 1 | Правый клик по строке дерева и по строке «Содержимого»; клавиши Menu и Shift+F10 | Меню: Открыть, Показать в Проводнике, Копировать путь, Свойства (с клавишами); строка под указателем становится выбранной | ☐ (Shift+F10 — агент ✅) |
-| 2 | Enter и двойной клик по `doc.txt`; Enter по папке `a`; «Открыть» в меню на папке `a` | `doc.txt` открывается в программе по умолчанию; Enter по папке — переход внутрь; «Открыть» на папке — окно Проводника | ☐ (кнопка «Открыть» на `doc.txt` — агент ✅) |
-| 3 | *По желанию:* Enter по `run.cmd` | Запускается, как по двойному клику в Проводнике (ADR-018), без вопроса программы | ☐ |
-| 4 | Ctrl+E на одной строке; на двух строках (Ctrl+клик) | Одно окно Проводника с выделенными объектами | ☐ (агент ✅ — окно открылось в нужной папке) |
-| 5 | Ctrl+E, когда открыт корень диска (скан `C:\`, ничего не выбрано в списке) | «Этот компьютер» с выделенным диском | ☐ |
-| 6 | Ctrl+Shift+C на двух строках → вставить в Блокнот | По строке на путь | ☐ (агент ✅) |
-| 7 | Alt+Enter на одной строке; выбрать две строки | Окно свойств; при двух строках «Открыть» и «Свойства» серые | ☐ (агент ✅) |
-| 8 | Ничего не выбрано в «Содержимом» (сменить папку) | Карточка показывает текущую папку, действия относятся к ней | ☐ |
-| 9 | Переименовать `doc.txt` в Проводнике после скана → «Открыть» на нём | Красная плашка сверху «Не удалось выполнить …: объект не найден» | ☐ |
-| 10 | Экранный диктор: меню и кнопки карточки | Озвучиваются названия действий | ☐ |
-| 11 | *OneDrive (владелец):* файл «только в сети» → «Открыть» | Предупреждение «Файл будет загружен из облака» с размером; Enter = «Отмена», значок облака остался | ☐ ждёт владельца |
+| 1 | Right-click a tree row and a "Contents" row; Menu key and Shift+F10 | Menu: Open, Show in File Explorer, Copy path, Properties (with shortcuts); the row under the pointer becomes selected | ☐ (Shift+F10 — agent ✅) |
+| 2 | Enter and double-click on `doc.txt`; Enter on folder `a`; "Open" in the menu on folder `a` | `doc.txt` opens in the default program; Enter on a folder navigates into it; "Open" on a folder — a File Explorer window | ☐ ("Open" button on `doc.txt` — agent ✅) |
+| 3 | *Optional:* Enter on `run.cmd` | Runs as on double-click in File Explorer (ADR-018), without the program asking | ☐ |
+| 4 | Ctrl+E on one row; on two rows (Ctrl+click) | One File Explorer window with the objects selected | ☐ (agent ✅ — window opened in the right folder) |
+| 5 | Ctrl+E when a drive root is open (scan of `C:\`, nothing selected in the list) | "This PC" with the drive selected | ☐ |
+| 6 | Ctrl+Shift+C on two rows → paste into Notepad | One line per path | ☐ (agent ✅) |
+| 7 | Alt+Enter on one row; select two rows | Properties window; with two rows "Open" and "Properties" are grayed out | ☐ (agent ✅) |
+| 8 | Nothing selected in "Contents" (change folder) | The card shows the current folder, actions apply to it | ☐ |
+| 9 | Rename `doc.txt` in File Explorer after the scan → "Open" on it | Red info bar at the top "Could not …: object not found" | ☐ |
+| 10 | Narrator: menu and card buttons | Action names are announced | ☐ |
+| 11 | *OneDrive (owner):* online-only file → "Open" | Warning "The file will be downloaded from the cloud" with size; Enter = "Cancel", cloud icon remains | ☐ awaiting owner |
 
-## Результат
-2026-12-04, агент (коммит `a602fb3`, UI Automation, английский интерфейс): пп. 4, 6, 7 и кнопка «Открыть» из п. 2 — ✅; меню по Shift+F10 из п. 1 — ✅ (на 31 410 выделенных строках «Открыть» и «Свойства» недоступны, «В Проводнике» и «Копировать путь» — доступны). Окна Проводника, Блокнота и свойств, открытые при проверке, закрыты. Остальное — владелец.
+## Result
+2026-12-04, agent (commit `a602fb3`, UI Automation, English UI): items 4, 6, 7 and the "Open" button from item 2 — ✅; Shift+F10 menu from item 1 — ✅ (with 31,410 rows selected "Open" and "Properties" are disabled, "In Explorer" and "Copy path" are enabled). The File Explorer, Notepad and Properties windows opened during the check were closed. The rest — owner.

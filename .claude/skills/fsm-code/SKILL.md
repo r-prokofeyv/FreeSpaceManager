@@ -1,45 +1,45 @@
 ---
 name: fsm-code
-description: Правила написания кода FreeSpaceManager — C#, XAML, тесты, сборка, коммиты. Использовать перед любой правкой файлов в src/, tests/, tools/ и spikes/.
+description: FreeSpaceManager code rules — C#, XAML, tests, build, commits. Use before any edit to files in src/, tests/, tools/ and spikes/.
 ---
 
-# Код FreeSpaceManager
+# FreeSpaceManager code
 
-Запреты безопасности — в AGENTS.md, они действуют всегда; здесь не повторяются.
+Safety prohibitions are in AGENTS.md and always apply; not repeated here.
 
-## Перед правкой
-- Прочитай свой пункт плана (`docs/plan.md`, заголовок `#### I3.2 …`) и только разделы из его «Где смотреть».
-- Слои и зависимости — ARC-03, стиль и конкурентность — ARC-04 (`docs/architecture.md`).
+## Before editing
+- Read your plan item (`docs/plan.md`, heading `#### I3.2 …`) and only the sections from its "Where to look".
+- Layers and dependencies — ARC-03, style and concurrency — ARC-04 (`docs/architecture.md`).
 
-## Правила
-- Nullable, предупреждения = ошибки, анализаторы `latest-recommended`, `.editorconfig`.
-- MVVM на CommunityToolkit.Mvvm, `x:Bind`; code-behind — только рендер, раскладка и pointer-события диаграммы.
-- Core и Presentation (`net10.0`) — без Windows/WinUI; Win32/COM — только в `FreeSpaceManager.Windows` через CsWin32 (ADR-008).
-- Async до конца, `CancellationToken` везде, без `.Result`/`.Wait()` на UI-потоке; в UI — через `DispatcherQueue` (`IUiDispatcher` в Presentation).
-- Ссылки на узлы — только `NodeId`; фоновые расчёты сверяют `ModelVersion` (ADR-016).
-- Строки UI — только в `Strings/{ru-RU,en-US}/Resources.resw`. Версии пакетов — только в `Directory.Packages.props`.
-- Полные пути пользователя в логе — только на уровне Debug (NFR-LOG-01).
-- В комментариях ссылайся на ключи документов: `FR-ACT-06`, `ARC-11`, `UX-09`, `ADR-017`.
+## Rules
+- Nullable, warnings = errors, analyzers `latest-recommended`, `.editorconfig`.
+- MVVM on CommunityToolkit.Mvvm, `x:Bind`; code-behind only for chart rendering, layout and pointer events.
+- Core and Presentation (`net10.0`) — no Windows/WinUI; Win32/COM only in `FreeSpaceManager.Windows` via CsWin32 (ADR-008).
+- Async all the way, `CancellationToken` everywhere, no `.Result`/`.Wait()` on the UI thread; UI access via `DispatcherQueue` (`IUiDispatcher` in Presentation).
+- Node references — only `NodeId`; background computations check `ModelVersion` (ADR-016).
+- UI strings — only in `Strings/{ru-RU,en-US}/Resources.resw`. Package versions — only in `Directory.Packages.props`.
+- Full user paths in the log — only at Debug level (NFR-LOG-01).
+- In comments, reference document keys: `FR-ACT-06`, `ARC-11`, `UX-09`, `ADR-017`.
 
-## Тесты
-- MSTest на MTP. ID требования — `[TestProperty("Requirement", "FR-ACT-06")]`; ручные — `[TestCategory("Manual")]`; требующие привилегий — `Inconclusive` без них.
-- Новая логика Core и ViewModel — с тестами; ViewModel — на фейках сервисов (`tests/FreeSpaceManager.Presentation.Tests`).
-- Интеграционные (Windows) — только во `%TEMP%\FsmTest-<GUID>`, удалять за собой, с повторами до 2 с (Defender держит свежие файлы).
+## Tests
+- MSTest on MTP. Requirement ID — `[TestProperty("Requirement", "FR-ACT-06")]`; manual — `[TestCategory("Manual")]`; tests needing privileges — `Inconclusive` without them.
+- New Core and ViewModel logic comes with tests; ViewModels — on service fakes (`tests/FreeSpaceManager.Presentation.Tests`).
+- Integration (Windows) — only in `%TEMP%\FsmTest-<GUID>`, clean up after yourself, retry up to 2 s (Defender holds fresh files).
 
-## Цикл
-Задача → сборка → тесты → коммит. Сообщение: `I3.2: FR-ACT-06 recycle bin pipeline`.
+## Cycle
+Task → build → tests → commit. Message: `I3.2: FR-ACT-06 recycle bin pipeline`.
 ```
 dotnet build FreeSpaceManager.slnx -c Debug
 dotnet test FreeSpaceManager.slnx
-# покрытие (Core ≥ 80%): удалить TestResults, затем
+# coverage (Core ≥ 80%): delete TestResults, then
 dotnet test --solution FreeSpaceManager.slnx --coverage --coverage-output-format cobertura
 powershell -File tools/coverage-summary.ps1 [-Package FreeSpaceManager.Presentation]
-dotnet run --project tools/ScanBench -c Release -- <команда>   # без аргументов — справка; docs/perf.md
+dotnet run --project tools/ScanBench -c Release -- <command>   # no args — help; docs/perf.md
 dotnet publish src/FreeSpaceManager.App -c Release -r win-x64
 ```
 
-## Готово, когда
-- 0 предупреждений, все тесты зелёные, покрытие Core ≥ 80%.
-- Новые строки UI есть в обоих `.resw`.
-- Если менялся UI: задержки UI-потока ≤ 50 мс (`FSM_UI_LAG_PROBE=1`, методика — `docs/perf.md` «UI-поток»).
-- Поведение разошлось с документом — правь документ по правилам AGENTS.md или спроси владельца.
+## Done when
+- 0 warnings, all tests green, Core coverage ≥ 80%.
+- New UI strings exist in both `.resw` files.
+- If the UI changed: UI thread stalls ≤ 50 ms (`FSM_UI_LAG_PROBE=1`, method — `docs/perf.md` "UI thread").
+- Behavior diverged from a document — fix the document per AGENTS.md rules or ask the owner.

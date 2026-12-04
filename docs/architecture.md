@@ -1,70 +1,70 @@
-# Архитектура
+# Architecture
 
-> Как устроено: платформа, проекты, компоненты, API Windows. Поведение — requirements.md, почему так — decisions.md. Версии пакетов — только `Directory.Packages.props`.
+> How it is built: platform, projects, components, Windows APIs. Behavior — requirements.md, why — decisions.md. Package versions — only `Directory.Packages.props`.
 
-## ARC-01 Платформа
-- **.NET 10 (LTS)**, `global.json` с `rollForward: latestPatch`. .NET 11 (STS) не использовать.
+## ARC-01 Platform
+- **.NET 10 (LTS)**, `global.json` with `rollForward: latestPatch`. Do not use .NET 11 (STS).
 - **WinUI 3, Windows App SDK 2.x** (ADR-001). TFM `net10.0-windows10.0.26100.0`, `TargetPlatformMinVersion` `10.0.22621.0` (ADR-002).
-- `win-x64` — основная; `win-arm64` собирается, не тестируется.
-- **Unpackaged, self-contained** (ADR-003): `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `SelfContained=true`, `EnableMsixTooling=true` (без него PRI не попадает в publish → `XamlParseException`). Публикация папкой, `PublishReadyToRun=true`; Native AOT — эксперимент P2.
+- `win-x64` — primary; `win-arm64` builds, not tested.
+- **Unpackaged, self-contained** (ADR-003): `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `SelfContained=true`, `EnableMsixTooling=true` (without it the PRI does not get into publish → `XamlParseException`). Published as a folder, `PublishReadyToRun=true`; Native AOT — P2 experiment.
 - `app.manifest`: `asInvoker`, `longPathAware=true`, DPI `PerMonitorV2`.
-- Версия приложения — `Version` в `Directory.Build.props` (NFR-BUILD-01).
+- App version — `Version` in `Directory.Build.props` (NFR-BUILD-01).
 
-## ARC-02 Зависимости
-| Пакет | Проект | Зачем |
+## ARC-02 Dependencies
+| Package | Project | Why |
 |---|---|---|
-| Microsoft.WindowsAppSDK | App | WinUI 3, окна, пикеры, TitleBar |
-| Microsoft.Windows.CsWin32 | Windows | P/Invoke и COM генерацией кода (ADR-008) |
+| Microsoft.WindowsAppSDK | App | WinUI 3, windows, pickers, TitleBar |
+| Microsoft.Windows.CsWin32 | Windows | P/Invoke and COM via code generation (ADR-008) |
 | CommunityToolkit.Mvvm | Presentation, App | MVVM source generators |
 | CommunityToolkit.WinUI.Controls.SettingsControls, .Sizers | App | `SettingsCard`/`SettingsExpander`, `GridSplitter` (ADR-009) |
-| Microsoft.Graphics.Win2D | App | GPU-рендер диаграмм (ADR-004) |
-| WinUI.TableView | App | Сортируемые таблицы; у моделей строк нет `required`/`init` (ADR-009) |
-| Microsoft.Extensions.Hosting | App | DI, конфигурация; линия 10.x, не 11.x |
-| Serilog (+ Extensions.Hosting 10.x, Sinks.File) | App | Файловые логи |
+| Microsoft.Graphics.Win2D | App | GPU rendering of charts (ADR-004) |
+| WinUI.TableView | App | Sortable tables; row models have no `required`/`init` (ADR-009) |
+| Microsoft.Extensions.Hosting | App | DI, configuration; 10.x line, not 11.x |
+| Serilog (+ Extensions.Hosting 10.x, Sinks.File) | App | File logs |
 | MSTest, Microsoft.Testing.Extensions.CodeCoverage | tests | ADR-011 |
-| System.IO.Hashing | Core | только P3 (дубликаты) |
+| System.IO.Hashing | Core | P3 only (duplicates) |
 
-**Не используются:** коммерческие чарт-библиотеки, LiveCharts2/ScottPlot (нет sunburst/treemap), Toolkit DataGrid (не портирован в 8.x), XAML `Path` для сегментов, SkiaSharp (CPU-рендер), WinUIEx, `Microsoft.VisualBasic.FileIO` и `SHFileOperation` (ADR-013).
+**Not used:** commercial chart libraries, LiveCharts2/ScottPlot (no sunburst/treemap), Toolkit DataGrid (not ported to 8.x), XAML `Path` for segments, SkiaSharp (CPU rendering), WinUIEx, `Microsoft.VisualBasic.FileIO` and `SHFileOperation` (ADR-013).
 
-## ARC-03 Проекты
-- `src/FreeSpaceManager.Core` (`net10.0`, без Windows/WinUI) — модель, агрегация, раскладки, hit-test, категории, политики, нормализация путей, настройки.
-- `src/FreeSpaceManager.Windows` (CsWin32) — сканеры, тома, shell-операции, реестр.
-- `src/FreeSpaceManager.Presentation` (`net10.0`) — ViewModel без типов WinUI; UI-поток, строки, пикер, сбор памяти — через интерфейсы (`IUiDispatcher`, `IStringProvider`, `IFolderPicker`, `IMemoryCompactor`), реализации — в App.
-- `src/FreeSpaceManager.App` — WinUI 3: Views, адаптеры сервисов UI, Win2D-рендеры, DI.
-- `tests/*.Tests` — Core, Presentation (на фейках сервисов), Windows (интеграционные, только во временных папках).
-- `tools/ScanBench` — бенчмарк сканера и модели; `spikes/` — спайки I0.
+## ARC-03 Projects
+- `src/FreeSpaceManager.Core` (`net10.0`, no Windows/WinUI) — model, aggregation, layouts, hit-test, categories, policies, path normalization, settings.
+- `src/FreeSpaceManager.Windows` (CsWin32) — scanners, volumes, shell operations, registry.
+- `src/FreeSpaceManager.Presentation` (`net10.0`) — ViewModels without WinUI types; UI thread, strings, picker, memory compaction — via interfaces (`IUiDispatcher`, `IStringProvider`, `IFolderPicker`, `IMemoryCompactor`), implementations — in App.
+- `src/FreeSpaceManager.App` — WinUI 3: Views, UI service adapters, Win2D renderers, DI.
+- `tests/*.Tests` — Core, Presentation (on service fakes), Windows (integration, only in temp folders).
+- `tools/ScanBench` — scanner and model benchmark; `spikes/` — I0 spikes.
 
-Зависимости: `App → Presentation → Core`, `App → Windows → Core`. Win2D — только в App.
+Dependencies: `App → Presentation → Core`, `App → Windows → Core`. Win2D — only in App.
 
-## ARC-04 Архитектурный стиль
-- **MVVM** (CommunityToolkit.Mvvm), `x:Bind`; code-behind — только рендер и pointer-события диаграммы.
-- **DI**: `Host.CreateApplicationBuilder`; сервисы — интерфейсы в Core/Windows.
-- **Модель и конкурентность:** один писатель — `ModelGate` (удаление, пересканирование поддерева, замена корня); каждая мутация увеличивает `ModelVersion`. Читатели (раскладка, топ файлов, списки) работают в фоне, захватывают версию в начале и отбрасывают результат, если она изменилась (FR-MODEL-01). Писатель применяет изменения, когда активные чтения отменены и завершены (cancel + await); альтернатива — неизменяемый снимок (обосновать в ADR).
-- **UI:** фоновые `Task` с `CancellationToken`, публикация через `DispatcherQueue.TryEnqueue`.
+## ARC-04 Architectural style
+- **MVVM** (CommunityToolkit.Mvvm), `x:Bind`; code-behind — only chart rendering and pointer events.
+- **DI**: `Host.CreateApplicationBuilder`; services — interfaces in Core/Windows.
+- **Model and concurrency:** single writer — `ModelGate` (deletion, subtree rescan, root replacement); each mutation increments `ModelVersion`. Readers (layout, top files, lists) run in the background, capture the version at start and discard the result if it changed (FR-MODEL-01). The writer applies changes once active reads are cancelled and finished (cancel + await); alternative — immutable snapshot (justify in an ADR).
+- **UI:** background `Task` with `CancellationToken`, publishing via `DispatcherQueue.TryEnqueue`.
 
-## ARC-05 Модель дерева (Core) — `FileTree`
-Компактное хранение (NFR-PERF-02): массивы узлов кусками ≤ 64 КБ (без LOH), имена — в UTF-16 арене.
+## ARC-05 Tree model (Core) — `FileTree`
+Compact storage (NFR-PERF-02): node arrays in chunks ≤ 64 KB (no LOH), names — in a UTF-16 arena.
 
-| Поле | Тип | Описание |
+| Field | Type | Description |
 |---|---|---|
-| Parent, FirstChild, NextSibling | `int` | индексы; -1 = нет |
-| Generation | `int` | растёт при освобождении слота |
-| NameOffset / NameLength | `int` / `ushort` | имя в арене |
-| Logical, Allocated | `long` | собственный (файл) или агрегат (папка) |
-| FileCount, DirCount | `int` | агрегаты |
-| ExtId | `int` | индекс в таблице расширений |
+| Parent, FirstChild, NextSibling | `int` | indices; -1 = none |
+| Generation | `int` | grows when a slot is freed |
+| NameOffset / NameLength | `int` / `ushort` | name in the arena |
+| Logical, Allocated | `long` | own (file) or aggregate (folder) |
+| FileCount, DirCount | `int` | aggregates |
+| ExtId | `int` | index in the extension table |
 | Attributes | `uint` | FILE_ATTRIBUTE_* |
-| ReparseTag | `uint` | 0, если нет |
-| FileId | `UInt128` или отдельная таблица | предпроверка удаления и hard links |
+| ReparseTag | `uint` | 0 if none |
+| FileId | `UInt128` or a separate table | deletion pre-check and hard links |
 | LastWrite | `long` | FILETIME |
 | Traits | `ushort` | IsDir, Incomplete, IsReparse, IsCloud, IsCloudNotLoaded, IsHardLinkDup, IsVirtual |
 
-- **`NodeId`** = (index, generation); недействителен, если слот освобождён или generation не совпадает. Удалённые слоты не переиспользуются до полного F5 (ADR-016).
-- Индекс потомка > индекса родителя → агрегация одним проходом снизу вверх. Полный путь — по цепочке родителей.
-- После скана: атрибуция hard links (FR-SCAN-09) → агрегация → сортировка детей (размер ↓, имя без учёта регистра).
-- Мутации — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`: `RemoveSubtree(NodeId)` (вычитание по предкам, учёт hard links), `ReplaceSubtree(NodeId, FileTree)` (цель сохраняет `NodeId`).
+- **`NodeId`** = (index, generation); invalid if the slot is freed or generation does not match. Deleted slots are not reused until a full F5 (ADR-016).
+- Child index > parent index → aggregation in a single bottom-up pass. Full path — via the parent chain.
+- After a scan: hard link attribution (FR-SCAN-09) → aggregation → child sorting (size ↓, name case-insensitive).
+- Mutations — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`: `RemoveSubtree(NodeId)` (subtraction along ancestors, hard link accounting), `ReplaceSubtree(NodeId, FileTree)` (target keeps its `NodeId`).
 
-## ARC-06 Сканер (Windows) — `IScanner`
+## ARC-06 Scanner (Windows) — `IScanner`
 ```csharp
 public interface IScanner
 {
@@ -75,122 +75,122 @@ public interface IScanner
 }
 ```
 **ApiScanner (P1):**
-- Открытие **каталога**: `CreateFileW(\\?\path, FILE_LIST_DIRECTORY | SYNCHRONIZE, FILE_SHARE_READ|WRITE|DELETE, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)`.
-- Чтение: цикл `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)`, буфер 64 КБ на поток → EndOfFile, AllocationSize, FileId (128 бит), атрибуты, ReparsePointTag, время. Fallback — `FileIdBothDirectoryInfo` (нет тега → reparse-каталог не обходится).
-- Параллелизм: work-stealing очередь каталогов; N = `min(ProcessorCount, 16)` для SSD/NVMe, 2 для HDD, 8 для сети; тип носителя — `IOCTL_STORAGE_QUERY_PROPERTY` (`StorageDeviceSeekPenaltyProperty`), при ошибке — как SSD. N=1 — эталон для сравнения (FR-SCAN-04 КП2).
-- Отмена: `CancellationToken` между пакетами; для сети/HDD допустим `CancelSynchronousIo`.
+- Opening a **directory**: `CreateFileW(\\?\path, FILE_LIST_DIRECTORY | SYNCHRONIZE, FILE_SHARE_READ|WRITE|DELETE, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)`.
+- Reading: loop of `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)`, 64 KB buffer per thread → EndOfFile, AllocationSize, FileId (128-bit), attributes, ReparsePointTag, times. Fallback — `FileIdBothDirectoryInfo` (no tag → reparse directory is not traversed).
+- Parallelism: work-stealing directory queue; N = `min(ProcessorCount, 16)` for SSD/NVMe, 2 for HDD, 8 for network; media type — `IOCTL_STORAGE_QUERY_PROPERTY` (`StorageDeviceSeekPenaltyProperty`), on error — treated as SSD. N=1 — reference for comparison (FR-SCAN-04 AC2).
+- Cancellation: `CancellationToken` between batches; for network/HDD `CancelSynchronousIo` is allowed.
 
-**Таблица обхода reparse-точек (FR-SCAN-06, ADR-014) — источник истины:**
-| Запись | Условие | Поведение |
+**Reparse point traversal table (FR-SCAN-06, ADR-014) — source of truth:**
+| Entry | Condition | Behavior |
 |---|---|---|
-| Каталог | `IsReparseTagNameSurrogate(tag)` (junction, symlink и др.) | Не обходить; лист 0 Б, значок ссылки, тултип с целью (P2) |
-| Каталог | облачный тег `IO_REPARSE_TAG_CLOUD*` | Обходить (при настройке «не раскрывать незагруженные» и `RECALL_ON_DATA_ACCESS` → лист `IsCloudNotLoaded`) |
-| Каталог | прочие теги | Обходить; тег — в лог на Debug |
-| Файл | любой тег | Лист; размеры из записи каталога (WOF — с уточнением, см. ниже; SYMLINK, APPEXECLINK, LX_SYMLINK — как есть) |
-| Файл | `RECALL_ON_DATA_ACCESS` / `RECALL_ON_OPEN` / `OFFLINE` | Никогда не открывать |
+| Directory | `IsReparseTagNameSurrogate(tag)` (junction, symlink, etc.) | Do not traverse; 0 B leaf, link icon, tooltip with target (P2) |
+| Directory | cloud tag `IO_REPARSE_TAG_CLOUD*` | Traverse (with the "do not expand online-only" setting and `RECALL_ON_DATA_ACCESS` → `IsCloudNotLoaded` leaf) |
+| Directory | other tags | Traverse; tag — to log at Debug |
+| File | any tag | Leaf; sizes from the directory entry (WOF — with refinement, see below; SYMLINK, APPEXECLINK, LX_SYMLINK — as is) |
+| File | `RECALL_ON_DATA_ACCESS` / `RECALL_ON_OPEN` / `OFFLINE` | Never open |
 
-**Жёсткие ссылки (FR-SCAN-09, ADR-007):** для обычных файлов (не reparse, не облачных) число ссылок:
-1. `GetFileInformationByName(FileStatByNameInfo)` — без хэндла; наличие — через `GetProcAddress`;
-2. иначе (или ФС не поддерживает класс) — `CreateFileW(FILE_READ_ATTRIBUTES, FILE_FLAG_OPEN_REPARSE_POINT)` + `GetFileInformationByHandleEx(FileStandardInfo)`, без доступа к данным.
-При `NumberOfLinks > 1` FileId и путь — в потокобезопасный словарь групп; владелец — минимальный путь, после скана. Ключ — FileId без серийного номера тома (скан не пересекает тома; для P2 добавить номер).
+**Hard links (FR-SCAN-09, ADR-007):** for regular files (not reparse, not cloud), the link count:
+1. `GetFileInformationByName(FileStatByNameInfo)` — no handle; availability — via `GetProcAddress`;
+2. otherwise (or the FS does not support the class) — `CreateFileW(FILE_READ_ATTRIBUTES, FILE_FLAG_OPEN_REPARSE_POINT)` + `GetFileInformationByHandleEx(FileStandardInfo)`, without data access.
+When `NumberOfLinks > 1`, FileId and path go into a thread-safe group dictionary; owner — the minimal path, after the scan. Key — FileId without the volume serial number (scan does not cross volumes; add the number for P2).
 
-**WOF-сжатые файлы** (`compact /exe:…`, CompactOS): в записи каталога нет ни атрибута, ни тега, `AllocationSize` = 0. Поэтому у обычного не-sparse файла > 1 КБ с `AllocationSize` = 0 размер на диске уточняется тем же запросом, что и число ссылок (при включённом учёте — из того же запроса). Облачные не запрашиваются. NTFS-сжатые и sparse — корректны и без уточнения. DEDUP, вероятно, ведёт себя так же **[не проверено]**.
+**WOF-compressed files** (`compact /exe:…`, CompactOS): the directory entry has neither attribute nor tag, `AllocationSize` = 0. So for a regular non-sparse file > 1 KB with `AllocationSize` = 0, the size on disk is refined by the same query as the link count (with link accounting on — from the same query). Cloud files are not queried. NTFS-compressed and sparse files are correct without refinement. DEDUP probably behaves the same **[not verified]**.
 
-**MftScanner (P2):** `\\.\X:` → `FSCTL_GET_NTFS_VOLUME_DATA` → run-list `$MFT` → чтение крупными блоками → fixups → `$STANDARD_INFORMATION`, `$FILE_NAME` (без DOS-имён), `$DATA`, `$ATTRIBUTE_LIST` → дерево по parent FRN. Только NTFS + админ. Своя реализация (код WinDirStat — GPLv3, не копировать). Обязательный сравнительный тест с ApiScanner.
+**MftScanner (P2):** `\\.\X:` → `FSCTL_GET_NTFS_VOLUME_DATA` → `$MFT` run-list → reading in large blocks → fixups → `$STANDARD_INFORMATION`, `$FILE_NAME` (no DOS names), `$DATA`, `$ATTRIBUTE_LIST` → tree by parent FRN. NTFS + admin only. Own implementation (WinDirStat code is GPLv3, do not copy). Mandatory comparison test against ApiScanner.
 
-## ARC-07 Тома (Windows) — `IVolumeService`
-Буквы — `GetLogicalDrives` (мгновенно); сведения — асинхронно, таймаут 3 с на том: `GetDiskFreeSpaceExW`, `GetVolumeInformationW` (ФС, серийный номер, кластер), тип носителя, `GetDriveKind`. Наличие Корзины на томе — для удаления (5.7). «Том недоступен» (NFR-REL-03): `ERROR_NOT_READY`/`ERROR_DEV_NOT_EXIST` при действиях и проверка тома текущего скана раз в 5 с, когда окно активно.
+## ARC-07 Volumes (Windows) — `IVolumeService`
+Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeout per volume: `GetDiskFreeSpaceExW`, `GetVolumeInformationW` (FS, serial number, cluster), media type, `GetDriveKind`. Recycle Bin presence on the volume — for deletion (5.7). "Volume unavailable" (NFR-REL-03): `ERROR_NOT_READY`/`ERROR_DEV_NOT_EXIST` during actions, and a check of the current scan's volume every 5 s while the window is active.
 
-## ARC-08 Раскладки (Core, чистые функции)
-- **SunburstLayout**: вход — `FileTree`, фокус, режим размера, maxDepth, minAngle; выход — `SunburstSegment[]` (NodeId | агрегат, ring, startAngle, sweep, colorKey) по кольцам, по возрастанию startAngle. Граничные случаи — FR-MODEL-02.
-- **SunburstHitTest**: (x, y) → полярные → кольцо → бинарный поиск по startAngle.
-- **TreemapLayout (P2)**: squarified + cushion; hit-test — спуск по прямоугольникам.
-- **Анимация**: интерполяция двух раскладок по NodeId; появляющиеся/исчезающие сегменты — из/в нулевую дугу родителя; клики во время анимации игнорируются.
+## ARC-08 Layouts (Core, pure functions)
+- **SunburstLayout**: input — `FileTree`, focus, size mode, maxDepth, minAngle; output — `SunburstSegment[]` (NodeId | aggregate, ring, startAngle, sweep, colorKey) by ring, ascending startAngle. Edge cases — FR-MODEL-02.
+- **SunburstHitTest**: (x, y) → polar → ring → binary search by startAngle.
+- **TreemapLayout (P2)**: squarified + cushion; hit-test — descent through rectangles.
+- **Animation**: interpolation of two layouts by NodeId; appearing/disappearing segments — from/to the parent's zero arc; clicks during animation are ignored.
 
-## ARC-09 Рендеринг (App) — Win2D
-- `CanvasControl` + `Invalidate()`; на время анимации — `CompositionTarget.Rendering` (или `CanvasAnimatedControl` — выбрать по замеру).
-- Статика колец — в `CanvasCommandList`, поверх — hover/selection.
-- Сегменты < 0,3 px не рисуются; текст — `CanvasTextLayout` с проверкой вмещаемости (FR-VIZ-06).
-- Палитры — `ChartPalette` (Core) по теме/HC; смена темы → перерисовка. Потеря устройства (`CreateResources`), DPI.
-- Доступность (P1): `AutomationProperties.Name` + `RaiseNotificationEvent` при смене выделения (FR-VIZ-07).
+## ARC-09 Rendering (App) — Win2D
+- `CanvasControl` + `Invalidate()`; during animation — `CompositionTarget.Rendering` (or `CanvasAnimatedControl` — choose by measurement).
+- Static rings — in a `CanvasCommandList`, hover/selection on top.
+- Segments < 0.3 px are not drawn; text — `CanvasTextLayout` with fit check (FR-VIZ-06).
+- Palettes — `ChartPalette` (Core) per theme/HC; theme change → redraw. Device loss (`CreateResources`), DPI.
+- Accessibility (P1): `AutomationProperties.Name` + `RaiseNotificationEvent` on selection change (FR-VIZ-07).
 
-## ARC-10 Категории (Core) — `FileCategoryClassifier`
-Порядок классификации — FR-LIST-03. `categories.json` — embedded resource: `version`, цвет категории, расширения. Стартовый набор (расширить до ~300, владелец проверяет):
-| Категория | Примеры |
+## ARC-10 Categories (Core) — `FileCategoryClassifier`
+Classification order — FR-LIST-03. `categories.json` — embedded resource: `version`, category color, extensions. Starter set (expand to ~300, owner reviews):
+| Category | Examples |
 |---|---|
-| Видео | mp4 mkv avi mov wmv webm m4v mpg mpeg ts m2ts flv 3gp |
-| Аудио | mp3 flac wav aac m4a ogg opus wma aiff alac mid |
-| Изображения | jpg jpeg png gif bmp tif tiff webp heic heif raw cr2 cr3 nef arw dng psd svg ico |
-| Документы | pdf doc docx xls xlsx ppt pptx odt ods odp rtf txt md epub djvu one |
-| Архивы | zip 7z rar tar gz tgz bz2 xz zst cab lz4 |
-| Образы дисков и ВМ | iso img vhd vhdx vmdk vdi qcow2 wim esd avhdx |
-| Программы и библиотеки | exe dll msi msix appx sys ocx so jar apk |
-| Код и dev-артефакты | cs cpp h py js ts java go rs pdb obj lib nupkg snupkg o class ipch |
-| Базы данных | db sqlite sqlite3 mdf ldf ndf bak pst ost accdb mdb |
-| Системные | атрибут System; etl evtx dmp tmp log cache |
-| Прочее | всё остальное |
+| Video | mp4 mkv avi mov wmv webm m4v mpg mpeg ts m2ts flv 3gp |
+| Audio | mp3 flac wav aac m4a ogg opus wma aiff alac mid |
+| Images | jpg jpeg png gif bmp tif tiff webp heic heif raw cr2 cr3 nef arw dng psd svg ico |
+| Documents | pdf doc docx xls xlsx ppt pptx odt ods odp rtf txt md epub djvu one |
+| Archives | zip 7z rar tar gz tgz bz2 xz zst cab lz4 |
+| Disk and VM images | iso img vhd vhdx vmdk vdi qcow2 wim esd avhdx |
+| Programs and libraries | exe dll msi msix appx sys ocx so jar apk |
+| Code and dev artifacts | cs cpp h py js ts java go rs pdb obj lib nupkg snupkg o class ipch |
+| Databases | db sqlite sqlite3 mdf ldf ndf bak pst ost accdb mdb |
+| System | System attribute; etl evtx dmp tmp log cache |
+| Other | everything else |
 
-Fallback `AssocGetPerceivedType` — в Windows-слое, кэш на расширение.
+Fallback `AssocGetPerceivedType` — in the Windows layer, cached per extension.
 
-## ARC-11 Shell-операции (Windows) — `IShellService`
-Все вызовы — на выделенном STA-потоке с очередью сообщений (`StaThread`).
+## ARC-11 Shell operations (Windows) — `IShellService`
+All calls — on a dedicated STA thread with a message queue (`StaThread`).
 
-| Операция | API |
+| Operation | API |
 |---|---|
-| Открыть | `ShellExecuteExW`, действие по умолчанию (ADR-018); предупреждение для незагруженных облачных — во ViewModel |
-| Показать в Проводнике | `SHParseDisplayName` → группировка по родителю (`ExplorerSelection.Group`) → `SHOpenFolderAndSelectItems` на группу; fallback `explorer.exe /select,` |
-| Свойства | `SHObjectProperties(hwnd, SHOP_FILEPATH, path, null)` — один объект |
-| Открыть Корзину | `shell:RecycleBinFolder` |
-| Нативное меню (P2) | `SHBindToParent` → `IShellFolder.GetUIObjectOf(IContextMenu)` → `TrackPopupMenuEx`; сабклассинг WndProc для `IContextMenu2/3` |
+| Open | `ShellExecuteExW`, default verb (ADR-018); warning for cloud files not downloaded (online-only) — in the ViewModel |
+| Show in File Explorer | `SHParseDisplayName` → grouping by parent (`ExplorerSelection.Group`) → `SHOpenFolderAndSelectItems` per group; fallback `explorer.exe /select,` |
+| Properties | `SHObjectProperties(hwnd, SHOP_FILEPATH, path, null)` — single object |
+| Open Recycle Bin | `shell:RecycleBinFolder` |
+| Native menu (P2) | `SHBindToParent` → `IShellFolder.GetUIObjectOf(IContextMenu)` → `TrackPopupMenuEx`; WndProc subclassing for `IContextMenu2/3` |
 
-**Конвейер удаления (FR-ACT-06, ADR-013, ADR-017) — источник истины:**
-0. **Доступность команды** (при смене выделения): для каждого объекта — `DeletionPolicy` (5.8) на каноническом пути и пригодность для Корзины (п. 3). Хотя бы один Block, «нельзя в Корзину» или том недоступен → «Удалить» недоступна с подсказкой. Сведения о Корзине тома кэшируются на время скана.
-1. **Политика повторно** перед операцией: Block → не удалять, причина в итоге.
-2. **Существование:** открыть с `FILE_READ_ATTRIBUTES | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS` (облачные — тоже можно: только атрибуты) → сравнить FileId (у файлов — и размер + LastWrite) с моделью. Расхождение → не удалять, «объект изменился после сканирования».
-3. **Пригодность для Корзины:** том локальный Fixed или Removable с NTFS/ReFS/exFAT/FAT32, `SHQueryRecycleBinW(root)` успешен, полный путь < 260; сетевые пути непригодны.
-4. **Операция:** `IFileOperation` (CLSID_FileOperation) на STA-потоке; `SetOwnerWindow(hwnd)`; флаги `FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING`. `FOFX_ADDUNDORECORD` не использовать до P3.
-5. **Страховка:** в `IFileOperationProgressSink.PreDeleteItem(dwFlags, item)` нет `TSF_DELETE_RECYCLE_IF_POSSIBLE` (0x80) → вернуть `COPYENGINE_E_USER_CANCELLED`. Это останавливает **весь остаток** операции (ADR-013), поэтому операция повторяется без этого объекта, а он — в итог «не удалось: Корзина недоступна».
-6. **Итог** — по объектам из `PostDeleteItem(hrDelete, psiNewlyCreated)`, а не по `PerformOperations`. Успех — `SUCCEEDED(hrDelete)` (не `== S_OK`: при перемещении приходит `0x00270008`): `psiNewlyCreated != null` → в Корзине; без него → уничтожено — ошибка страховки, лог Error. Неуспех (занят — `0x80270027`, нет прав) → «Не удалось удалить» с текстом Windows. Отмена пользователем — через sink между объектами.
+**Deletion pipeline (FR-ACT-06, ADR-013, ADR-017) — source of truth:**
+0. **Command availability** (on selection change): for each object — `DeletionPolicy` (5.8) on the canonical path and Recycle Bin eligibility (step 3). At least one Block, "cannot go to Recycle Bin" or volume unavailable → "Delete" is disabled with a hint. Volume Recycle Bin info is cached for the duration of the scan.
+1. **Policy again** before the operation: Block → do not delete, reason in the result.
+2. **Existence:** open with `FILE_READ_ATTRIBUTES | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS` (cloud files too: attributes only) → compare FileId (for files — also size + LastWrite) with the model. Mismatch → do not delete, "object changed after scanning".
+3. **Recycle Bin eligibility:** volume is local Fixed or Removable with NTFS/ReFS/exFAT/FAT32, `SHQueryRecycleBinW(root)` succeeds, full path < 260; network paths are ineligible.
+4. **Operation:** `IFileOperation` (CLSID_FileOperation) on the STA thread; `SetOwnerWindow(hwnd)`; flags `FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING`. Do not use `FOFX_ADDUNDORECORD` until P3.
+5. **Safeguard:** in `IFileOperationProgressSink.PreDeleteItem(dwFlags, item)`, no `TSF_DELETE_RECYCLE_IF_POSSIBLE` (0x80) → return `COPYENGINE_E_USER_CANCELLED`. This stops **the entire remainder** of the operation (ADR-013), so the operation is repeated without that object, and it goes to the result as "failed: Recycle Bin unavailable".
+6. **Result** — per object from `PostDeleteItem(hrDelete, psiNewlyCreated)`, not from `PerformOperations`. Success — `SUCCEEDED(hrDelete)` (not `== S_OK`: a move returns `0x00270008`): `psiNewlyCreated != null` → in Recycle Bin; without it → destroyed — safeguard failure, Error log. Failure (in use — `0x80270027`, access denied) → "Could not delete" with the Windows text. User cancellation — via the sink between objects.
 
-## ARC-12 Защищённые пути (Core) — `DeletionPolicy`
-Чистая функция `Evaluate(canonicalPath, attributes, KnownPaths) → Allow | Warn(reason) | Block(reason, hint)`. Списки — FR-ACT-08. `KnownPaths` (Windows, профили, Known Folders, папки приложения и данных) — из Windows-слоя (`SHGetKnownFolderPath`, `ProfileList` в реестре — только чтение). Канонизация — `PathCanonicalizer` (Windows): `GetFinalPathNameByHandleW` + `GetLongPathNameW`, регистр, завершающие символы.
+## ARC-12 Protected paths (Core) — `DeletionPolicy`
+Pure function `Evaluate(canonicalPath, attributes, KnownPaths) → Allow | Warn(reason) | Block(reason, hint)`. Lists — FR-ACT-08. `KnownPaths` (Windows, profiles, Known Folders, app and data folders) — from the Windows layer (`SHGetKnownFolderPath`, `ProfileList` in the registry — read only). Canonicalization — `PathCanonicalizer` (Windows): `GetFinalPathNameByHandleW` + `GetLongPathNameW`, case, trailing characters.
 
-## ARC-13 Интеграция с Проводником (Windows) — `IExplorerIntegration`
-Источник истины по ключам реестра; читать и писать — только их. Для каждого `<base>` из `Directory`, `Directory\Background`, `Drive`:
+## ARC-13 File Explorer integration (Windows) — `IExplorerIntegration`
+Source of truth for registry keys; read and write only these. For each `<base>` of `Directory`, `Directory\Background`, `Drive`:
 ```
 HKCU\Software\Classes\<base>\shell\FreeSpaceManager
-    (Default)/MUIVerb = "Анализировать занятое место" (на языке UI)
+    (Default)/MUIVerb = "Analyze disk usage" (in the UI language)
     Icon              = "<exe>,0"
     MultiSelectModel  = "Single"
     \command (Default) = "<exe>" "%V"
 ```
-Для диска приходит `C:"` → нормализуется (FR-SCAN-02). Регистрация/снятие — из настроек и CLI (FR-INT-01); при смене языка — перерегистрация.
+For a drive, `C:"` arrives → normalized (FR-SCAN-02). Registration/removal — from settings and CLI (FR-INT-01); on language change — re-registration.
 
-## ARC-14 Настройки и язык
-Настройки — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Язык: `ApplicationLanguages.PrimaryLanguageOverride` задаётся **при каждом старте до загрузки ресурсов** (в unpackaged не сохраняется); смена — после перезапуска.
+## ARC-14 Settings and language
+Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: `ApplicationLanguages.PrimaryLanguageOverride` is set **on every start before resources load** (not persisted in unpackaged); a change takes effect after restart.
 
-## ARC-15 Логирование и ошибки
-Serilog → `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-{pid}-.log` (файл на процесс, ротация по дням и 5 МБ, 10 файлов; при старте удалять старше 14 дней). Уровень Information; полные пути — только Debug. Глобальные обработчики `Application.UnhandledException`, `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` → лог + `ContentDialog`. Диагностика: `FSM_UI_LAG_PROBE=1` — детектор задержек UI-потока, `FSM_LOG_DEBUG=1` — уровень Debug.
+## ARC-15 Logging and errors
+Serilog → `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-{pid}-.log` (file per process, rolling by day and 5 MB, 10 files; at startup delete those older than 14 days). Level Information; full paths — Debug only. Global handlers `Application.UnhandledException`, `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` → log + `ContentDialog`. Diagnostics: `FSM_UI_LAG_PROBE=1` — UI thread stall detector, `FSM_LOG_DEBUG=1` — Debug level.
 
-## ARC-16 Внутренние под-бюджеты
-Пользовательские бюджеты — NFR-PERF-01..06. Ориентиры: hit-test ≤ 0,1 мс; `CanvasCommandList` после смены фокуса ≤ 16 мс; прогресс ≤ 10 раз/с.
+## ARC-16 Internal sub-budgets
+User-facing budgets — NFR-PERF-01..06. Targets: hit-test ≤ 0.1 ms; `CanvasCommandList` after focus change ≤ 16 ms; progress ≤ 10 times/s.
 
-## ARC-17 Известные ограничения
-- Под админом drag&drop из Проводника и `StartDragAsync` не работают (UIPI); старые `Windows.Storage.Pickers` — тоже, поэтому только `Microsoft.Windows.Storage.Pickers`.
-- Shell API ненадёжны для путей ≥ 260 и имён с точкой/пробелом в конце → удаление недоступно (5.7 п. 3), остальные действия при отказе показывают причину.
-- Удаление в Корзину не освобождает место до её очистки (ADR-010).
-- Размеры открытых на запись файлов в записях каталога могут быть устаревшими.
-- ADS не учитываются в P1.
-- `System Volume Information` недоступна → попадает в «неучтённое».
-- Перечисление незагруженной облачной папки подтягивает из облака список имён (не содержимое).
-- Symlink в тестах без Developer Mode/админа не создать → такие тесты `Inconclusive`.
-- Defender ненадолго держит только что записанные файлы → очистка в тестах с повторами (до 2 с).
+## ARC-17 Known limitations
+- As admin, drag&drop from File Explorer and `StartDragAsync` do not work (UIPI); the old `Windows.Storage.Pickers` neither, hence only `Microsoft.Windows.Storage.Pickers`.
+- Shell APIs are unreliable for paths ≥ 260 and names ending in a dot/space → deletion disabled (5.7 step 3), other actions show the reason on failure.
+- Deleting to the Recycle Bin does not free space until it is emptied (ADR-010).
+- Sizes of files open for writing may be stale in directory entries.
+- ADS are not counted in P1.
+- `System Volume Information` is inaccessible → ends up in "unaccounted".
+- Enumerating a cloud folder not downloaded pulls the list of names (not contents) from the cloud.
+- Symlinks cannot be created in tests without Developer Mode/admin → such tests are `Inconclusive`.
+- Defender briefly holds just-written files → test cleanup with retries (up to 2 s).
 
-## ARC-18 Факты Windows (справка; [не проверено] — проверить перед использованием)
-- `FileSystemEnumerable<T>` использует `FileFullDirectoryInformation` с буфером 4 КБ и не отдаёт AllocationSize и FileId.
-- `FSCTL_ENUM_USN_DATA` не даёт размеров → MFT-режиму нужен разбор `$MFT`. Ускорение MFT ~10–50× **[не проверено]**.
-- Облачные атрибуты: `RECALL_ON_DATA_ACCESS` 0x400000, `RECALL_ON_OPEN` 0x40000, `OFFLINE` 0x1000.
-- `GetFileInformationByName` помечена как prerelease, минимальная ОС в документации не указана (ожидается Win11 24H2+) **[не проверено]**; на стенде (26200) работает.
-- `%V` в ключах меню Проводника на Learn не описан **[не проверено]**; на практике работает для Directory, Directory\Background, Drive.
-- `SHOpenFolderAndSelectItems` выделяет только в пределах одной папки; `SHObjectProperties` — один объект.
-- Toolkit DataGrid не портирован в 8.x, Labs DataTable — prerelease → `WinUI.TableView`.
+## ARC-18 Windows facts (reference; [not verified] — verify before use)
+- `FileSystemEnumerable<T>` uses `FileFullDirectoryInformation` with a 4 KB buffer and does not return AllocationSize or FileId.
+- `FSCTL_ENUM_USN_DATA` gives no sizes → MFT mode needs `$MFT` parsing. MFT speedup ~10–50× **[not verified]**.
+- Cloud attributes: `RECALL_ON_DATA_ACCESS` 0x400000, `RECALL_ON_OPEN` 0x40000, `OFFLINE` 0x1000.
+- `GetFileInformationByName` is marked prerelease, minimum OS not stated in docs (Win11 24H2+ expected) **[not verified]**; works on the test bench (26200).
+- `%V` in File Explorer menu keys is not documented on Learn **[not verified]**; in practice works for Directory, Directory\Background, Drive.
+- `SHOpenFolderAndSelectItems` selects only within a single folder; `SHObjectProperties` — single object.
+- Toolkit DataGrid not ported to 8.x, Labs DataTable — prerelease → `WinUI.TableView`.

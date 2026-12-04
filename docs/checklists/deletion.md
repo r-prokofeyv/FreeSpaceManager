@@ -1,18 +1,18 @@
-# Удаление в Корзину (FR-ACT-06, FR-ACT-08, ADR-013, ADR-017) — этап I3.2–I3.5
+# Delete to Recycle Bin (FR-ACT-06, FR-ACT-08, ADR-013, ADR-017) — stage I3.2–I3.5
 
-Все объекты — во временной папке `%TEMP%\FsmCheck-<GUID>`. Корзину не очищать; о помещённых туда файлах сообщить владельцу.
+All objects live in the temp folder `%TEMP%\FsmCheck-<GUID>`. Do not empty the Recycle Bin; tell the owner about files placed there.
 
-| # | Сценарий | Ожидание | Итог |
+| # | Scenario | Expected | Result |
 |---|---|---|---|
-| 1 | В Корзину, обычный файл и папка | Перемещены, `psiNewlyCreated != null`, нет диалогов shell; цифры уменьшились без пересканирования | ☐ |
-| 2 | Отмена в диалоге подтверждения | Ничего не удалено | ☐ |
-| 3 | Файл занят другим процессом | «Не удалось удалить» с причиной, остальные объекты удалены, без диалога shell | ☐ |
-| 4 | Путь ≥ 260 символов | Кнопка «Удалить» недоступна, подсказка с причиной | ☐ |
-| 5 | Том без Корзины / сетевой путь | Кнопка недоступна, подсказка «на этом диске нет Корзины» | ☐ |
-| 6 | Защищённый путь (`C:\Windows`, корень диска, Документы) | Кнопка недоступна, подсказка с причиной | ☐ |
-| 7 | Путь категории Warn (`AppData\…`) | Удаление возможно, в диалоге жёлтое предупреждение | ☐ |
-| 8 | Файл изменён после скана | Не удалён, причина «изменился после сканирования» | ☐ |
-| 9 | Удалена текущая папка | Фокус перешёл к ближайшему существующему предку | ☐ |
-| 10 | `SetOwnerWindow(hwnd)` окна приложения | Ни одного диалога shell (повтор S2 с реальным окном) | ☐ |
-| 11 | Том извлечён после скана | Действия отключены, InfoBar «Том недоступен» (NFR-REL-03) | ☐ |
-| 12 | *По желанию:* `PreDeleteItem` на томе без Корзины (флешка/VHD владельца) | Вызывается без `TSF_DELETE_RECYCLE_IF_POSSIBLE` до удаления; вето отменяет удаление | ☐ не блокирует |
+| 1 | To Recycle Bin, a regular file and a folder | Moved, `psiNewlyCreated != null`, no shell dialogs; figures decreased without rescanning | ☐ |
+| 2 | Cancel in the confirmation dialog | Nothing deleted | ☐ |
+| 3 | File locked by another process | "Could not delete" with the reason, other objects deleted, no shell dialog | ☐ |
+| 4 | Path ≥ 260 characters | "Delete" button disabled, tooltip with the reason | ☐ |
+| 5 | Volume without a Recycle Bin / network path | Button disabled, tooltip "this drive has no Recycle Bin" | ☐ |
+| 6 | Protected path (`C:\Windows`, drive root, Documents) | Button disabled, tooltip with the reason | ☐ |
+| 7 | Path of category Warn (`AppData\…`) | Deletion possible, yellow warning in the dialog | ☐ |
+| 8 | File changed after the scan | Not deleted, reason "changed after scanning" | ☐ |
+| 9 | Current folder deleted | Focus moved to the nearest existing ancestor | ☐ |
+| 10 | `SetOwnerWindow(hwnd)` of the app window | No shell dialogs at all (repeat of S2 with a real window) | ☐ |
+| 11 | Volume ejected after the scan | Actions disabled, InfoBar "Volume unavailable" (NFR-REL-03) | ☐ |
+| 12 | *Optional:* `PreDeleteItem` on a volume without a Recycle Bin (owner's USB stick/VHD) | Called without `TSF_DELETE_RECYCLE_IF_POSSIBLE` before deletion; a veto cancels deletion | ☐ non-blocking |

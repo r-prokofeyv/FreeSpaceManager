@@ -1,45 +1,45 @@
-# Видение продукта — FreeSpaceManager
+# Product vision — FreeSpaceManager
 
-> Зачем программа и для кого. Утверждено владельцем; при изменении целей сначала правится этот документ, затем требования.
+> Why the program exists and for whom. Approved by the owner; when goals change, this document is edited first, then the requirements.
 
-## VIS-01 Проблема
-Место на диске заканчивается, а пользователь не знает, **где** оно. Проводник не показывает размеры папок, «Параметры → Память» показывает только грубые категории. Нужен инструмент, который быстро отвечает на вопрос «что занимает место» и позволяет **сразу** с этим что-то сделать (открыть в Проводнике, удалить в Корзину).
+## VIS-01 Problem
+Disk space is running out, and the user does not know **where** it went. File Explorer does not show folder sizes, "Settings → Storage" shows only coarse categories. A tool is needed that quickly answers "what takes up the space" and lets you **immediately** do something about it (open in File Explorer, delete to the Recycle Bin).
 
-## VIS-02 Пользователь
-Один пользователь — опытный разработчик/пользователь Windows 11. Личное использование, без публикации в Microsoft Store, без телеметрии.
+## VIS-02 User
+A single user — an experienced Windows 11 developer/user. Personal use, no Microsoft Store publishing, no telemetry.
 
-## VIS-03 Ценностное предложение (killer feature)
-**Наглядная интерактивная карта размеров.** Радиальная диаграмма (sunburst, развитие идеи программы Scanner) с переходом внутрь по клику, анимацией, хлебными крошками и связанным списком. Альтернативный вид — treemap. Путь от «вижу» до «удалил/открыл» — 2–3 действия.
+## VIS-03 Value proposition (killer feature)
+**A visual interactive size map.** A radial diagram (sunburst, building on the idea of the Scanner program) with click-to-drill-down, animation, breadcrumbs and a linked list. Alternative view — treemap. The path from "I see it" to "deleted/opened" is 2–3 actions.
 
-## VIS-04 Цели
-| # | Цель | Метрика |
+## VIS-04 Goals
+| # | Goal | Metric |
 |---|------|---------|
-| G1 | Быстро найти крупное | Найти 5 крупнейших объектов и удалить один ≤ 30 с после окончания скана (прогон в конце этапа I4) |
-| G2 | Быстрое сканирование | NFR-PERF-01 |
-| G3 | Безопасная очистка | Только Корзина по умолчанию, подтверждение, защищённые пути (FR-ACT-06..08, NFR-SAFE) |
-| G4 | Лёгкость | NFR-PERF-02, NFR-PERF-03 |
-| G5 | Анализ любой папки | Диск, папка, drag&drop, аргумент, контекстное меню Проводника (FR-SCAN-01/02, FR-INT-01/02) |
+| G1 | Find large items fast | Find the 5 largest items and delete one ≤ 30 s after the scan ends (run at the end of stage I4) |
+| G2 | Fast scanning | NFR-PERF-01 |
+| G3 | Safe cleanup | Recycle Bin only by default, confirmation, protected paths (FR-ACT-06..08, NFR-SAFE) |
+| G4 | Lightweight | NFR-PERF-02, NFR-PERF-03 |
+| G5 | Analyze any folder | Drive, folder, drag&drop, argument, File Explorer context menu (FR-SCAN-01/02, FR-INT-01/02) |
 
-## VIS-05 Не-цели
-- Публикация в Store, MSIX-подпись, автообновление, инсталлятор.
-- Сканирование облачных хранилищ через их API (OneDrive-заглушки на локальном диске учитываются корректно и не скачиваются).
+## VIS-05 Non-goals
+- Store publishing, MSIX signing, auto-update, installer.
+- Scanning cloud storage through their APIs (OneDrive placeholders on the local drive are counted correctly and not downloaded).
 - Linux/macOS.
-- Автоматическая «чистка мусора» в один клик — приложение показывает, пользователь выбирает.
-- Телеметрия, аккаунты, лицензии, любые интернет-сервисы.
+- One-click automatic "junk cleanup" — the app shows, the user chooses.
+- Telemetry, accounts, licenses, any internet services.
 
-## VIS-06 Ограничения
-- Только Windows 11 (22H2+), x64 (ARM64 собирается, не тестируется).
+## VIS-06 Constraints
+- Windows 11 (22H2+) only, x64 (ARM64 builds, not tested).
 - WinUI 3 / Windows App SDK 2.x, C#, .NET 10 LTS.
-- Unpackaged, self-contained, «скопировал папку — запустил».
-- Без прав администратора по умолчанию; режим администратора — Фаза 2.
+- Unpackaged, self-contained, "copy the folder — run".
+- No administrator rights by default; administrator mode — Phase 2.
 
-## VIS-07 Образцы (только идеи; код GPL-проектов не копировать)
-| Продукт | Что взять |
+## VIS-07 References (ideas only; do not copy code from GPL projects)
+| Product | What to take |
 |---|---|
-| WizTree | Вкладка крупнейших файлов, список расширений, экспорт CSV, «неучтённое» место |
-| WinDirStat (GPLv3 — только идеи) | Связанные виды (treemap + sunburst), «Physical Size», MFT-режим |
-| SpaceSniffer | Синтаксис фильтров `*.jpg;>1mb;<3months` — для поиска P2 |
-| DaisyDisk | Модель взаимодействия: клик = зум, центр = вверх, hover ↔ сайдбар, «N мелких объектов» |
-| ncdu/gdu | Сортированный список с полосами долей |
+| WizTree | Largest files tab, extensions list, CSV export, "unaccounted" space |
+| WinDirStat (GPLv3 — ideas only) | Linked views (treemap + sunburst), "Physical Size", MFT mode |
+| SpaceSniffer | Filter syntax `*.jpg;>1mb;<3months` — for P2 search |
+| DaisyDisk | Interaction model: click = zoom, center = up, hover ↔ sidebar, "N small items" |
+| ncdu/gdu | Sorted list with share bars |
 
-Решения владельца — в ADR (decisions.md), этапы и фазы — в plan.md.
+Owner decisions — in ADRs (decisions.md), stages and phases — in plan.md.
