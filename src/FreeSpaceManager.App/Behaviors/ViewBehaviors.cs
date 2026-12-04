@@ -145,6 +145,37 @@ public static class BreadcrumbBehaviors
     }
 }
 
+/// <summary><c>ListViewBase.ItemClick</c> → command with the clicked item ("Types": click → files of the category, FR-LIST-03).</summary>
+public static class ItemClickBehaviors
+{
+    public static readonly DependencyProperty CommandProperty = DependencyProperty.RegisterAttached(
+        "Command", typeof(ICommand), typeof(ItemClickBehaviors), new PropertyMetadata(null, OnChanged));
+
+    private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
+        "Hooked", typeof(bool), typeof(ItemClickBehaviors), new PropertyMetadata(false));
+
+    public static ICommand? GetCommand(DependencyObject o) => (ICommand?)o?.GetValue(CommandProperty);
+
+    public static void SetCommand(DependencyObject o, ICommand? value) => o?.SetValue(CommandProperty, value);
+
+    private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is ListViewBase list && !(bool)list.GetValue(HookedProperty))
+        {
+            list.SetValue(HookedProperty, true);
+            list.IsItemClickEnabled = true;
+            list.ItemClick += (s, args) =>
+            {
+                var command = GetCommand((DependencyObject)s);
+                if (command?.CanExecute(args.ClickedItem) == true)
+                {
+                    command.Execute(args.ClickedItem);
+                }
+            };
+        }
+    }
+}
+
 /// <summary>
 /// Dragging a folder onto the window (FR-SCAN-02): folder → scan, any other object → notification.
 /// As admin, drag&amp;drop from File Explorer does not work (UIPI, ARC-17).
@@ -288,7 +319,10 @@ public static class SelectionBehaviors
     }
 }
 
-/// <summary>Details <c>SelectorBar</c> (UX-02): the second item is "Large files" → <see cref="ResultsViewModel.IsLargeFilesTab"/>.</summary>
+/// <summary>
+/// Details <c>SelectorBar</c> (UX-02): item index = <see cref="DetailsTab"/> ↔ <see cref="ResultsViewModel.SelectedTab"/>, both ways
+/// (a click in "Types" opens "Large files", FR-LIST-03).
+/// </summary>
 public static class DetailsTabBehavior
 {
     public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
@@ -296,6 +330,10 @@ public static class DetailsTabBehavior
 
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
         "Hooked", typeof(bool), typeof(DetailsTabBehavior), new PropertyMetadata(false));
+
+    /// <summary>VM → bar handler of this bar (one instance, so it can be unsubscribed from the previous result screen).</summary>
+    private static readonly DependencyProperty HandlerProperty = DependencyProperty.RegisterAttached(
+        "Handler", typeof(object), typeof(DetailsTabBehavior), new PropertyMetadata(null));
 
     public static ResultsViewModel? GetResults(DependencyObject o) => (ResultsViewModel?)o?.GetValue(ResultsProperty);
 
@@ -313,17 +351,36 @@ public static class DetailsTabBehavior
             bar.SetValue(HookedProperty, true);
             bar.SelectionChanged += (s, _) =>
             {
-                if (GetResults(s) is { } results)
+                if (GetResults(s) is { } results && s.Items.IndexOf(s.SelectedItem) is >= 0 and var index)
                 {
-                    results.IsLargeFilesTab = s.Items.IndexOf(s.SelectedItem) == 1;
+                    results.SelectedTab = (DetailsTab)index;
                 }
             };
+        }
+
+        if (bar.GetValue(HandlerProperty) is not System.ComponentModel.PropertyChangedEventHandler handler)
+        {
+            handler = (sender, args) =>
+            {
+                if (args.PropertyName == nameof(ResultsViewModel.SelectedTab) && sender is ResultsViewModel r
+                    && (int)r.SelectedTab < bar.Items.Count && bar.SelectedItem != bar.Items[(int)r.SelectedTab])
+                {
+                    bar.SelectedItem = bar.Items[(int)r.SelectedTab];
+                }
+            };
+            bar.SetValue(HandlerProperty, handler);
+        }
+
+        if (e.OldValue is ResultsViewModel old)
+        {
+            old.PropertyChanged -= handler;
         }
 
         // A new result screen starts on the tab the user left open.
         if (e.NewValue is ResultsViewModel results && bar.Items.Count > 1)
         {
-            results.IsLargeFilesTab = bar.Items.IndexOf(bar.SelectedItem) == 1;
+            results.SelectedTab = (DetailsTab)Math.Max(0, bar.Items.IndexOf(bar.SelectedItem));
+            results.PropertyChanged += handler;
         }
     }
 }

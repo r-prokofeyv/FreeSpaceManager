@@ -1,18 +1,75 @@
 namespace FreeSpaceManager.Core.Model;
 
+/// <summary>File filter for queries: extension id (<see cref="FileTree.GetExtensionId"/>) and FILE_ATTRIBUTE_*.</summary>
+public delegate bool FileFilter(int extensionId, uint attributes);
+
 public sealed partial class FileTree
 {
+    /// <summary>Number of extension ids (id 0 — no extension).</summary>
+    public int ExtensionCount => _extensions.Count;
+
+    /// <summary>Extension by id: lower case, no dot ("" for id 0).</summary>
+    public string GetExtensionAt(int extensionId) => _extensions[extensionId];
+
+    /// <summary>Extension id of the node (0 — none or a directory).</summary>
+    public int GetExtensionId(NodeId id) => _nodes[Resolve(id)].ExtId;
+
+    /// <summary>
+    /// Size and count of files inside <paramref name="ancestor"/> (all levels) per extension id, separately for files with the
+    /// <c>System</c> attribute (FR-LIST-03, FR-LIST-04). Skips the same nodes as <see cref="GetLargestFiles"/>. Read-only (FR-MODEL-01).
+    /// </summary>
+    public FileTotals GetFileTotals(NodeId ancestor, SizeMode mode, CancellationToken cancellationToken = default)
+    {
+        int start = Resolve(ancestor);
+        var totals = new FileTotals(_extensions.Count);
+        int end = _nodes.Count;
+
+        // A child slot is always after its parent (ADR-016): one sequential pass marks the subtree — faster than a DFS
+        // over scattered siblings (NFR-PERF-06).
+        bool[] inside = System.Buffers.ArrayPool<bool>.Shared.Rent(end - start);
+        try
+        {
+            inside[0] = true;
+            for (int i = start + 1; i < end; i++)
+            {
+                if ((i & 0xFFFF) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                ref Node n = ref _nodes[i];
+                int parent = n.Parent - start;
+                bool within = parent >= 0 && inside[parent] && (n.Flags & NodeTraits.Removed) == 0;
+                inside[i - start] = within;
+                if (within && (n.Flags & (NodeTraits.Directory | NodeTraits.HardLinkDup | NodeTraits.Virtual)) == 0)
+                {
+                    totals.Add(n.ExtId, (n.Attributes & FileAttributeBits.System) != 0, mode == SizeMode.Logical ? n.Logical : n.Allocated);
+                }
+            }
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<bool>.Shared.Return(inside);
+        }
+
+        return totals;
+    }
+
     /// <summary>
     /// The <paramref name="count"/> largest files inside <paramref name="ancestor"/> (all levels), largest first (FR-LIST-02).
     /// Ties: lower slot index first. Skips directories, additional hard links (the size is counted at the owner)
-    /// and the virtual "unaccounted" node.
+    /// and the virtual "unaccounted" node; with <paramref name="filter"/> — also files it rejects (FR-LIST-03).
     /// </summary>
     /// <remarks>
     /// Read-only; the caller guarantees no concurrent mutation (single writer, FR-MODEL-01).
     /// When <paramref name="mode"/> matches <see cref="SortMode"/>, siblings are visited largest first,
     /// so subtrees smaller than the current N-th file are skipped (NFR-PERF-06).
     /// </remarks>
-    public IReadOnlyList<NodeId> GetLargestFiles(NodeId ancestor, int count, SizeMode mode, CancellationToken cancellationToken = default)
+    public IReadOnlyList<NodeId> GetLargestFiles(NodeId ancestor, int count, SizeMode mode, CancellationToken cancellationToken = default) =>
+        GetLargestFiles(ancestor, count, mode, null, cancellationToken);
+
+    /// <inheritdoc cref="GetLargestFiles(NodeId, int, SizeMode, CancellationToken)"/>
+    public IReadOnlyList<NodeId> GetLargestFiles(NodeId ancestor, int count, SizeMode mode, FileFilter? filter, CancellationToken cancellationToken = default)
     {
         int start = Resolve(ancestor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
@@ -49,7 +106,8 @@ public sealed partial class FileTree
                 {
                     stack.Push(c);
                 }
-                else if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Virtual | NodeTraits.Removed)) == 0)
+                else if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Virtual | NodeTraits.Removed)) == 0
+                    && (filter is null || filter(n.ExtId, n.Attributes)))
                 {
                     if (heap.Count < count)
                     {

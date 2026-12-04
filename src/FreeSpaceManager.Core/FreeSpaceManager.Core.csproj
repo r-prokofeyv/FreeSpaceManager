@@ -5,6 +5,9 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Categories\categories.json" LogicalName="FreeSpaceManager.Core.Categories.categories.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="FreeSpaceManager.Core.Tests" />
   </ItemGroup>
 </Project>

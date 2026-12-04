@@ -120,22 +120,16 @@ Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeou
 - Accessibility (P1): `AutomationProperties.Name` + `RaiseNotificationEvent` on selection change (FR-VIZ-07).
 
 ## ARC-10 Categories (Core) — `FileCategoryClassifier`
-Classification order — FR-LIST-03. `categories.json` — embedded resource: `version`, category color, extensions. Starter set (expand to ~300, owner reviews):
-| Category | Examples |
+Classification order — FR-LIST-03. The main source is Windows: `AssocGetPerceivedType` in the Windows layer (`PerceivedTypeHint : IFileTypeHint`), cached per extension: video, audio, image → same; text, document → Documents; compressed → Archives; application → Programs; system → System; others → no hint ("Other"). `categories.json` — embedded resource: `version`, the color of each of the 8 categories, and a short correction table (each extension in one category; the loader rejects duplicates) — only extensions Windows does not know or perceives wrongly (checked on the owner's machine: no type for pdf, xlsx, pptx, epub, md, dll, psd, iso; `ts` is "text"):
+| Category | Corrections |
 |---|---|
-| Video | mp4 mkv avi mov wmv webm m4v mpg mpeg ts m2ts flv 3gp |
-| Audio | mp3 flac wav aac m4a ogg opus wma aiff alac mid |
-| Images | jpg jpeg png gif bmp tif tiff webp heic heif raw cr2 cr3 nef arw dng psd svg ico |
-| Documents | pdf doc docx xls xlsx ppt pptx odt ods odp rtf txt md epub djvu one |
-| Archives | zip 7z rar tar gz tgz bz2 xz zst cab lz4 |
-| Disk and VM images | iso img vhd vhdx vmdk vdi qcow2 wim esd avhdx |
-| Programs and libraries | exe dll msi msix appx sys ocx so jar apk |
-| Code and dev artifacts | cs cpp h py js ts java go rs pdb obj lib nupkg snupkg o class ipch |
-| Databases | db sqlite sqlite3 mdf ldf ndf bak pst ost accdb mdb |
-| System | System attribute; etl evtx dmp tmp log cache |
-| Other | everything else |
+| Video | ts mts m2ts |
+| Images | psd |
+| Documents | pdf doc docx xls xlsx ppt pptx odt ods odp rtf epub md djvu |
+| Programs | dll sys |
+| Audio, Archives, System, Other | — (Windows; System also by the attribute) |
 
-Fallback `AssocGetPerceivedType` — in the Windows layer, cached per extension.
+`FileCategoryClassifier.MapExtensions` gives a category per extension id of the tree; the `System` attribute is applied per file. Totals: `FileTree.GetFileTotals` (one pass over slots, per extension id, `System` files apart) → `CategoryTotals`; files of a category — `GetLargestFiles` with a `FileFilter`.
 
 ## ARC-11 Shell operations (Windows) — `IShellService`
 All calls — on a dedicated STA thread with a message queue (`StaThread`).

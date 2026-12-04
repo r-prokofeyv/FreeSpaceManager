@@ -1,9 +1,11 @@
 using FreeSpaceManager.App.Views;
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Settings;
 using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
 using FreeSpaceManager.Presentation.ViewModels;
+using FreeSpaceManager.Windows.Categories;
 using FreeSpaceManager.Windows.Scanning;
 using FreeSpaceManager.Windows.Shell;
 using FreeSpaceManager.Windows.Volumes;
@@ -77,6 +79,7 @@ internal static class AppHost
             sp.GetRequiredService<DialogService>(),
             new ActionLog(sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ActionLog>>())));
 
+        builder.Services.AddSingleton(new FileCategoryClassifier(new PerceivedTypeHint()));
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
         return builder.Build();

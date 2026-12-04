@@ -52,8 +52,8 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 
 ## UX-07 Details pane
 - **Contents** (`ListView`, three-tier row): icon (folder/file/cloud/link/lock), name; size, %; share bar, files, date. Sorting — buttons above the list. Multi-selection.
-- **Large files** (`WinUI.TableView`): Name | Size | Folder | Category (extension until I4.2) | Modified; "at least [___] MB" + "N of M files"; header click sorts; multi-selection; menu, Enter, double click and Del as in "Contents".
-- **Categories**: colored tag, bar, size, count; click → files of the category.
+- **Large files** (`WinUI.TableView`): Name | Size | Folder | Category | Modified; "at least [___] MB" + "N of M files"; header click sorts; multi-selection; menu, Enter, double click and Del as in "Contents". Opened from "Types" — only that category, its name on a chip next to the filter (click on the chip — all files again; kept on focus change).
+- **Categories** (tab "Types"): colored tag, name, size, share, bar in the category color, count; only non-empty categories, largest first; no selection; click → "Large files" of the category.
 - **Extensions** (`WinUI.TableView`): .ext | Category | Size | Files | Average.
 
 ## UX-08 Deletion (as in File Explorer, ADR-017)

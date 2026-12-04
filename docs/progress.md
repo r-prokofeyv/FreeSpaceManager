@@ -117,6 +117,33 @@ A `subst` drive reports the volume of its target (`Q:` → `C:\`), so the watch 
 - **Placed in the Recycle Bin (not emptied, nothing restored):** `FsmCheck-7aa815be-d25e-4a8a-8e3c-eb20f8c50044-del.dat` (4 MB, zeros).
 - During the check, keystrokes for the filter box ("2.5 Enter", "Ctrl+A Backspace Enter") went to the app window but not into the box; no action was logged and no window opened. Later steps used UI Automation only.
 
+## Current item: I4.2 File types (2026-12-04) — confirmed by the owner 2026-12-04 (table as is, `iso` → "Other")
+
+### Owner decisions (2026-12-04)
+- Large groups only ("video — 300 GB"), no detail: Video, Audio, Images, Documents, Archives, Programs, System, Other. Disk images, Code, Databases removed.
+- The main source is Windows (`AssocGetPerceivedType`); `categories.json` is only a short correction table where Windows is silent or wrong. FR-LIST-03, ARC-10, plan.md changed with the owner's consent.
+
+### Done
+- **Core:** `FileCategory` (8 values), `FileCategoryClassifier` (order System attribute → corrections → Windows hint → Other; cache per extension; strict JSON loader), `categories.json` v2 (20 corrections + colors of the 8 categories, embedded), `CategoryTotals`; `FileTree.GetFileTotals` (one pass over slots), `GetLargestFiles` with a `FileFilter`, extension id accessors.
+- **Windows:** `PerceivedTypeHint` (`AssocGetPerceivedType`, registry read only).
+- **Presentation:** `CategoriesViewModel` (background build like "Large files", only while shown); `LargeFilesViewModel`: category filter (rebuilds the list), "Type" column = category; `ResultsViewModel.SelectedTab` (three tabs; "Types" hands the actions to the focus); the classifier comes from DI.
+- **App:** "Types" tab, chip "category ×" in "Large files", two-way tab sync, ru-RU / en-US strings (`Category_DiskImages`, `_Code`, `_Databases` removed; "Programs and libraries" → "Programs").
+- **ScanBench:** `model L` also measures "Types", now with the Windows hint as in the app (perf.md).
+- **Corrections:** pdf doc docx xls xlsx ppt pptx odt ods odp rtf epub md djvu → Documents; ts mts m2ts → Video; dll sys → Programs; psd → Images. `iso` is not in the table (Windows does not know it) → "Other". The owner reviews the table (plan.md "Awaiting owner").
+- **Tests:** Presentation tests use a fake Windows hint (`txt` → Documents, as Windows); classifier tests check the order and the corrections (`ts` → Video over the "text" hint, `pdf` → Documents, System attribute over all).
+
+### Checks
+| What | Result |
+|---|---|
+| Build | ✅ 0 warnings (Debug) |
+| Tests | ✅ 528/528 |
+| Coverage | Core 95.2% (`FileCategoryClassifier` 100%) |
+| Model L | ✅ "Types" 21.8 ms, top-1000 of a category 18.6 ms |
+| App by hand, NFR-PERF-04 probe | ☐ not run by the agent; owner |
+
+### Temporary folders, Recycle Bin, system
+- Nothing created on disk, nothing in the Recycle Bin; the registry is only read (`AssocGetPerceivedType`).
+
 ## Documentation — 2026-12-04 (at the owner's request)
 - Documents shortened by a third, duplicates and history removed; the spec review, I0 spike checklists and the empty reliability stub deleted (available in git).
 - Files named by meaning without numbers (`plan.md`, `requirements.md`, `architecture.md`, `ux.md`, `decisions.md`, `vision.md`); research split across `vision.md` (VIS-07), `architecture.md` (ARC-18), ADR-004; cold start — in `perf.md`; checklists named by topic.

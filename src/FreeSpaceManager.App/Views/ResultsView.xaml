@@ -336,12 +336,14 @@
                 <SelectorBar Grid.Row="1" b:DetailsTabBehavior.Results="{x:Bind ViewModel, Mode=OneWay}">
                     <SelectorBarItem x:Uid="Results_ContentTab" IsSelected="True" />
                     <SelectorBarItem x:Uid="Results_LargeFilesTab" />
+                    <SelectorBarItem x:Uid="Results_CategoriesTab" />
                 </SelectorBar>
                 <!-- "Large files": "at least N MB" filter (UX-07) and "N of M files". -->
                 <Grid Grid.Row="2" Padding="8,0" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -352,15 +354,27 @@
                         Minimum="0"
                         SpinButtonPlacementMode="Hidden"
                         Value="{x:Bind ViewModel.LargeFiles.MinSizeMegabytes, Mode=TwoWay, FallbackValue=NaN}" />
-                    <TextBlock
+                    <!-- Category filter from "Types" (FR-LIST-03): click removes it. -->
+                    <Button
+                        x:Uid="LargeFiles_CategoryFilter"
                         Grid.Column="2"
+                        Padding="8,2"
+                        Command="{x:Bind ViewModel.LargeFiles.ClearCategoryFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                        Visibility="{x:Bind ViewModel.LargeFiles.HasCategoryFilter, Mode=OneWay, FallbackValue=Collapsed}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{x:Bind ViewModel.LargeFiles.CategoryFilterText, Mode=OneWay, FallbackValue=''}" />
+                            <FontIcon FontSize="10" Glyph="&#xE711;" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock
+                        Grid.Column="3"
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind ViewModel.LargeFiles.SummaryText, Mode=OneWay, FallbackValue=''}"
                         TextTrimming="CharacterEllipsis" />
                     <ProgressRing
-                        Grid.Column="3"
+                        Grid.Column="4"
                         Width="16"
                         Height="16"
                         IsActive="{x:Bind ViewModel.LargeFiles.IsLoading, Mode=OneWay, FallbackValue=False}" />
@@ -473,6 +487,49 @@
                                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText}" />
                                     <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ModifiedText}" />
                                 </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <!-- "Types" (FR-LIST-03, UX-07): colored tag, bar, size, count; click → "Large files" of the category. -->
+                <ListView
+                    x:Uid="Results_CategoriesList"
+                    Grid.Row="2"
+                    Grid.RowSpan="2"
+                    Visibility="{x:Bind ViewModel.IsCategoriesTab, Mode=OneWay, FallbackValue=Collapsed}"
+                    b:ItemClickBehaviors.Command="{x:Bind ViewModel.Categories.ShowFilesCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    ItemsSource="{x:Bind ViewModel.Categories.Items, Mode=OneWay, FallbackValue={x:Null}}"
+                    SelectionMode="None">
+                    <ListView.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="8,4" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CategoryRowViewModel">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" Fill="{x:Bind b:Visuals.Brush(Color)}" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
+                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{x:Bind b:Visuals.Brush(Color)}">
+                                    <Rectangle.RenderTransform>
+                                        <ScaleTransform ScaleX="{x:Bind Fraction}" />
+                                    </Rectangle.RenderTransform>
+                                </Rectangle>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText}" />
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>

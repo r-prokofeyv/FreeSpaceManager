@@ -88,6 +88,19 @@ Details are written to the log: {1}</value></data>
   <data name="LargeFiles_PathColumn.Header" xml:space="preserve"><value>Folder</value></data>
   <data name="LargeFiles_TypeColumn.Header" xml:space="preserve"><value>Type</value></data>
   <data name="LargeFiles_ModifiedColumn.Header" xml:space="preserve"><value>Modified</value></data>
+  <data name="Results_CategoriesTab.Text" xml:space="preserve"><value>Types</value></data>
+  <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File types</value></data>
+  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove the type filter</value></data>
+  <data name="LargeFiles_CategoryFilter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show all types</value></data>
+  <data name="Categories_FilesFormat" xml:space="preserve"><value>{0} files</value></data>
+  <data name="Category_Video" xml:space="preserve"><value>Video</value></data>
+  <data name="Category_Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Category_Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Category_Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Category_Archives" xml:space="preserve"><value>Archives</value></data>
+  <data name="Category_Programs" xml:space="preserve"><value>Programs</value></data>
+  <data name="Category_System" xml:space="preserve"><value>System</value></data>
+  <data name="Category_Other" xml:space="preserve"><value>Other</value></data>
   <data name="LargeFiles_SummaryFormat" xml:space="preserve"><value>{0} of {1} files</value></data>
   <data name="Content_NameHeader.Text" xml:space="preserve"><value>Name</value></data>
   <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Size</value></data>
