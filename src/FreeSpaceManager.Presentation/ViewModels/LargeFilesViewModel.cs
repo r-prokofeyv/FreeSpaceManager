@@ -81,7 +81,7 @@ public sealed class LargeFileRowViewModel
 /// filter work on the built list (it already holds the largest files, so the filter loses nothing).
 /// Double-click/Enter — "Open" (FR-ACT-01, ADR-018); multiple selection — <see cref="SelectedRows"/>.
 /// </summary>
-public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelection
+public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelection, ITableSort
 {
     /// <summary>List size (FR-LIST-02: default 1000; the setting comes with the settings window).</summary>
     public const int MaxFiles = 1000;
@@ -129,15 +129,28 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     [ObservableProperty]
     public partial double MinSizeMegabytes { get; set; } = double.NaN;
 
-    /// <summary>Only files of this category (click in "Types", FR-LIST-03); <see langword="null"/> — all files.</summary>
+    /// <summary>Only files of this category (click in "Types", FR-LIST-03); <see langword="null"/> — no category filter.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasCategoryFilter), nameof(CategoryFilterText))]
+    [NotifyPropertyChangedFor(nameof(HasFilter), nameof(FilterText))]
     public partial FileCategory? CategoryFilter { get; private set; }
 
-    public bool HasCategoryFilter => CategoryFilter is not null;
+    /// <summary>
+    /// Only files with this extension id of the tree (click in "Extensions", FR-LIST-04); <see langword="null"/> — no extension
+    /// filter. At most one of <see cref="CategoryFilter"/> and <see cref="ExtensionFilter"/> is set.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFilter), nameof(FilterText))]
+    public partial int? ExtensionFilter { get; private set; }
 
-    /// <summary>Name of the filter category ("" — no filter).</summary>
-    public string CategoryFilterText => CategoryFilter is { } c ? CategoriesViewModel.DisplayName(c, _display) : string.Empty;
+    /// <summary>A category or extension filter is set (the chip next to "at least N MB").</summary>
+    public bool HasFilter => CategoryFilter is not null || ExtensionFilter is not null;
+
+    /// <summary>Chip text: the category name or ".ext" ("" — no filter).</summary>
+    public string FilterText => CategoryFilter is { } c
+        ? CategoriesViewModel.DisplayName(c, _display)
+        : ExtensionFilter is { } e ? ExtensionsViewModel.DisplayName(_tree.GetExtensionAt(e), _display) : string.Empty;
+
+    string ITableSort.SortKey => SortColumn.ToString();
 
     /// <summary>The list is being built.</summary>
     [ObservableProperty]
@@ -182,20 +195,22 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     /// Shows only the files of <paramref name="category"/> (<see langword="null"/> — all). The list is rebuilt: the largest files of
     /// a category are not necessarily among the overall largest.
     /// </summary>
-    public Task SetCategoryFilterAsync(FileCategory? category)
-    {
-        if (category == CategoryFilter)
-        {
-            return Task.CompletedTask;
-        }
+    public Task SetCategoryFilterAsync(FileCategory? category) => SetFilterAsync(category, null);
 
-        CategoryFilter = category;
-        return LoadAsync(Focus);
-    }
+    /// <summary>Shows only the files with extension id <paramref name="extensionId"/> (<see langword="null"/> — all), FR-LIST-04.</summary>
+    public Task SetExtensionFilterAsync(int? extensionId) => SetFilterAsync(null, extensionId);
 
-    /// <summary>"×" on the category chip: back to all files.</summary>
+    /// <summary>"×" on the filter chip: back to all files.</summary>
     [RelayCommand]
-    public Task ClearCategoryFilterAsync() => SetCategoryFilterAsync(null);
+    public Task ClearFilterAsync() => SetFilterAsync(null, null);
+
+    void ITableSort.SortBy(string tag)
+    {
+        if (Enum.TryParse<LargeFileSortColumn>(tag, out var column))
+        {
+            SortBy(column);
+        }
+    }
 
     /// <summary>The tab was shown or hidden (App).</summary>
     public Task SetActiveAsync(bool active)
@@ -290,6 +305,19 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
 
     partial void OnMinSizeMegabytesChanged(double value) => ApplyView();
 
+    /// <summary>One filter at a time (UX-07): setting one removes the other; the list is rebuilt.</summary>
+    private Task SetFilterAsync(FileCategory? category, int? extension)
+    {
+        if (category == CategoryFilter && extension == ExtensionFilter)
+        {
+            return Task.CompletedTask;
+        }
+
+        CategoryFilter = category;
+        ExtensionFilter = extension;
+        return LoadAsync(Focus);
+    }
+
     private async Task RefreshAsync()
     {
         _stale = false;
@@ -307,7 +335,8 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         _cancelBuild = cancel.Cancel;
         var tree = _tree;
         var category = CategoryFilter;
-        var build = Task.Run(() => Build(tree, focus, category, cancel.Token), cancel.Token);
+        var extension = ExtensionFilter;
+        var build = Task.Run(() => Build(tree, focus, category, extension, cancel.Token), cancel.Token);
         // Readers are awaited, not their outcome: a cancelled build must not fail IdleAsync.
         var settled = build.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         _builds = _builds.IsCompleted ? settled : Task.WhenAll(_builds, settled);
@@ -338,11 +367,16 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         }
     }
 
-    /// <summary>Rows and the number of files they are taken from (all files of the focus or those of the category).</summary>
-    private (List<LargeFileRowViewModel> Rows, int Total) Build(FileTree tree, NodeId focus, FileCategory? category, CancellationToken cancellationToken)
+    /// <summary>Rows and the number of files they are taken from (all files of the focus or those of the filter).</summary>
+    private (List<LargeFileRowViewModel> Rows, int Total) Build(FileTree tree, NodeId focus, FileCategory? category, int? extension, CancellationToken cancellationToken)
     {
         var map = _classifier.MapExtensions(tree);
-        FileFilter? filter = category is { } c ? (ext, attributes) => FileCategoryClassifier.Classify(map, ext, attributes) == c : null;
+        FileFilter? filter = (category, extension) switch
+        {
+            ({ } c, _) => (ext, attributes) => FileCategoryClassifier.Classify(map, ext, attributes) == c,
+            (_, { } e) => (ext, _) => ext == e,
+            _ => null,
+        };
         var ids = tree.GetLargestFiles(focus, MaxFiles, _mode, filter, cancellationToken);
         var rows = new List<LargeFileRowViewModel>(ids.Count);
         foreach (var id in ids)
@@ -351,12 +385,13 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         }
 
         int total = tree.GetInfo(focus).FileCount;
-        if (category is { } only)
+        if (filter is not null)
         {
             total = rows.Count;
             if (rows.Count == MaxFiles)
             {
-                total = new CategoryTotals(tree.GetFileTotals(focus, _mode, cancellationToken), map).Count(only);
+                var totals = tree.GetFileTotals(focus, _mode, cancellationToken);
+                total = category is { } only ? new CategoryTotals(totals, map).Count(only) : totals.Count(extension!.Value);
             }
         }
 

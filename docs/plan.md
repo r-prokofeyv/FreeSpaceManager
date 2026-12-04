@@ -202,6 +202,7 @@ The single list; the log and checklists only link here.
 | Confirm I3.2; manual list `checklists/deletion.md` (Windows confirmation turned on — item 2) | now |
 | Confirm I3.5; `checklists/deletion.md` items 9a–9e with a USB drive | now |
 | Confirm I4.1: "Large files" tab (right-click menu and double click — by hand) | now |
+| Confirm I4.3: "Extensions" tab (sorting, click → files, chip — by hand) | now |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | Diagram colors | I5 |
