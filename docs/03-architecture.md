@@ -163,7 +163,7 @@ Fallback `AssocGetPerceivedType` — в Windows-слое, кэш на расши
 ### 5.7 Shell-операции (Windows) — `IShellService`
 | Операция | API |
 |---|---|
-| Открыть | `ShellExecuteExW` (подтверждение для исполняемых — во ViewModel, FR-ACT-01) |
+| Открыть | `ShellExecuteExW` (как в Проводнике, ADR-018; предупреждение для незагруженных облачных — во ViewModel, FR-ACT-01) |
 | Показать в Проводнике | `SHParseDisplayName` → группировка по родителю → `SHOpenFolderAndSelectItems` на группу; fallback `explorer.exe /select,` |
 | Свойства | `SHObjectProperties(hwnd, SHOP_FILEPATH, path, null)` — один объект |
 | Открыть Корзину | `shell:RecycleBinFolder` |
