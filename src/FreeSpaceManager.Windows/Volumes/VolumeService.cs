@@ -67,6 +67,39 @@ public sealed class VolumeService : IVolumeService
         }
     }
 
+    public async Task<VolumeProbe> ProbeAsync(string root, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        string probeRoot = root.EndsWith('\\') ? root : root + "\\";
+
+        // As in GetVolumeInfoAsync: a hung call cannot be interrupted, it is left in the background on timeout.
+        var query = Task.Run(() => Probe(probeRoot), CancellationToken.None);
+        try
+        {
+            return await query.WaitAsync(Timeout, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return new VolumeProbe(VolumeStatus.Timeout, 0);
+        }
+    }
+
+    /// <summary>Free space query only (NFR-REL-03): nothing is opened on the volume.</summary>
+    internal static VolumeProbe Probe(string root)
+    {
+        PInvoke.SetThreadErrorMode(THREAD_ERROR_MODE.SEM_FAILCRITICALERRORS, out THREAD_ERROR_MODE previousMode);
+        try
+        {
+            return PInvoke.GetDiskFreeSpaceEx(root, out _, out _, out _)
+                ? VolumeProbe.Ready
+                : new VolumeProbe(VolumeStatus.NotReady, Marshal.GetLastPInvokeError());
+        }
+        finally
+        {
+            PInvoke.SetThreadErrorMode(previousMode, out _);
+        }
+    }
+
     internal static unsafe VolumeInfo Query(string root)
     {
         PInvoke.SetThreadErrorMode(THREAD_ERROR_MODE.SEM_FAILCRITICALERRORS, out THREAD_ERROR_MODE previousMode);

@@ -1,4 +1,5 @@
 using FreeSpaceManager.Core.Shell;
+using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
 
 using Microsoft.Extensions.Logging;
@@ -107,4 +108,7 @@ internal sealed class ActionLog(ILogger<ActionLog> logger) : IActionLog
             }
         }
     }
+
+    public void VolumeUnavailable(VolumeStatus status, int win32Error) =>
+        LogMessages.VolumeUnavailable(logger, status.ToString(), win32Error);
 }

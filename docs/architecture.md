@@ -99,7 +99,11 @@ When `NumberOfLinks > 1`, FileId and path go into a thread-safe group dictionary
 **MftScanner (P2):** `\\.\X:` → `FSCTL_GET_NTFS_VOLUME_DATA` → `$MFT` run-list → reading in large blocks → fixups → `$STANDARD_INFORMATION`, `$FILE_NAME` (no DOS names), `$DATA`, `$ATTRIBUTE_LIST` → tree by parent FRN. NTFS + admin only. Own implementation (WinDirStat code is GPLv3, do not copy). Mandatory comparison test against ApiScanner.
 
 ## ARC-07 Volumes (Windows) — `IVolumeService`
-Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeout per volume: `GetDiskFreeSpaceExW`, `GetVolumeInformationW` (FS, serial number, cluster), media type, `GetDriveKind`. "Volume unavailable" (NFR-REL-03): `ERROR_NOT_READY`/`ERROR_DEV_NOT_EXIST` during actions, and a check of the current scan's volume every 5 s while the window is active.
+Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeout per volume: `GetDiskFreeSpaceExW`, `GetVolumeInformationW` (FS, serial number, cluster), media type, `GetDriveKind`. "Volume unavailable" (NFR-REL-03) — `VolumeWatch` (Presentation), one per results screen:
+- Probe — `IVolumeService.ProbeAsync`: only `GetDiskFreeSpaceExW` on the scan's volume root (UNC — the share root `\\server\share\`; a `subst` drive — its own letter, not the target volume), 3 s timeout; no file is opened.
+- When: every 5 s while the window is active, at once on window activation, and before every file action; an action failing with a "volume gone" code (3, 21, 53, 55, 67, 1231) triggers a probe too.
+- Verdict: a failed probe → unavailable at once; a timeout → probe once more at once, two timeouts in a row → unavailable. One check at a time (a concurrent request joins it). Once unavailable — stays so (polling stops) until a new scan creates a new results screen.
+- Deletion: probe before (unavailable → nothing is called); if the volume is gone after the operation, objects Windows did not report stay in the model (no `Missing` removal).
 
 ## ARC-08 Layouts (Core, pure functions)
 - **SunburstLayout**: input — `FileTree`, focus, size mode, maxDepth, minAngle; output — `SunburstSegment[]` (NodeId | aggregate, ring, startAngle, sweep, colorKey) by ring, ascending startAngle. Edge cases — FR-MODEL-02.

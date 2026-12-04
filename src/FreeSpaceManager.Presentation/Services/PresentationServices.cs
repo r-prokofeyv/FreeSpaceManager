@@ -105,6 +105,9 @@ public interface IActionLog
 
     /// <summary>Deletion (FR-ACT-06): counts at Info; each path with its outcome — Debug only.</summary>
     void DeleteCompleted(Core.Shell.DeleteResult result);
+
+    /// <summary>The scanned volume became unavailable (NFR-REL-03): status and code, no path.</summary>
+    void VolumeUnavailable(Core.Volumes.VolumeStatus status, int win32Error);
 }
 
 /// <summary>File action services for the results screen (I3).</summary>

@@ -66,6 +66,12 @@
 
         <!-- InfoBar below the navigation (UX-05). -->
         <StackPanel Grid.Row="1" Padding="8,0" Spacing="4">
+            <!-- The scanned volume is gone (NFR-REL-03, UX-05): stays until a new scan, cannot be closed. -->
+            <InfoBar
+                x:Uid="Results_VolumeUnavailableBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.Volume.IsUnavailable, Mode=OneWay, FallbackValue=False}"
+                Severity="Warning" />
             <!-- A file action failed (FR-ACT-01..04): reason from Windows. -->
             <InfoBar
                 IsOpen="{x:Bind ViewModel.Actions.IsActionErrorOpen, Mode=TwoWay, FallbackValue=False}"

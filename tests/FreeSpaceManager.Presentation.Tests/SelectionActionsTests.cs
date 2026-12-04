@@ -371,7 +371,7 @@ public sealed class SelectionActionsTests
 
         Assert.IsFalse(r.Actions.OpenCommand.CanExecute(null));
         await r.Actions.OpenAsync();
-        r.Actions.CopyPath();
+        await r.Actions.CopyPathAsync();
         Assert.IsEmpty(_fake.Shell.Opened);
         Assert.IsNull(_fake.Clipboard.Text);
     }
@@ -422,7 +422,7 @@ public sealed class SelectionActionsTests
     {
         var t = Trees.Wide(8);
         tree = t;
-        return new SelectionActionsViewModel(() => t, new DisplayContext(new FakeStrings()), static (in NodeInfo i) => i.Allocated, _fake.Services, static (_, _) => Task.FromResult(new DeletionSummary(0, 0, 0, 0, 0)));
+        return new SelectionActionsViewModel(() => t, new DisplayContext(new FakeStrings()), static (in NodeInfo i) => i.Allocated, _fake.Services, VolumeWatch.None, static (_, _, _) => Task.FromResult(new DeletionSummary(0, 0, 0, 0, 0)));
     }
 
     /// <summary>One file from each of <paramref name="count"/> different folders of the <see cref="Trees.Wide"/> tree.</summary>

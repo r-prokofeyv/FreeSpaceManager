@@ -35,21 +35,27 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     private readonly DisplayContext _display;
     private readonly SizeModeSelector _size;
     private readonly FileActionServices _services;
-    private readonly Func<IReadOnlyList<DeleteTarget>, DeleteResult, Task<DeletionSummary>> _applyDeletion;
+    private readonly Func<IReadOnlyList<DeleteTarget>, DeleteResult, bool, Task<DeletionSummary>> _applyDeletion;
 
     internal SelectionActionsViewModel(
         Func<FileTree> tree,
         DisplayContext display,
         SizeModeSelector size,
         FileActionServices services,
-        Func<IReadOnlyList<DeleteTarget>, DeleteResult, Task<DeletionSummary>> applyDeletion)
+        VolumeWatch volume,
+        Func<IReadOnlyList<DeleteTarget>, DeleteResult, bool, Task<DeletionSummary>> applyDeletion)
     {
         _tree = tree;
         _display = display;
         _size = size;
         _services = services;
         _applyDeletion = applyDeletion;
+        Volume = volume;
+        Volume.PropertyChanged += OnVolumeChanged;
     }
+
+    /// <summary>The scanned volume (NFR-REL-03): when it is gone, every file action is disabled.</summary>
+    public VolumeWatch Volume { get; }
 
     /// <summary>Selected nodes in list order.</summary>
     public IReadOnlyList<NodeId> Selection { get; private set; } = [];
@@ -104,6 +110,15 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
     partial void OnIsDeletingChanged(bool value) => NotifyCommands();
 
+    private void OnVolumeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(VolumeWatch.IsUnavailable) && Volume.IsUnavailable)
+        {
+            IsActionErrorOpen = false; // the volume InfoBar explains it (UX-05)
+            NotifyCommands();
+        }
+    }
+
     /// <summary>
     /// Del, button, menu (FR-ACT-06, ADR-017): to the Recycle Bin as in File Explorer — Windows asks for confirmation if the
     /// user turned it on, shows progress and errors, and asks before a permanent deletion. The model then drops exactly
@@ -112,7 +127,8 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDelete))]
     public async Task DeleteAsync()
     {
-        if (!CanDelete())
+        // The volume is probed first (NFR-REL-03): on a vanished volume everything would look "gone without a report".
+        if (!CanDelete() || !await Volume.EnsureAvailableAsync() || !CanDelete())
         {
             return;
         }
@@ -132,14 +148,16 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                Report(FileAction.Delete, ShellOutcome.Failure(ex.HResult), paths);
+                await ReportAsync(FileAction.Delete, ShellOutcome.Failure(ex.HResult), paths);
                 return;
             }
 
             _services.Log.DeleteCompleted(result);
+            // The volume vanished during the operation: only what Windows reported leaves the model.
+            bool volumeAvailable = await Volume.EnsureAvailableAsync();
             if (ReferenceEquals(tree, Tree))
             {
-                ShowDeleteResult(await _applyDeletion(targets, result));
+                ShowDeleteResult(await _applyDeletion(targets, result, volumeAvailable));
             }
         }
         finally
@@ -153,7 +171,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     public async Task OpenRecycleBinAsync()
     {
         var outcome = await RunShellAsync(() => _services.Shell.OpenRecycleBinAsync(CancellationToken.None));
-        Report(FileAction.OpenRecycleBin, outcome, []);
+        Report(FileAction.OpenRecycleBin, outcome, []); // not on the scanned volume: no volume check
     }
 
     /// <summary>Open (Enter, double-click, menu; FR-ACT-01, ADR-018): as in File Explorer; a cloud one — with a warning.</summary>
@@ -164,6 +182,11 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanActOnAll))]
     public async Task ShowInExplorerAsync()
     {
+        if (!await Volume.EnsureAvailableAsync())
+        {
+            return;
+        }
+
         var paths = ActionablePaths();
         if (paths.Count == 0)
         {
@@ -196,13 +219,21 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             }
         }
 
-        Report(FileAction.ShowInExplorer, outcome, paths);
+        await ReportAsync(FileAction.ShowInExplorer, outcome, paths);
     }
 
-    /// <summary>Ctrl+Shift+C (FR-ACT-03): full paths, one line per path.</summary>
+    /// <summary>
+    /// Ctrl+Shift+C (FR-ACT-03): full paths, one line per path. Disabled with the volume like every file action
+    /// (NFR-REL-03, owner 2026-12-04).
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanActOnAll))]
-    public void CopyPath()
+    public async Task CopyPathAsync()
     {
+        if (!await Volume.EnsureAvailableAsync())
+        {
+            return;
+        }
+
         var paths = ActionablePaths();
         if (paths.Count == 0)
         {
@@ -225,6 +256,11 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanActOnOne))]
     public async Task PropertiesAsync()
     {
+        if (!await Volume.EnsureAvailableAsync())
+        {
+            return;
+        }
+
         var paths = ActionablePaths();
         if (paths.Count != 1)
         {
@@ -232,13 +268,13 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         }
 
         var outcome = await RunShellAsync(() => _services.Shell.ShowPropertiesAsync(paths[0], CancellationToken.None));
-        Report(FileAction.Properties, outcome, paths);
+        await ReportAsync(FileAction.Properties, outcome, paths);
     }
 
-    /// <summary>Open a node (Enter/double-click on a file in "Contents").</summary>
+    /// <summary>Open a node (Enter/double-click on a file in "Contents"); bypasses the command, so the volume is checked here too.</summary>
     internal async Task OpenNodeAsync(NodeId id)
     {
-        if (!IsActionable(id))
+        if (IsDeleting || !IsActionable(id) || !await Volume.EnsureAvailableAsync() || !IsActionable(id))
         {
             return;
         }
@@ -262,12 +298,15 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
         string path = Tree.GetFullPath(id);
         var outcome = await RunShellAsync(() => _services.Shell.OpenAsync(path, CancellationToken.None));
-        Report(FileAction.Open, outcome, [path]);
+        await ReportAsync(FileAction.Open, outcome, [path]);
     }
 
-    private bool CanActOnOne() => !IsDeleting && Selection.Count == 1 && IsActionable(Selection[0]);
+    /// <summary>Common gate of file actions: no deletion running, the volume is not known to be gone (NFR-REL-03).</summary>
+    private bool CanAct() => !IsDeleting && !Volume.IsUnavailable;
 
-    private bool CanActOnAll() => !IsDeleting && Selection.Count > 0 && Selection.All(IsActionable);
+    private bool CanActOnOne() => CanAct() && Selection.Count == 1 && IsActionable(Selection[0]);
+
+    private bool CanActOnAll() => CanAct() && Selection.Count > 0 && Selection.All(IsActionable);
 
     /// <summary>The scan root is not deleted: the model cannot remove its root (<see cref="DeleteHint"/>).</summary>
     private bool CanDelete() => CanActOnAll() && !Selection.Contains(Tree.Root);
@@ -348,6 +387,35 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         var strings = _display.Strings;
         string name = strings.GetString("Action_" + action);
         ShowError(strings.Format("Action_FailedFormat", name, ErrorMessages.ForWin32(outcome.Win32Error, strings)));
+    }
+
+    /// <summary>
+    /// As <see cref="Report"/>, but an error that may mean "the volume is gone" probes the volume first (ARC-07): if it is gone,
+    /// the volume InfoBar replaces the action error.
+    /// </summary>
+    private async Task ReportAsync(FileAction action, ShellOutcome outcome, List<string> paths)
+    {
+        if (outcome.IsError && IsVolumeGoneError(outcome.Win32Error) && !await Volume.EnsureAvailableAsync())
+        {
+            _services.Log.ActionCompleted(action, paths.Count, outcome.Win32Error, paths);
+            return;
+        }
+
+        Report(action, outcome, paths);
+    }
+
+    /// <summary>
+    /// PATH_NOT_FOUND, NOT_READY, BAD_NETPATH, DEV_NOT_EXIST, BAD_NET_NAME, NETWORK_UNREACHABLE — also as an HRESULT
+    /// <c>0x8007xxxx</c> (exceptions).
+    /// </summary>
+    internal static bool IsVolumeGoneError(int code)
+    {
+        if ((uint)code >> 16 == 0x8007)
+        {
+            code &= 0xFFFF;
+        }
+
+        return code is 3 or 21 or 53 or 55 or 67 or 1231;
     }
 
     private void ShowError(string message)

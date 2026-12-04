@@ -30,7 +30,12 @@ public sealed partial class ResultsViewModel : ObservableObject
     private FileTree _tree;
     private bool _navigating;
 
-    internal ResultsViewModel(ScanResult result, DisplayContext display, Action<int, TimeSpan>? contentApplied = null, FileActionServices? actions = null)
+    internal ResultsViewModel(
+        ScanResult result,
+        DisplayContext display,
+        Action<int, TimeSpan>? contentApplied = null,
+        FileActionServices? actions = null,
+        VolumeWatch? volume = null)
     {
         _display = display;
         _tree = result.Tree;
@@ -38,7 +43,8 @@ public sealed partial class ResultsViewModel : ObservableObject
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
-        Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance, ApplyDeletionAsync);
+        Volume = volume ?? VolumeWatch.None;
+        Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
@@ -78,6 +84,9 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     /// <summary>"Selected" card and actions on the selection (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
+
+    /// <summary>Availability of the scanned volume and the "Volume unavailable" InfoBar (NFR-REL-03, UX-05).</summary>
+    public VolumeWatch Volume { get; }
 
     /// <summary>The pane where the user last made a selection: the selection depends on it (UX-08).</summary>
     public ActivePane ActivePane { get; private set; } = ActivePane.Tree;
@@ -180,8 +189,10 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// Applies a deletion result (FR-ACT-09, FR-MODEL-01): only what is gone from disk leaves the model; a folder deleted
     /// partially loses the reported objects and is marked incomplete if its contents are unclear. Focus moves to the nearest
     /// existing ancestor; tree, breadcrumbs, summary and "Contents" are rebuilt; the selection is cleared.
+    /// If the volume is gone after the operation (<paramref name="volumeAvailable"/> is false), "gone without a report" proves
+    /// nothing: such objects stay in the model (NFR-REL-03).
     /// </summary>
-    internal async Task<DeletionSummary> ApplyDeletionAsync(IReadOnlyList<DeleteTarget> targets, DeleteResult result)
+    internal async Task<DeletionSummary> ApplyDeletionAsync(IReadOnlyList<DeleteTarget> targets, DeleteResult result, bool volumeAvailable = true)
     {
         await Content.IdleAsync(); // single writer: no background reader on the tree (ARC-04)
         var tree = Tree;
@@ -210,8 +221,10 @@ public sealed partial class ResultsViewModel : ObservableObject
                 case DeleteOutcome.Destroyed:
                     destroyed.Add(id);
                     break;
-                case DeleteOutcome.Missing:
+                case DeleteOutcome.Missing when volumeAvailable:
                     vanished.Add(id);
+                    break;
+                case DeleteOutcome.Missing:
                     break;
                 default:
                     notDeleted++;
@@ -274,6 +287,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// </summary>
     internal void Detach()
     {
+        Volume.Dispose();
         FolderTree.Detach();
         Content.Detach();
         Breadcrumbs.Clear();
@@ -375,6 +389,10 @@ internal sealed class InertActions : Core.Shell.IShellService, IClipboard, IDial
     }
 
     public void DeleteCompleted(DeleteResult result)
+    {
+    }
+
+    public void VolumeUnavailable(Core.Volumes.VolumeStatus status, int win32Error)
     {
     }
 }
