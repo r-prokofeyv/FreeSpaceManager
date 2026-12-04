@@ -50,6 +50,13 @@ public sealed record VolumeInfo(
         new(rootPath, status, win32Error, driveKind, StorageKind.Unknown, null, null, 0, 0, 0, 0, 0);
 }
 
+/// <summary>Result of a quick availability probe (ARC-07, NFR-REL-03).</summary>
+/// <param name="Win32Error">Error code for <see cref="VolumeStatus.NotReady"/>, otherwise 0.</param>
+public readonly record struct VolumeProbe(VolumeStatus Status, int Win32Error)
+{
+    public static VolumeProbe Ready { get; } = new(VolumeStatus.Ready, 0);
+}
+
 /// <summary>System volumes (ARC-07). Implementation is in FreeSpaceManager.Windows.</summary>
 public interface IVolumeService
 {
@@ -67,4 +74,10 @@ public interface IVolumeService
     /// returns <see cref="VolumeStatus.NotReady"/> or <see cref="VolumeStatus.Timeout"/>.
     /// </summary>
     Task<VolumeInfo> GetVolumeInfoAsync(string volumeRoot, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Quick availability check of a volume root or UNC share root (NFR-REL-03): free space query only, with the same
+    /// timeout; no file is opened. Does not throw for an unavailable volume.
+    /// </summary>
+    Task<VolumeProbe> ProbeAsync(string root, CancellationToken cancellationToken);
 }

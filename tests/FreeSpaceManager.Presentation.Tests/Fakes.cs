@@ -132,6 +132,80 @@ internal sealed class FakeVolumeService : IVolumeService
 
     public static VolumeInfo Ready(string root, long total, long free, StorageKind storage = StorageKind.Ssd, string? label = "System") =>
         new(root, VolumeStatus.Ready, 0, DriveKind.Fixed, storage, label, "NTFS", 1, 4096, total, free, free);
+
+    /// <summary>Answers of <see cref="ProbeAsync"/> in order; when empty — <see cref="ProbeDefault"/>.</summary>
+    public Queue<Func<CancellationToken, Task<VolumeProbe>>> Probes { get; } = new();
+
+    public VolumeProbe ProbeDefault { get; set; } = VolumeProbe.Ready;
+
+    /// <summary>Roots passed to <see cref="ProbeAsync"/>.</summary>
+    public List<string> ProbedRoots { get; } = [];
+
+    public Task<VolumeProbe> ProbeAsync(string root, CancellationToken cancellationToken)
+    {
+        ProbedRoots.Add(root);
+        return Probes.TryDequeue(out var f) ? f(cancellationToken) : Task.FromResult(ProbeDefault);
+    }
+}
+
+/// <summary>Clock with timers fired by <see cref="Advance"/> (NFR-REL-03 polling).</summary>
+internal sealed class ManualTimeProvider : TimeProvider
+{
+    private readonly List<ManualTimer> _timers = [];
+    private DateTimeOffset _now = new(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);
+
+    public int ActiveTimers => _timers.Count(t => !t.Disposed);
+
+    public override DateTimeOffset GetUtcNow() => _now;
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = new ManualTimer(callback, state, _now + dueTime, period);
+        _timers.Add(timer);
+        return timer;
+    }
+
+    /// <summary>Moves time forward, firing due timers in order.</summary>
+    public void Advance(TimeSpan delta)
+    {
+        var end = _now + delta;
+        while (true)
+        {
+            var next = _timers.Where(t => !t.Disposed && t.Due <= end).OrderBy(t => t.Due).FirstOrDefault();
+            if (next is null)
+            {
+                break;
+            }
+
+            _now = next.Due;
+            next.Fire();
+        }
+
+        _now = end;
+    }
+
+    private sealed class ManualTimer(TimerCallback callback, object? state, DateTimeOffset due, TimeSpan period) : ITimer
+    {
+        public DateTimeOffset Due { get; private set; } = due;
+
+        public bool Disposed { get; private set; }
+
+        public void Fire()
+        {
+            Due = period > TimeSpan.Zero ? Due + period : DateTimeOffset.MaxValue;
+            callback(state);
+        }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period) => throw new NotSupportedException();
+
+        public void Dispose() => Disposed = true;
+
+        public ValueTask DisposeAsync()
+        {
+            Disposed = true;
+            return ValueTask.CompletedTask;
+        }
+    }
 }
 
 /// <summary>Scanner: returns the delegate's result; by default <see cref="Trees.Sample"/>.</summary>
@@ -334,6 +408,10 @@ internal sealed class FakeActionLog : IActionLog
     public List<FreeSpaceManager.Core.Shell.DeleteResult> Deletes { get; } = [];
 
     public void DeleteCompleted(FreeSpaceManager.Core.Shell.DeleteResult result) => Deletes.Add(result);
+
+    public List<(VolumeStatus Status, int Error)> VolumeLost { get; } = [];
+
+    public void VolumeUnavailable(VolumeStatus status, int win32Error) => VolumeLost.Add((status, win32Error));
 }
 
 internal sealed class FakeActions

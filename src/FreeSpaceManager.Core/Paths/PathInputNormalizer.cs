@@ -134,6 +134,28 @@ public static class PathInputNormalizer
             : @"\\?\" + displayPath;
     }
 
+    /// <summary>
+    /// Share root <c>\\server\share\</c> of a normalized UNC display path (ARC-07: the volume of a UNC scan), or
+    /// <see langword="null"/> if the path is not UNC.
+    /// </summary>
+    public static string? GetUncShareRoot(string displayPath)
+    {
+        ArgumentNullException.ThrowIfNull(displayPath);
+        if (!displayPath.StartsWith(@"\\", StringComparison.Ordinal) || displayPath.StartsWith(@"\\?\", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        int server = displayPath.IndexOf('\\', 2);
+        if (server <= 2 || server == displayPath.Length - 1)
+        {
+            return null;
+        }
+
+        int share = displayPath.IndexOf('\\', server + 1);
+        return (share < 0 ? displayPath : displayPath[..share]) + @"\";
+    }
+
     private static PathInputResult NormalizeUnc(string s)
     {
         var segments = new List<string>();

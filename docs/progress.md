@@ -53,6 +53,36 @@
 - **Placed in the Recycle Bin (not emptied, nothing restored):** spike run `FsmSpike-26f3fe9b-ecaf-4719-bef4-68fe6064b127-*` — 404 files (`-e1.txt`, `-e2.txt`, `-e3-long.txt`, `-e4-free.txt`, `-e5-000.bin`…`-e5-399.bin`, ≈ 100 MB); spike run `FsmSpike-f189f037-1daa-4110-972a-8f3afb2372fd-*` — 272 files (`-e4-free.txt`, 271 × `-e5-NNN.bin`, ≈ 68 MB); app check `FsmCheck-b963b3b2-b8f3-4780-9cc6-4a18cb286fb3-*`, `FsmCheck-db5cee74-202e-48b6-b80d-fda1bb699680-*`, `FsmCheck-d25ffd01-e17e-4706-a3f0-bd1336d4ee52-*` — each `-del.txt` and `-dir`.
 - Deleted permanently by the spike as the test of the "no confirmation" flag (inside its own temp folder): `FsmSpike-ee4a2ff6-…-e3u-unc.txt`, `FsmSpike-f189f037-…-e3u-unc.txt`.
 
+## Current item: I3.5 Drive disconnected after the scan (2026-12-04) — awaiting owner confirmation
+
+### Owner decisions (2026-12-04)
+1. All file actions are blocked, Copy path included ("Open Recycle Bin" stays).
+2. The block is not lifted when the drive comes back — only a new scan (F5) clears it.
+3. F5 without the drive — as before: start screen with the error, the result is discarded.
+Recorded in NFR-REL-03, ARC-07, UX-05, plan I3.5, `checklists/deletion.md` 9a–9f.
+
+### Done
+- **Core:** `IVolumeService.ProbeAsync` + `VolumeProbe`; `PathInputNormalizer.GetUncShareRoot`.
+- **Windows:** `VolumeService.ProbeAsync` — `GetDiskFreeSpaceExW` only, 3 s timeout, critical-error windows suppressed.
+- **Presentation:** `VolumeWatch` (poll 5 s while the window is active, probe on activation and before every action, timeout → one retry, sticky "unavailable", `TimeProvider`); `SelectionActionsViewModel` — common gate `CanAct`, pre-check in every action and in `OpenNodeAsync` (Enter/double-click bypassed CanExecute), "volume gone" codes after an action → probe → volume bar instead of the error; `CopyPath` became async; `ApplyDeletionAsync` keeps `Missing` objects when the volume is gone after the operation; `MainViewModel.SetWindowActive`, `WatchRoot`; code 55 → "device not ready".
+- **App:** InfoBar `Results_VolumeUnavailableBar` (Warning, not closable), `MainWindow.Activated`, log event 44; ru-RU / en-US strings.
+
+### Found and fixed during the agent check
+A `subst` drive reports the volume of its target (`Q:` → `C:\`), so the watch probed `C:\` and never fired. The probe now uses the path's own letter when the volume root is on another letter (mounted folders keep their volume root).
+
+### Checks
+| What | Result |
+|---|---|
+| Build | ✅ 0 warnings (Debug, Release) |
+| Tests | ✅ 480/480 (+48: watch, gate, deletion, main window, UNC root, probe) |
+| Coverage | Core 94.8%, Presentation 96.2% (`VolumeWatch` 93.4%) |
+| Agent check in the app (UI Automation, `subst Q:` → `%TEMP%\FsmCheck-<GUID>`, then `subst /d`) | ✅ within 7 s InfoBar shown, all 5 card buttons disabled; after `subst` back — still blocked; log event 44 `NotReady, error 3` |
+| NFR-PERF-04 (`FSM_UI_LAG_PROBE=1`) | ✅ no stall when the InfoBar appears; only the known startup stalls of the window (I2, I7.5) |
+| Manual list `checklists/deletion.md` 9a–9f with a USB drive | ☐ owner |
+
+### Temporary folders, Recycle Bin, system
+- `%TEMP%\FsmCheck-<GUID>` (one file, one folder) created and deleted for each run; `subst` letters created and removed (`subst` list empty after). Nothing went to the Recycle Bin; registry and administrator rights not used.
+
 ## Documentation — 2026-12-04 (at the owner's request)
 - Documents shortened by a third, duplicates and history removed; the spec review, I0 spike checklists and the empty reliability stub deleted (available in git).
 - Files named by meaning without numbers (`plan.md`, `requirements.md`, `architecture.md`, `ux.md`, `decisions.md`, `vision.md`); research split across `vision.md` (VIS-07), `architecture.md` (ARC-18), ADR-004; cold start — in `perf.md`; checklists named by topic.

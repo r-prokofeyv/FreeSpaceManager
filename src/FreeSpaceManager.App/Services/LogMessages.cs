@@ -72,4 +72,7 @@ internal static partial class LogMessages
 
     [LoggerMessage(EventId = 43, Level = LogLevel.Debug, Message = "Delete {Outcome}: {Path} (nested deleted: {Nested})")]
     public static partial void DeletePath(ILogger logger, string outcome, string path, int nested);
+
+    [LoggerMessage(EventId = 44, Level = LogLevel.Warning, Message = "Volume unavailable after scan: {Status}, error {Win32Error}; file actions disabled")]
+    public static partial void VolumeUnavailable(ILogger logger, string status, int win32Error);
 }

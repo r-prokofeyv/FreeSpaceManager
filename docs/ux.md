@@ -32,7 +32,7 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 ## UX-05 Error states (InfoBar under the command bar)
 - "12 folders are inaccessible — sizes may be understated [Show] [Restart as administrator (P2)]".
 - "Scan cancelled — data is incomplete".
-- "Volume unavailable — file actions are disabled" (NFR-REL-03).
+- "Volume unavailable — file actions are disabled. Reconnect the drive and rescan (F5)" (NFR-REL-03): Warning, cannot be closed, stays until a new scan.
 
 ## UX-06 Diagram — interaction
 | Action | Result |

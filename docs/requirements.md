@@ -284,7 +284,10 @@ Unhandled exceptions are logged and shown in a dialog
 
 ### NFR-REL-03 Volume vanished after scan
 Volume vanished or unavailable after the scan (ejection, sleep, network): `InfoBar` "Volume unavailable", file actions are blocked, viewing the result is available
-- Verification: Manual checklist
+- All file actions are blocked, Copy path included; "Open Recycle Bin" stays available (owner, 2026-12-04).
+- The block stays until a new scan, even if the volume comes back (owner, 2026-12-04).
+- F5 without the volume behaves as any scan of an inaccessible root: start screen with the error, the result is discarded (owner, 2026-12-04).
+- Verification: Presentation unit tests; manual checklist `checklists/deletion.md` item 9
 
 ### NFR-REL-04 Multiple processes
 Several simultaneous processes do not corrupt settings and logs (FR-SET-03, ARC-15)

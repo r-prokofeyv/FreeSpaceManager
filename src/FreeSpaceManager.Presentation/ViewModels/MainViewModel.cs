@@ -31,6 +31,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly DisplayContext _display;
     private CancellationTokenSource? _scanCts;
     private string? _lastScanPath;
+    private bool _windowActive;
 
     public MainViewModel(
         IScanner scanner,
@@ -63,6 +64,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public string Version { get; } = Core.AppInfo.Version;
+
+    /// <summary>Clock for the volume polling (NFR-REL-03); tests substitute it.</summary>
+    internal TimeProvider TimeProvider { get; set; } = TimeProvider.System;
+
+    /// <summary>The main window became active or inactive: the volume is polled only while it is active (ARC-07).</summary>
+    public void SetWindowActive(bool active)
+    {
+        _windowActive = active;
+        Results?.Volume.SetWindowActive(active);
+    }
 
     /// <summary>Scan options (hard link accounting is off by default — ADR-007; settings — I6).</summary>
     public ScanOptions ScanOptions { get; set; } = new();
@@ -232,7 +243,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _log.PreviousTreeReleased(!previousTree.TryGetTarget(out _));
         }
 
-        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions);
+        var volume = new VolumeWatch(_volumes, WatchRoot(path, normalized.IsUnc, volumeRoot), TimeProvider, _dispatcher, _actions.Log);
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, volume);
+        volume.SetWindowActive(_windowActive);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);
     }
@@ -307,6 +320,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        Results?.Volume.Dispose();
         _scanCts?.Cancel();
         Start.CancelLoading();
     }
@@ -335,6 +349,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _log.UnaccountedNotShown(unaccounted.Difference);
         }
+    }
+
+    /// <summary>
+    /// What <see cref="VolumeWatch"/> probes for a scan (NFR-REL-03, ARC-07): UNC — the share root; a path on a mounted folder —
+    /// that volume's root; otherwise the drive root of the path itself. A <c>subst</c> drive reports the volume of its target
+    /// (another letter): then the path's own letter is probed, it is what disappears.
+    /// </summary>
+    internal static string? WatchRoot(string path, bool isUnc, string? volumeRoot)
+    {
+        if (isUnc)
+        {
+            return PathInputNormalizer.GetUncShareRoot(path);
+        }
+
+        string? pathRoot = Path.GetPathRoot(path);
+        return volumeRoot is not null && pathRoot is not null && volumeRoot.StartsWith(pathRoot, StringComparison.OrdinalIgnoreCase)
+            ? volumeRoot
+            : pathRoot;
     }
 
     /// <summary>

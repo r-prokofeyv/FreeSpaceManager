@@ -10,6 +10,20 @@ public sealed class PathInputNormalizerTests
          .Replace("%EMPTY%", string.Empty, StringComparison.OrdinalIgnoreCase);
 
     [TestMethod]
+    [TestProperty("Requirement", "NFR-REL-03")]
+    [DataRow(@"\\server\share", @"\\server\share\")]
+    [DataRow(@"\\server\share\", @"\\server\share\")]
+    [DataRow(@"\\server\share\dir\sub", @"\\server\share\")]
+    [DataRow(@"\\Сервер\Общая папка\x", @"\\Сервер\Общая папка\")]
+    [DataRow(@"D:\Work", null)]
+    [DataRow(@"\\?\D:\Work", null)]
+    [DataRow(@"\\server", null)]
+    [DataRow(@"\\server\", null)]
+    [DataRow(@"\\", null)]
+    public void GetUncShareRoot(string path, string? expected) =>
+        Assert.AreEqual(expected, PathInputNormalizer.GetUncShareRoot(path));
+
+    [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-02")]
     // Rows of the FR-SCAN-02 table
     [DataRow(@"D:\Work", @"D:\Work", false)]

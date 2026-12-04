@@ -39,10 +39,10 @@ System folders are protected by Windows permissions; the program runs without ad
 Windows itself asks "Delete permanently?" (ADR-017).
 
 #### I3.5 Drive disconnected after the scan
-- What: the result can be viewed, file actions are disabled, a "Volume unavailable" message at the top.
-- Why: do not try to act on files that are not there right now.
-- Done when: the manual check with ejecting a USB drive is passed.
-- Where to look: NFR-REL-03, FR-MODEL-02 ("Volume disappeared after scan" row); ARC-07; UX-05 (InfoBar); checklist `checklists/deletion.md` item 9.
+- What: the result can be viewed, all file actions are disabled (Copy path too), a "Volume unavailable" message at the top; it stays until a new scan even if the drive comes back; F5 without the drive — as now (owner decisions 2026-12-04).
+- Why: do not try to act on files that are not there right now; deleting on a vanished drive must not corrupt the numbers.
+- Done when: the message appears within 5 s with the window active and at once when the window is reactivated; no action (button, menu, key, double-click) reaches Windows without the drive — tests; deletion with the drive gone changes nothing in the result — tests; manual check `checklists/deletion.md` item 9 with a USB drive is passed.
+- Where to look: NFR-REL-03, FR-MODEL-02 ("Volume vanished after scan" row); ARC-07 (`VolumeWatch`); UX-05 (InfoBar); code `src/FreeSpaceManager.Presentation/ViewModels/SelectionActionsViewModel.cs`, `ResultsViewModel.ApplyDeletionAsync`; checklist `checklists/deletion.md` item 9.
 
 **Done when (whole stage):** the manual list `checklists/deletion.md` is passed (only in a temporary test folder; only test files go to the Recycle Bin — the owner is informed).
 
@@ -199,6 +199,7 @@ The single list; the log and checklists only link here.
 | What | When |
 |---|---|
 | Confirm I3.2; manual list `checklists/deletion.md` (Windows confirmation turned on — item 2) | now |
+| Confirm I3.5; `checklists/deletion.md` items 9a–9e with a USB drive | now |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | "Extension → file type" table | I4 |

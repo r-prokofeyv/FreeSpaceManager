@@ -35,6 +35,9 @@ internal sealed partial class MainWindow : Window
 
         placement.Restore(this, RootGrid);
         Closed += (_, _) => _placement.Save(Results.TreePaneWidth, Results.DetailsPaneWidth);
+
+        // NFR-REL-03, ARC-07: the scanned volume is polled only while the window is active.
+        Activated += (_, e) => ViewModel.SetWindowActive(e.WindowActivationState != WindowActivationState.Deactivated);
     }
 
     public MainViewModel ViewModel { get; }

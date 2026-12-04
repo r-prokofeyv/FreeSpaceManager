@@ -71,6 +71,39 @@ public sealed class VolumeServiceTests
     }
 
     [TestMethod]
+    [TestProperty("Requirement", "NFR-REL-03")]
+    public async Task Probe_SystemDrive_Ready()
+    {
+        var probe = await new VolumeService().ProbeAsync(SystemRoot.TrimEnd('\\'), TestContext.CancellationToken);
+        Assert.AreEqual(VolumeProbe.Ready, probe);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-REL-03")]
+    public async Task Probe_MissingDrive_NotReadyWithCode()
+    {
+        var service = new VolumeService();
+        var used = service.GetVolumeRoots().Select(r => r[0]).ToHashSet();
+        char letter = Enumerable.Range('D', 'Z' - 'D' + 1).Select(c => (char)c).FirstOrDefault(c => !used.Contains(c));
+        if (letter == default)
+        {
+            Assert.Inconclusive("All drive letters are in use.");
+        }
+
+        var probe = await service.ProbeAsync($"{letter}:\\", TestContext.CancellationToken);
+        Assert.AreEqual(VolumeStatus.NotReady, probe.Status);
+        Assert.AreNotEqual(0, probe.Win32Error);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-REL-03")]
+    public async Task Probe_Timeout_ReturnsTimeoutStatus()
+    {
+        var probe = await new VolumeService(TimeSpan.Zero).ProbeAsync(SystemRoot, TestContext.CancellationToken);
+        Assert.AreEqual(VolumeStatus.Timeout, probe.Status);
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-01")]
     public void GetDriveKind_SystemDriveFixed_MissingUnknownOrNoRoot()
     {
