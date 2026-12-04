@@ -5,9 +5,9 @@ using System.ComponentModel;
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
-/// <see cref="ObservableCollection{T}"/> с пакетной вставкой/удалением. WinUI принимает только изменения по одному элементу,
-/// поэтому крупные пакеты (≥ <see cref="ResetThreshold"/>) публикуются одним <c>Reset</c>, мелкие — поэлементно.
-/// Нужна для дерева: раскрытие папки с десятками тысяч подпапок (WinSxS) не должно блокировать UI (NFR-PERF-04).
+/// <see cref="ObservableCollection{T}"/> with batch insert/remove. WinUI accepts only single-item changes,
+/// so large batches (≥ <see cref="ResetThreshold"/>) are published as one <c>Reset</c>, small ones — item by item.
+/// Needed for the tree: expanding a folder with tens of thousands of subfolders (WinSxS) must not block the UI (NFR-PERF-04).
 /// </summary>
 public sealed class RangeObservableCollection<T> : ObservableCollection<T>
 {
@@ -71,7 +71,7 @@ public sealed class RangeObservableCollection<T> : ObservableCollection<T>
         RaiseReset();
     }
 
-    /// <summary>Заменяет содержимое одним <c>Reset</c>.</summary>
+    /// <summary>Replaces the contents with a single <c>Reset</c>.</summary>
     public void ReplaceAll(IEnumerable<T> items)
     {
         ArgumentNullException.ThrowIfNull(items);

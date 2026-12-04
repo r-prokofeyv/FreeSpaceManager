@@ -1,8 +1,8 @@
 namespace Spike.S1.Controls;
 
 /// <summary>
-/// Пишет результаты спайка в файл, путь которого передан в переменной окружения FSM_SPIKE_REPORT
-/// (временная папка %TEMP%\FsmSpike-&lt;GUID&gt;, создаётся запускающим скриптом).
+/// Writes the spike results to the file whose path is passed in the FSM_SPIKE_REPORT environment variable
+/// (temporary folder %TEMP%\FsmSpike-&lt;GUID&gt;, created by the launching script).
 /// </summary>
 internal static class SpikeReport
 {

@@ -7,7 +7,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Экран главного окна.</summary>
+/// <summary>Main window screen.</summary>
 public enum AppScreen
 {
     Start = 0,
@@ -16,8 +16,8 @@ public enum AppScreen
 }
 
 /// <summary>
-/// Главная модель представления: сценарий «выбор цели → скан → результат» (FR-SCAN-01/02/03/05/10, FR-INT-01).
-/// Тяжёлая работа — в фоне; методы вызываются из UI-потока, продолжения возвращаются в него через контекст синхронизации.
+/// Main view model: the "choose target → scan → result" scenario (FR-SCAN-01/02/03/05/10, FR-INT-01).
+/// Heavy work runs in the background; methods are called from the UI thread, continuations return to it via the synchronization context.
 /// </summary>
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
@@ -64,7 +64,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public string Version { get; } = Core.AppInfo.Version;
 
-    /// <summary>Параметры скана (учёт жёстких ссылок выключен по умолчанию — ADR-007; настройки — I6).</summary>
+    /// <summary>Scan options (hard link accounting is off by default — ADR-007; settings — I6).</summary>
     public ScanOptions ScanOptions { get; set; } = new();
 
     public StartViewModel Start { get; }
@@ -81,13 +81,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool IsResults => Screen == AppScreen.Results;
 
-    /// <summary>Результат (только на экране результата); старое дерево отбрасывается до нового скана.</summary>
+    /// <summary>Result (only on the results screen); the old tree is discarded before a new scan.</summary>
     [ObservableProperty]
     public partial ResultsViewModel? Results { get; private set; }
 
     public bool CanRescan => Screen != AppScreen.Scanning && _lastScanPath is not null;
 
-    /// <summary>Общее уведомление окна (например, сброс повреждённых настроек — FR-SET-03).</summary>
+    /// <summary>General window notification (e.g. reset of corrupted settings — FR-SET-03).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNotice))]
     public partial string Notice { get; private set; } = string.Empty;
@@ -106,10 +106,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void ShowNotice(string message) => Notice = message ?? string.Empty;
 
-    /// <summary>Скан завершён и результат показан (для замера NFR-PERF-04 и тестов).</summary>
+    /// <summary>Scan finished and result shown (for the NFR-PERF-04 measurement and tests).</summary>
     public event EventHandler? ScanFinished;
 
-    /// <summary>Запуск: тома (FR-SCAN-01), затем путь из командной строки (FR-INT-01).</summary>
+    /// <summary>Startup: volumes (FR-SCAN-01), then the path from the command line (FR-INT-01).</summary>
     public async Task InitializeAsync(CommandLine commandLine)
     {
         ArgumentNullException.ThrowIfNull(commandLine);
@@ -128,8 +128,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Скан пути из любого источника: том, «Папка…», drop, поле ввода, CLI, F5. Путь нормализуется (FR-SCAN-02);
-    /// ошибка пути или недоступный корень — InfoBar на стартовом экране, без исключения (FR-SCAN-02 КП2).
+    /// Scans a path from any source: volume, "Folder…", drop, input box, CLI, F5. The path is normalized (FR-SCAN-02);
+    /// a path error or an inaccessible root — InfoBar on the start screen, no exception (FR-SCAN-02 AC2).
     /// </summary>
     public async Task ScanPathAsync(string rawPath)
     {
@@ -149,7 +149,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Start.ClearError();
         _lastScanPath = path;
 
-        // Старое дерево отбрасывается до скана: память освобождается, сбор — после скана (perf.md, I1 п. 9).
+        // The old tree is discarded before the scan: memory is released, collection happens after the scan (perf.md, I1 item 9).
         var previousTree = WeakTreeOf(Results);
         Results?.Detach();
         Results = null;
@@ -167,7 +167,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             var options = ScanOptions;
-            // Task.Run: определение типа носителя и запуск потоков не должны идти в UI-потоке (UNC может отвечать долго).
+            // Task.Run: detecting the media type and starting threads must not run on the UI thread (UNC may respond slowly).
             result = await Task.Run(() => _scanner.ScanAsync(new ScanTarget(path), options, progress, cts.Token), CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -199,7 +199,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             await ApplyUnaccountedAsync(result, volumeRoot!);
         }
 
-        // Полный сбор с возвратом памяти ОС (I1: иначе Private Bytes зависят от истории сканов).
+        // Full collection returning memory to the OS (I1: otherwise Private Bytes depend on scan history).
         await Task.Run(_compactor.Compact, CancellationToken.None);
         if (previousTree is not null)
         {
@@ -211,7 +211,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ScanFinished?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>«Отмена»: UI сразу показывает «Отмена…», затем частичный результат (FR-SCAN-03 КП2).</summary>
+    /// <summary>"Cancel": the UI immediately shows "Cancelling…", then the partial result (FR-SCAN-03 AC2).</summary>
     public void CancelScan()
     {
         if (_scanCts is { } cts && !Progress.IsCancelling)
@@ -221,7 +221,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>F5 — пересканировать текущий корень (FR-SCAN-11, полный).</summary>
+    /// <summary>F5 — rescan the current root (FR-SCAN-11, full).</summary>
     public async Task RescanAsync()
     {
         if (CanRescan)
@@ -230,7 +230,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Ctrl+O — «Анализировать папку…» (FR-SCAN-02).</summary>
+    /// <summary>Ctrl+O — "Analyze folder…" (FR-SCAN-02).</summary>
     public async Task BrowseFolderAsync()
     {
         if (Screen == AppScreen.Scanning)
@@ -245,7 +245,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Вернуться на стартовый экран (новый скан). Дерево отбрасывается, память возвращается ОС.</summary>
+    /// <summary>Return to the start screen (new scan). The tree is discarded, memory is returned to the OS.</summary>
     public async Task GoHomeAsync()
     {
         if (Screen != AppScreen.Results)
@@ -260,14 +260,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         await Task.Run(_compactor.Compact, CancellationToken.None);
     }
 
-    // Обёртки для событий x:Bind (async void допустим только здесь, на границе с UI).
+    // Wrappers for x:Bind events (async void is allowed only here, at the UI boundary).
     public async void Rescan() => await RescanAsync();
 
     public async void BrowseFolder() => await BrowseFolderAsync();
 
     public async void GoHome() => await GoHomeAsync();
 
-    /// <summary>Сброшенный объект (drop, FR-SCAN-02): папка — скан; не папка (<see langword="null"/>) — уведомление.</summary>
+    /// <summary>Dropped object (drop, FR-SCAN-02): folder — scan; not a folder (<see langword="null"/>) — notification.</summary>
     public async Task ScanDroppedAsync(string? folderPath)
     {
         if (folderPath is null)
@@ -312,8 +312,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Слабая ссылка на дерево — в отдельном синхронном методе: локальная переменная в async-методе поднимается
-    /// в поле автомата и держала бы старый результат весь скан.
+    /// Weak reference to the tree is in a separate synchronous method: a local variable in an async method is hoisted
+    /// into a state machine field and would hold the old result for the whole scan.
     /// </summary>
     private static WeakReference<Core.Model.FileTree>? WeakTreeOf(ResultsViewModel? results) =>
         results is null ? null : new WeakReference<Core.Model.FileTree>(results.Tree);

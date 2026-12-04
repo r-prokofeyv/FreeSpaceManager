@@ -7,7 +7,7 @@
     xmlns:b="using:FreeSpaceManager.App.Behaviors"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
 
-    <!-- Основное окно (UX-02): навигация, дерево | диаграмма (I3) | детали, статус-бар; InfoBar ошибок (UX-05). -->
+    <!-- Main window (UX-02): navigation, tree | chart (I3) | details, status bar; error InfoBar (UX-05). -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -16,7 +16,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Навигация: новый скан, вверх, хлебные крошки, «Папка…», пересканировать. -->
+        <!-- Navigation: new scan, up, breadcrumbs, "Folder…", rescan. -->
         <Grid Padding="8,4" ColumnSpacing="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -64,9 +64,9 @@
             </Button>
         </Grid>
 
-        <!-- InfoBar под навигацией (UX-05). -->
+        <!-- InfoBar below the navigation (UX-05). -->
         <StackPanel Grid.Row="1" Padding="8,0" Spacing="4">
-            <!-- Действие с файлом не удалось (FR-ACT-01..04): причина от Windows. -->
+            <!-- A file action failed (FR-ACT-01..04): reason from Windows. -->
             <InfoBar
                 IsOpen="{x:Bind ViewModel.Actions.IsActionErrorOpen, Mode=TwoWay, FallbackValue=False}"
                 Message="{x:Bind ViewModel.Actions.ActionErrorMessage, Mode=OneWay, FallbackValue=''}"
@@ -104,7 +104,7 @@
             </InfoBar>
         </StackPanel>
 
-        <!-- Три зоны: дерево (≈280) | диаграмма | детали (≈360); GridSplitter, ширины — в DIP (FR-SET-01). -->
+        <!-- Three zones: tree (≈280) | chart | details (≈360); GridSplitter, widths in DIP (FR-SET-01). -->
         <Grid x:Name="PanesGrid" Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="TreeColumn" Width="280" MinWidth="0" />
@@ -114,7 +114,7 @@
                 <ColumnDefinition x:Name="DetailsColumn" Width="360" MinWidth="240" />
             </Grid.ColumnDefinitions>
 
-            <!-- Дерево папок (FR-LIST-05): плоский виртуализированный список. -->
+            <!-- Folder tree (FR-LIST-05): flat virtualized list. -->
             <ListView
                 x:Name="TreeList"
                 x:Uid="Results_Tree"
@@ -128,7 +128,7 @@
                 SelectedItem="{x:Bind ViewModel.FolderTree.SelectedRow, Mode=TwoWay}"
                 SelectionMode="Single">
                 <ListView.ContextFlyout>
-                    <!-- Меню объекта (FR-VIZ-08): правый клик, Menu, Shift+F10. Удалить — I3.2, Пересканировать — I7.3. -->
+                    <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
                     <MenuFlyout>
                         <MenuFlyoutItem x:Uid="Menu_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
@@ -174,7 +174,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Border Width="{x:Bind Indent}" />
-                            <!-- Шеврон: Border с Tapped вместо Button (кнопка в каждой строке дорога при раскладке, NFR-PERF-04). Клавиатура: ←/→. -->
+                            <!-- Chevron: Border with Tapped instead of Button (a button in every row is costly in layout, NFR-PERF-04). Keyboard: ←/→. -->
                             <Border
                                 Grid.Column="1"
                                 Width="24"
@@ -192,7 +192,7 @@
                                 VerticalAlignment="Center"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="{x:Bind SizeText}" />
-                            <!-- Полоса доли: лёгкий Rectangle с масштабом вместо ProgressBar (NFR-PERF-04: шаблон ProgressBar дорог в каждой строке). -->
+                            <!-- Share bar: a lightweight scaled Rectangle instead of ProgressBar (NFR-PERF-04: the ProgressBar template is costly in every row). -->
                             <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
                             <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource AccentFillColorDefaultBrush}">
                                 <Rectangle.RenderTransform>
@@ -206,7 +206,7 @@
 
             <tk:GridSplitter x:Name="TreeSplitter" Grid.Column="1" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
-            <!-- Зона диаграммы (sunburst — I3). Пока — сводка фокуса, как центр диаграммы (UX-06). -->
+            <!-- Chart zone (sunburst is I3). For now, a focus summary like the chart center (UX-06). -->
             <StackPanel
                 Grid.Column="2"
                 HorizontalAlignment="Center"
@@ -228,7 +228,7 @@
 
             <tk:GridSplitter Grid.Column="3" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
-            <!-- Детали: карточка «Выделено» (UX-02), «Содержимое» (FR-LIST-01). Остальные вкладки — I4. -->
+            <!-- Details: "Selected" card (UX-02), "Contents" (FR-LIST-01). Other tabs are I4. -->
             <Grid Grid.Column="4" Padding="0,0,8,0" RowSpacing="4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -236,7 +236,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- Карточка «Выделено»: имя, размер, файлов, дата; действия FR-ACT-01..04 и их клавиши (UX-09). -->
+                <!-- "Selected" card: name, size, files, date; actions FR-ACT-01..04 and their keys (UX-09). -->
                 <Border
                     Margin="0,4,0,0"
                     Padding="12,8"
@@ -343,7 +343,7 @@
                     SelectedItem="{x:Bind ViewModel.Content.SelectedItem, Mode=TwoWay}"
                     SelectionMode="Extended">
                     <ListView.ContextFlyout>
-                        <!-- Меню объекта (FR-VIZ-08): правый клик, Menu, Shift+F10. Удалить — I3.2, Пересканировать — I7.3. -->
+                        <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
                         <MenuFlyout>
                             <MenuFlyoutItem x:Uid="Menu_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
@@ -408,7 +408,7 @@
             </Grid>
         </Grid>
 
-        <!-- Статус-бар (UX-02): итоги скана, ⚠ ошибки доступа со списком (FR-SCAN-05). «Отложенное» — I5. -->
+        <!-- Status bar (UX-02): scan totals, ⚠ access errors with a list (FR-SCAN-05). "Deferred" is I5. -->
         <Grid Grid.Row="3" Padding="12,4" ColumnSpacing="12" Background="{ThemeResource LayerFillColorDefaultBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

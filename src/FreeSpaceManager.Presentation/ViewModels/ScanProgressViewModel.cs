@@ -6,10 +6,10 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Экран прогресса (UX-04, FR-SCAN-03): счётчики, объём, время, текущий каталог, «Отмена».</summary>
+/// <summary>Progress screen (UX-04, FR-SCAN-03): counters, volume, time, current directory, "Cancel".</summary>
 public sealed partial class ScanProgressViewModel : ObservableObject
 {
-    /// <summary>Длина текущего пути до обрезки в середине (полный путь — в подсказке).</summary>
+    /// <summary>Current path length before middle truncation (full path is in the tooltip).</summary>
     public const int CurrentPathMaxChars = 96;
 
     private readonly DisplayContext _display;
@@ -34,19 +34,19 @@ public sealed partial class ScanProgressViewModel : ObservableObject
     [ObservableProperty]
     public partial string ElapsedText { get; private set; } = string.Empty;
 
-    /// <summary>Текущий каталог, обрезанный в середине (UX-04).</summary>
+    /// <summary>Current directory, truncated in the middle (UX-04).</summary>
     [ObservableProperty]
     public partial string CurrentPathText { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial string CurrentPathFull { get; private set; } = string.Empty;
 
-    /// <summary>Нажата «Отмена» — ждём частичный результат.</summary>
+    /// <summary>"Cancel" pressed — waiting for the partial result.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StageText), nameof(CanCancel))]
     public partial bool IsCancelling { get; private set; }
 
-    /// <summary>Обход завершён — подготовка результата (агрегация, сбор памяти).</summary>
+    /// <summary>Traversal finished — preparing the result (aggregation, garbage collection).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StageText), nameof(CanCancel))]
     public partial bool IsFinishing { get; private set; }

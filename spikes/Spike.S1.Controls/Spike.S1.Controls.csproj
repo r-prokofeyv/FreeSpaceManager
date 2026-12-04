@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Спайк S1 (I0): совместимость Toolkit 8.2 SettingsControls/Sizers + Win2D + WinUI.TableView с WinAppSDK 2.7. Итог — ADR-009. -->
+  <!-- Spike S1 (I0): compatibility of Toolkit 8.2 SettingsControls/Sizers + Win2D + WinUI.TableView with WinAppSDK 2.7. Outcome: ADR-009. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>

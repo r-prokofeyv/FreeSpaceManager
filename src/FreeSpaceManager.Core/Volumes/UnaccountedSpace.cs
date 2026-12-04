@@ -2,18 +2,18 @@ using FreeSpaceManager.Core.Model;
 
 namespace FreeSpaceManager.Core.Volumes;
 
-/// <summary>Итог расчёта неучтённого места.</summary>
-/// <param name="Difference">Занято на томе − сумма «на диске» скана; может быть ≤ 0.</param>
-/// <param name="Shown">Узел добавлен (разность &gt; 0).</param>
+/// <summary>Result of the unaccounted space calculation.</summary>
+/// <param name="Difference">Used on the volume − scan "on disk" sum; may be ≤ 0.</param>
+/// <param name="Shown">Node added (difference &gt; 0).</param>
 public readonly record struct UnaccountedResult(long Difference, bool Shown)
 {
-    /// <summary>Разность ≤ 0 — по FR-SCAN-10 узел не показывается, в лог пишется предупреждение.</summary>
+    /// <summary>Difference ≤ 0 — per FR-SCAN-10 the node is not shown, a warning is logged.</summary>
     public bool NeedsWarning => !Shown;
 }
 
 /// <summary>
-/// «Системное / неучтённое» (FR-SCAN-10): (занято по <c>GetDiskFreeSpaceExW</c>) − (сумма «на диске» скана).
-/// Только для скана корня тома. В режиме «Логический» узел не показывает UI (у узла логический размер 0).
+/// "System / unaccounted" (FR-SCAN-10): (used per <c>GetDiskFreeSpaceExW</c>) − (scan "on disk" sum).
+/// Only for a volume root scan. In "Logical" mode the UI does not show the node (its logical size is 0).
 /// </summary>
 public static class UnaccountedSpace
 {
@@ -24,8 +24,8 @@ public static class UnaccountedSpace
     }
 
     /// <summary>
-    /// Пересчитывает виртуальный узел дерева скана корня тома. Сумма скана берётся без прежнего виртуального узла,
-    /// поэтому вызов идемпотентен (например, после повторного запроса свободного места или удаления).
+    /// Recomputes the virtual node of a volume root scan tree. The scan sum is taken without the previous virtual node,
+    /// so the call is idempotent (for example, after re-querying free space or after a deletion).
     /// </summary>
     public static UnaccountedResult Apply(FileTree tree, VolumeInfo volume)
     {
@@ -48,7 +48,7 @@ public static class UnaccountedSpace
         return result;
     }
 
-    /// <summary>Корень скана совпадает с корнем тома (сравнение без учёта регистра и завершающего «\»).</summary>
+    /// <summary>The scan root equals the volume root (case-insensitive, ignoring the trailing "\").</summary>
     public static bool IsVolumeRoot(string scanRoot, string volumeRoot)
     {
         ArgumentNullException.ThrowIfNull(scanRoot);

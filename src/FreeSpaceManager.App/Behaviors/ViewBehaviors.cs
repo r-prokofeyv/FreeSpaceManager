@@ -14,24 +14,24 @@ using Windows.System;
 namespace FreeSpaceManager.App.Behaviors;
 
 /// <summary>
-/// Присоединённые поведения: связывают события контролов с командами ViewModel без code-behind страниц
-/// (AGENTS.md: code-behind — только рендер и pointer-события диаграммы).
+/// Attached behaviors: bind control events to ViewModel commands without page code-behind
+/// (AGENTS.md: code-behind is only rendering and the chart's pointer events).
 /// </summary>
 public static class ListBehaviors
 {
-    /// <summary>Двойной клик и Enter → команда (FR-LIST-01: двойной клик по папке — фокус; UX-09: Enter).</summary>
+    /// <summary>Double click and Enter → command (FR-LIST-01: double click on a folder focuses it; UX-09: Enter).</summary>
     public static readonly DependencyProperty ActivateCommandProperty = DependencyProperty.RegisterAttached(
         "ActivateCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(null, OnHookChanged));
 
-    /// <summary>→ — команда (раскрыть папку в дереве).</summary>
+    /// <summary>→ key → command (expand the folder in the tree).</summary>
     public static readonly DependencyProperty RightCommandProperty = DependencyProperty.RegisterAttached(
         "RightCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(null, OnHookChanged));
 
-    /// <summary>← — команда (свернуть папку / к родителю).</summary>
+    /// <summary>← key → command (collapse the folder / go to the parent).</summary>
     public static readonly DependencyProperty LeftCommandProperty = DependencyProperty.RegisterAttached(
         "LeftCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(null, OnHookChanged));
 
-    /// <summary>Прокручивать к выбранному элементу при смене выбора (синхронизация фокус → дерево).</summary>
+    /// <summary>Scroll to the selected item when the selection changes (focus → tree synchronization).</summary>
     public static readonly DependencyProperty AutoScrollToSelectionProperty = DependencyProperty.RegisterAttached(
         "AutoScrollToSelection", typeof(bool), typeof(ListBehaviors), new PropertyMetadata(false, OnAutoScrollChanged));
 
@@ -114,7 +114,7 @@ public static class ListBehaviors
     }
 }
 
-/// <summary><c>BreadcrumbBar.ItemClicked</c> → команда с индексом элемента.</summary>
+/// <summary><c>BreadcrumbBar.ItemClicked</c> → command with the item index.</summary>
 public static class BreadcrumbBehaviors
 {
     public static readonly DependencyProperty ItemClickCommandProperty = DependencyProperty.RegisterAttached(
@@ -129,7 +129,7 @@ public static class BreadcrumbBehaviors
 
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        // Подписка один раз: значение команды может становиться null между сканами (FallbackValue) и возвращаться.
+        // Subscribe once: the command value may become null between scans (FallbackValue) and come back.
         if (d is BreadcrumbBar bar && !(bool)bar.GetValue(HookedProperty))
         {
             bar.SetValue(HookedProperty, true);
@@ -146,8 +146,8 @@ public static class BreadcrumbBehaviors
 }
 
 /// <summary>
-/// Перетаскивание папки на окно (FR-SCAN-02): папка → скан, иной объект → уведомление.
-/// Под админом drag&amp;drop из Проводника не работает (UIPI, ARC-17).
+/// Dragging a folder onto the window (FR-SCAN-02): folder → scan, any other object → notification.
+/// As admin, drag&amp;drop from File Explorer does not work (UIPI, ARC-17).
 /// </summary>
 public static class FolderDropBehavior
 {
@@ -204,20 +204,20 @@ public static class FolderDropBehavior
 }
 
 /// <summary>
-/// Выбор и активность списков результата (I3.1): выбранные строки «Содержимого» → модель; получение фокуса ввода →
-/// активная панель (от неё зависит выделение для действий); перед контекстным меню строка под указателем выбирается.
+/// Selection and activity of the result lists (I3.1): selected "Contents" rows → model; receiving input focus →
+/// active pane (the selection for actions depends on it); before the context menu, the row under the pointer is selected.
 /// </summary>
 public static class SelectionBehaviors
 {
-    /// <summary>Список «Содержимое»: выбранные диапазоны передаются в <see cref="ContentListViewModel.SetSelectedRanges"/>.</summary>
+    /// <summary>The "Contents" list: selected ranges are passed to <see cref="ContentListViewModel.SetSelectedRanges"/>.</summary>
     public static readonly DependencyProperty ContentTargetProperty = DependencyProperty.RegisterAttached(
         "ContentTarget", typeof(ContentListViewModel), typeof(SelectionBehaviors), new PropertyMetadata(null, OnContentTargetChanged));
 
-    /// <summary>Экран результата, которому сообщается о получении фокуса списком.</summary>
+    /// <summary>Result screen that is notified when the list receives focus.</summary>
     public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
         "Results", typeof(ResultsViewModel), typeof(SelectionBehaviors), new PropertyMetadata(null, OnResultsChanged));
 
-    /// <summary>Какая это панель.</summary>
+    /// <summary>Which pane this is.</summary>
     public static readonly DependencyProperty PaneProperty = DependencyProperty.RegisterAttached(
         "Pane", typeof(ActivePane), typeof(SelectionBehaviors), new PropertyMetadata(ActivePane.Tree));
 
@@ -257,7 +257,7 @@ public static class SelectionBehaviors
         list.ContextRequested += OnContextRequested;
     }
 
-    /// <summary>Правый клик, Menu, Shift+F10: меню относится к строке под указателем (как в Проводнике).</summary>
+    /// <summary>Right click, Menu, Shift+F10: the menu applies to the row under the pointer (as in File Explorer).</summary>
     private static void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
         if (sender is not ListViewBase list)

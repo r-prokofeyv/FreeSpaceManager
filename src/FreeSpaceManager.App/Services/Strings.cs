@@ -4,7 +4,7 @@ using Microsoft.Windows.ApplicationModel.Resources;
 
 namespace FreeSpaceManager.App.Services;
 
-/// <summary>Доступ к строкам из .resw (все строки UI — только в ресурсах).</summary>
+/// <summary>Access to strings from .resw (all UI strings live only in resources).</summary>
 internal static class Strings
 {
     private static readonly ResourceLoader Loader = new();

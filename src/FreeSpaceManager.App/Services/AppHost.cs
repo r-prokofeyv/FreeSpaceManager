@@ -17,7 +17,7 @@ using Serilog.Events;
 
 namespace FreeSpaceManager.App.Services;
 
-/// <summary>DI-хост и логирование (ARC-04, ARC-15).</summary>
+/// <summary>DI host and logging (ARC-04, ARC-15).</summary>
 internal static class AppHost
 {
     private const int RetainedLogFiles = 10;
@@ -29,7 +29,7 @@ internal static class AppHost
 
     public static string LogDirectory { get; } = Path.Combine(DataDirectory, "logs");
 
-    /// <summary>Уровень Debug (полные пути в журнале, NFR-LOG-01) — по переменной окружения <c>FSM_LOG_DEBUG=1</c>.</summary>
+    /// <summary>Debug level (full paths in the log, NFR-LOG-01) via the environment variable <c>FSM_LOG_DEBUG=1</c>.</summary>
     private static bool DebugLogging => Environment.GetEnvironmentVariable("FSM_LOG_DEBUG") == "1";
 
     public static IHost Build(DispatcherQueue dispatcherQueue)
@@ -98,11 +98,11 @@ internal static class AppHost
             }
             catch (IOException)
             {
-                // Файл занят другим процессом — пропускаем.
+                // The file is in use by another process; skip it.
             }
             catch (UnauthorizedAccessException)
             {
-                // Нет доступа — пропускаем.
+                // Access denied; skip it.
             }
         }
     }

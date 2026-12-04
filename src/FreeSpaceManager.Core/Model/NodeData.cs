@@ -1,13 +1,13 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>Данные узла, получаемые от сканера (вход <see cref="FileTree.AddChild"/>).</summary>
-/// <param name="Logical">EndOfFile (для каталогов игнорируется — размер каталога агрегатный).</param>
-/// <param name="Allocated">AllocationSize (для каталогов игнорируется).</param>
+/// <summary>Node data produced by the scanner (input of <see cref="FileTree.AddChild"/>).</summary>
+/// <param name="Logical">EndOfFile (ignored for directories — a directory size is an aggregate).</param>
+/// <param name="Allocated">AllocationSize (ignored for directories).</param>
 /// <param name="Attributes">FILE_ATTRIBUTE_*.</param>
-/// <param name="ReparseTag">Тег reparse-точки или 0.</param>
-/// <param name="LastWrite">FILETIME последней записи.</param>
-/// <param name="FileId">128-битный FileId.</param>
-/// <param name="Flags">Флаги модели.</param>
+/// <param name="ReparseTag">Reparse point tag or 0.</param>
+/// <param name="LastWrite">FILETIME of the last write.</param>
+/// <param name="FileId">128-bit FileId.</param>
+/// <param name="Flags">Model flags.</param>
 public readonly record struct NodeData(
     long Logical,
     long Allocated,
@@ -24,7 +24,7 @@ public readonly record struct NodeData(
         new(logical, allocated, FileAttributeBits.Normal, 0, 0, UInt128.Zero, extra & ~NodeTraits.Directory);
 }
 
-/// <summary>Снимок узла для чтения.</summary>
+/// <summary>Read-only node snapshot.</summary>
 public readonly record struct NodeInfo(
     NodeId Id,
     NodeId Parent,

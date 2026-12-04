@@ -266,7 +266,7 @@ public sealed class FileTreeTests
 
         AssertChildren(tree, tree.Root, "Docs");
         Assert.AreEqual(1150, tree.GetInfo(tree.Root).Logical);
-        Assert.AreEqual(2, tree.GetInfo(tree.Root).DirCount); // Docs и Docssub
+        Assert.AreEqual(2, tree.GetInfo(tree.Root).DirCount); // Docs and Docssub
     }
 
     [TestMethod]

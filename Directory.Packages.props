@@ -1,5 +1,5 @@
 <Project>
-  <!-- Источник истины по версиям (03 §2). Проверено на nuget.org 2026-11-20. -->
+  <!-- Source of truth for versions (03 §2). Checked on nuget.org 2026-11-20. -->
   <ItemGroup Label="UI / App">
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />

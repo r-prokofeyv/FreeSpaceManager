@@ -39,10 +39,10 @@ internal sealed partial class MainWindow : Window
 
     public MainViewModel ViewModel { get; }
 
-    /// <summary>Корень XAML для окон с вопросом (<see cref="DialogService"/>).</summary>
+    /// <summary>XAML root for question dialogs (<see cref="DialogService"/>).</summary>
     public XamlRoot? DialogRoot() => RootGrid.XamlRoot;
 
-    /// <summary>Показывает диалог необработанной ошибки (ARC-15). Безопасно вызывать с любого потока.</summary>
+    /// <summary>Shows the unhandled error dialog (ARC-15). Safe to call from any thread.</summary>
     public void ShowErrorDialog(Exception exception)
     {
         DispatcherQueue.TryEnqueue(async () =>

@@ -1,11 +1,11 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>Режим размера (FR-SCAN-08).</summary>
+/// <summary>Size mode (FR-SCAN-08).</summary>
 public enum SizeMode
 {
-    /// <summary>«На диске» — AllocationSize (по умолчанию).</summary>
+    /// <summary>"On disk" — AllocationSize (default).</summary>
     Allocated = 0,
 
-    /// <summary>«Логический» — EndOfFile.</summary>
+    /// <summary>"Logical" — EndOfFile.</summary>
     Logical = 1,
 }

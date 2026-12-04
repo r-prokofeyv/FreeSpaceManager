@@ -8,20 +8,20 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Панель, в которой пользователь выбирает объекты.</summary>
+/// <summary>The pane in which the user selects objects.</summary>
 public enum ActivePane
 {
-    /// <summary>Дерево папок: выделен фокус.</summary>
+    /// <summary>Folder tree: the focus is selected.</summary>
     Tree = 0,
 
-    /// <summary>«Содержимое»: выбранные строки, а если их нет — фокус.</summary>
+    /// <summary>"Contents": the selected rows, or the focus if there are none.</summary>
     Content = 1,
 }
 
 /// <summary>
-/// Карточка «Выделено» и действия с выделенным (FR-ACT-01..04, FR-VIZ-08; UX-02, UX-09): Открыть, Показать в Проводнике,
-/// Копировать путь, Свойства. Выделение — <see cref="NodeId"/>; перед действием узлы проверяются (FR-MODEL-01).
-/// Пути пользователя в журнал Info не пишутся (NFR-LOG-01).
+/// "Selected" card and actions on the selection (FR-ACT-01..04, FR-VIZ-08; UX-02, UX-09): Open, Show in File Explorer,
+/// Copy path, Properties. Selection is <see cref="NodeId"/>; nodes are validated before an action (FR-MODEL-01).
+/// User paths are not written to the Info log (NFR-LOG-01).
 /// </summary>
 public sealed partial class SelectionActionsViewModel : ObservableObject
 {
@@ -38,14 +38,14 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         _services = services;
     }
 
-    /// <summary>Выделенные узлы в порядке списка.</summary>
+    /// <summary>Selected nodes in list order.</summary>
     public IReadOnlyList<NodeId> Selection { get; private set; } = [];
 
-    /// <summary>Имя объекта или «N объектов».</summary>
+    /// <summary>Object name or "N objects".</summary>
     [ObservableProperty]
     public partial string Title { get; private set; } = string.Empty;
 
-    /// <summary>Размер, число файлов, дата (один объект) или общий размер (несколько).</summary>
+    /// <summary>Size, file count, date (single object) or total size (several).</summary>
     [ObservableProperty]
     public partial string Details { get; private set; } = string.Empty;
 
@@ -60,7 +60,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
     private FileTree Tree => _tree();
 
-    /// <summary>Новое выделение (из <see cref="ResultsViewModel"/>): карточка и доступность команд.</summary>
+    /// <summary>New selection (from <see cref="ResultsViewModel"/>): the card and command availability.</summary>
     internal void SetSelection(IReadOnlyList<NodeId> selection)
     {
         Selection = selection;
@@ -71,11 +71,11 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         PropertiesCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Открыть (Enter, двойной клик, меню; FR-ACT-01, ADR-018): как в Проводнике; облачный — с предупреждением.</summary>
+    /// <summary>Open (Enter, double-click, menu; FR-ACT-01, ADR-018): as in File Explorer; a cloud one — with a warning.</summary>
     [RelayCommand(CanExecute = nameof(CanActOnOne))]
     public Task OpenAsync() => OpenNodeAsync(Selection.Count == 1 ? Selection[0] : NodeId.None);
 
-    /// <summary>Ctrl+E (FR-ACT-02): одно окно Проводника на папку; больше 5 окон — вопрос.</summary>
+    /// <summary>Ctrl+E (FR-ACT-02): one File Explorer window per folder; more than 5 windows — a question.</summary>
     [RelayCommand(CanExecute = nameof(CanActOnAll))]
     public async Task ShowInExplorerAsync()
     {
@@ -114,7 +114,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         Report(FileAction.ShowInExplorer, outcome, paths);
     }
 
-    /// <summary>Ctrl+Shift+C (FR-ACT-03): полные пути, по строке на путь.</summary>
+    /// <summary>Ctrl+Shift+C (FR-ACT-03): full paths, one line per path.</summary>
     [RelayCommand(CanExecute = nameof(CanActOnAll))]
     public void CopyPath()
     {
@@ -136,7 +136,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Alt+Enter (FR-ACT-04): свойства одного объекта.</summary>
+    /// <summary>Alt+Enter (FR-ACT-04): properties of a single object.</summary>
     [RelayCommand(CanExecute = nameof(CanActOnOne))]
     public async Task PropertiesAsync()
     {
@@ -150,7 +150,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         Report(FileAction.Properties, outcome, paths);
     }
 
-    /// <summary>Открыть узел (Enter/двойной клик по файлу в «Содержимом»).</summary>
+    /// <summary>Open a node (Enter/double-click on a file in "Contents").</summary>
     internal async Task OpenNodeAsync(NodeId id)
     {
         if (!IsActionable(id))
@@ -168,7 +168,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
                 strings.Format("OpenCloud_ContentFormat", tree.GetName(id).ToString(), _display.Size(info.Logical)),
                 strings.GetString("OpenCloud_Open"),
                 strings.GetString("Dialog_Cancel"),
-                DialogChoice.Close)); // по умолчанию — «Отмена» (решение владельца, ADR-018)
+                DialogChoice.Close)); // default — "Cancel" (owner's decision, ADR-018)
             if (choice != DialogChoice.Primary || !IsActionable(id))
             {
                 return;
@@ -184,7 +184,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
     private bool CanActOnAll() => Selection.Count > 0 && Selection.All(IsActionable);
 
-    /// <summary>Узел существует в модели и соответствует объекту на диске (не «неучтённое»).</summary>
+    /// <summary>The node exists in the model and corresponds to an object on disk (not "unaccounted").</summary>
     private bool IsActionable(NodeId id)
     {
         var tree = Tree;
@@ -248,7 +248,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             var info = tree.GetInfo(id);
             Title = id == tree.Root ? tree.RootPath : NodeVisuals.Name(tree, id, info.Flags, strings);
             Glyph = NodeVisuals.Glyph(info.Flags);
-            // «размер · N файлов · дата»; неизвестная дата не показывается.
+            // "size · N files · date"; an unknown date is not shown.
             var parts = new List<string> { _display.Size(_size(info)) };
             if (info.IsDirectory)
             {

@@ -10,8 +10,8 @@ using FreeSpaceManager.Windows.Volumes;
 
 using ScanBench;
 
-// ScanBench (I1): синтетический датасет S/L, скан, время, память, сравнение режимов (05, I1; NFR-PERF).
-// Реальные пути только читаются; изменения — только в %TEMP%\FsmBench-<GUID>.
+// ScanBench (I1): synthetic dataset S/L, scan, time, memory, mode comparison (05, I1; NFR-PERF).
+// Real paths are only read; changes only in %TEMP%\FsmBench-<GUID>.
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.WriteLine($"ScanBench {AppInfo.Version}, {(Debugger.IsAttached ? "debugger" : "no debugger")}, {Environment.ProcessorCount} logical CPUs");
@@ -174,7 +174,7 @@ namespace ScanBench
             return 0;
         }
 
-        /// <summary>FR-SCAN-10 для скана корня тома: занято по тому − сумма «на диске».</summary>
+        /// <summary>FR-SCAN-10 for a volume-root scan: volume used − sum of "On disk".</summary>
         private static async Task PrintUnaccountedAsync(string path, ScanResult result)
         {
             var volumes = new VolumeService();
@@ -382,8 +382,8 @@ namespace ScanBench
 
         private static long PrivateBytesAfterGc()
         {
-            // Полный GC; Aggressive — ещё и возвращает ОС свободную закоммиченную память (иначе в Private Bytes
-            // остаются временные аллокации скана и предыдущих прогонов).
+            // Full GC; Aggressive also returns free committed memory to the OS (otherwise Private Bytes
+            // keeps the temporary allocations of the scan and previous runs).
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
             GC.WaitForPendingFinalizers();
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);

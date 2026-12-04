@@ -1,17 +1,17 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>Жёсткие ссылки (FR-SCAN-09) и мутации модели (ARC-05).</summary>
+/// <summary>Hard links (FR-SCAN-09) and model mutations (ARC-05).</summary>
 public sealed partial class FileTree
 {
     private readonly List<List<int>> _linkGroups = [];
     private readonly Dictionary<UInt128, int> _linkGroupByFileId = [];
 
-    /// <summary>Число групп жёстких ссылок.</summary>
+    /// <summary>Number of hard link groups.</summary>
     public int HardLinkGroupCount => _linkGroups.Count;
 
     /// <summary>
-    /// Регистрирует файл с NumberOfLinks &gt; 1. Ключ группы — FileId (дерево — один том:
-    /// каталоги-суррогаты, в том числе точки монтирования, не обходятся).
+    /// Registers a file with NumberOfLinks &gt; 1. The group key is FileId (the tree is a single volume:
+    /// surrogate directories, including mount points, are not traversed).
     /// </summary>
     public void RegisterHardLink(NodeId file)
     {
@@ -30,8 +30,8 @@ public sealed partial class FileTree
     }
 
     /// <summary>
-    /// «Владелец» группы ссылок, в которую входит узел (узел с минимальным полным путём),
-    /// или <see cref="NodeId.None"/>, если узел не в группе.
+    /// The "owner" of the link group the node belongs to (the node with the minimal full path),
+    /// or <see cref="NodeId.None"/> if the node is not in a group.
     /// </summary>
     public NodeId GetHardLinkOwner(NodeId file)
     {
@@ -53,8 +53,8 @@ public sealed partial class FileTree
     }
 
     /// <summary>
-    /// Удаляет поддерево: вычитает его из агрегатов предков, освобождает слоты (generation++),
-    /// при необходимости передаёт «владение» группой жёстких ссылок другому узлу.
+    /// Removes a subtree: subtracts it from ancestor aggregates, frees the slots (generation++),
+    /// and if needed passes "ownership" of a hard link group to another node.
     /// </summary>
     public void RemoveSubtree(NodeId id)
     {
@@ -71,9 +71,9 @@ public sealed partial class FileTree
     }
 
     /// <summary>
-    /// Заменяет содержимое каталога <paramref name="target"/> результатом пересканирования
-    /// (<paramref name="source"/> — завершённое дерево с корнем в том же каталоге). NodeId каталога сохраняется,
-    /// его дети получают новые NodeId; агрегаты предков пересчитываются (FR-SCAN-11).
+    /// Replaces the contents of directory <paramref name="target"/> with a rescan result
+    /// (<paramref name="source"/> — a completed tree rooted at the same directory). The directory NodeId is kept,
+    /// its children get new NodeIds; ancestor aggregates are recomputed (FR-SCAN-11).
     /// </summary>
     public void ReplaceSubtree(NodeId target, FileTree source)
     {
@@ -118,9 +118,9 @@ public sealed partial class FileTree
     }
 
     /// <summary>
-    /// Задаёт виртуальный узел «Системное / неучтённое» под корнем (FR-SCAN-10):
-    /// «на диске» = <paramref name="bytes"/>, логический = 0, в счётчики файлов не входит.
-    /// При <paramref name="bytes"/> ≤ 0 узел убирается.
+    /// Sets the virtual node "System / unaccounted" under the root (FR-SCAN-10):
+    /// "on disk" = <paramref name="bytes"/>, logical = 0, not included in file counters.
+    /// When <paramref name="bytes"/> ≤ 0 the node is removed.
     /// </summary>
     public NodeId SetUnaccounted(long bytes)
     {
@@ -224,7 +224,7 @@ public sealed partial class FileTree
         _nodes[index].NextSibling = -1;
     }
 
-    /// <summary>Копирует детей <paramref name="sourceIndex"/> из другого дерева под <paramref name="targetIndex"/> с сохранением порядка и агрегатов.</summary>
+    /// <summary>Copies the children of <paramref name="sourceIndex"/> from another tree under <paramref name="targetIndex"/>, preserving order and aggregates.</summary>
     private void CopyChildren(FileTree source, int sourceIndex, int targetIndex, HashSet<int> affected)
     {
         var stack = new Stack<(int Source, int Target)>();
@@ -241,7 +241,7 @@ public sealed partial class FileTree
                 }
             }
 
-            // Append ставит ребёнка первым → добавляем с конца, чтобы сохранить порядок источника.
+            // Append puts the child first → add from the end to preserve the source order.
             for (int k = children.Count - 1; k >= 0; k--)
             {
                 ref Node s = ref source._nodes[children[k]];
@@ -269,7 +269,7 @@ public sealed partial class FileTree
         }
     }
 
-    /// <summary>Атрибуция после скана (до агрегации): владелец — минимальный путь, остальные — <see cref="NodeTraits.HardLinkDup"/>.</summary>
+    /// <summary>Attribution after the scan (before aggregation): the owner is the minimal path, the others are <see cref="NodeTraits.HardLinkDup"/>.</summary>
     private void AttributeAllHardLinkGroups()
     {
         foreach (var members in _linkGroups)
@@ -289,7 +289,7 @@ public sealed partial class FileTree
         }
     }
 
-    /// <summary>Повторная атрибуция групп после мутации с корректировкой агрегатов предков.</summary>
+    /// <summary>Re-attribution of groups after a mutation, adjusting ancestor aggregates.</summary>
     private void ReattributeGroups(HashSet<int> groups)
     {
         if (!HardLinksAttributed)
@@ -323,7 +323,7 @@ public sealed partial class FileTree
         }
     }
 
-    /// <summary>Детерминированный выбор: минимальный полный путь (ordinal без учёта регистра, затем ordinal).</summary>
+    /// <summary>Deterministic choice: the minimal full path (case-insensitive ordinal, then ordinal).</summary>
     private int FindOwner(List<int> members)
     {
         if (members.Count == 1)

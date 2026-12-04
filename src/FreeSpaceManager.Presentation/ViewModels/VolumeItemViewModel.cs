@@ -7,20 +7,20 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Состояние карточки тома (FR-SCAN-01 КП1).</summary>
+/// <summary>Volume card state (FR-SCAN-01 AC1).</summary>
 public enum VolumeCardState
 {
     Loading = 0,
     Ready = 1,
 
-    /// <summary>Не ответил за 3 с — «не отвечает».</summary>
+    /// <summary>Did not respond within 3 s — "not responding".</summary>
     NotResponding = 2,
 
-    /// <summary>Не готов (нет носителя, ошибка) — «недоступен».</summary>
+    /// <summary>Not ready (no media, error) — "unavailable".</summary>
     Unavailable = 3,
 }
 
-/// <summary>Карточка тома на стартовом экране (UX-03, FR-SCAN-01).</summary>
+/// <summary>Volume card on the start screen (UX-03, FR-SCAN-01).</summary>
 public sealed partial class VolumeItemViewModel : ObservableObject
 {
     private readonly DisplayContext _display;
@@ -44,7 +44,7 @@ public sealed partial class VolumeItemViewModel : ObservableObject
 
     public DriveKind DriveKind { get; }
 
-    /// <summary>Значок (Segoe Fluent Icons): сетевой диск E8CE, USB E88E, локальный диск EDA2.</summary>
+    /// <summary>Icon (Segoe Fluent Icons): network drive E8CE, USB E88E, local disk EDA2.</summary>
     public string Glyph => DriveKind switch
     {
         DriveKind.Network => "\uE8CE",
@@ -52,7 +52,7 @@ public sealed partial class VolumeItemViewModel : ObservableObject
         _ => "\uEDA2",
     };
 
-    /// <summary>Сетевые тома помечены «медленно» (FR-SCAN-01, ADR-015).</summary>
+    /// <summary>Network volumes are marked "slow" (FR-SCAN-01, ADR-015).</summary>
     public bool IsSlow => DriveKind == DriveKind.Network;
 
     [ObservableProperty]
@@ -63,22 +63,22 @@ public sealed partial class VolumeItemViewModel : ObservableObject
 
     public bool HasData => State == VolumeCardState.Ready;
 
-    /// <summary>«Метка (C:)» или «C:», если метки нет.</summary>
+    /// <summary>"Label (C:)" or "C:" if there is no label.</summary>
     [ObservableProperty]
     public partial string Title { get; private set; }
 
-    /// <summary>SSD / HDD / USB / Сеть.</summary>
+    /// <summary>SSD / HDD / USB / Network.</summary>
     [ObservableProperty]
     public partial string KindText { get; private set; }
 
     [ObservableProperty]
     public partial string FileSystem { get; private set; } = string.Empty;
 
-    /// <summary>Занято, 0…100 (для <c>ProgressBar</c>).</summary>
+    /// <summary>Used, 0…100 (for <c>ProgressBar</c>).</summary>
     [ObservableProperty]
     public partial double UsedPercent { get; private set; }
 
-    /// <summary>«свободно X из Y».</summary>
+    /// <summary>"X free of Y".</summary>
     [ObservableProperty]
     public partial string FreeText { get; private set; } = string.Empty;
 
@@ -90,10 +90,10 @@ public sealed partial class VolumeItemViewModel : ObservableObject
         _ => FreeText,
     };
 
-    /// <summary>Клик по тому запускает скан его корня (FR-SCAN-01 КП2).</summary>
+    /// <summary>Clicking a volume starts a scan of its root (FR-SCAN-01 AC2).</summary>
     public Task ScanAsync() => _scan(Root);
 
-    /// <summary>Для привязки события <c>Click</c> через x:Bind.</summary>
+    /// <summary>For binding the <c>Click</c> event via x:Bind.</summary>
     public async void Scan()
     {
         await ScanAsync();

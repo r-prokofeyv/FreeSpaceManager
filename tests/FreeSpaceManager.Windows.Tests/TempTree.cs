@@ -6,9 +6,9 @@ using System.Text;
 namespace FreeSpaceManager.Windows.Tests;
 
 /// <summary>
-/// Временное дерево <c>%TEMP%\FsmTest-&lt;GUID&gt;</c> (AGENTS.md: изменения — только во временных папках теста).
-/// Удаляется в <see cref="Dispose"/>; перед удалением снимаются запреты ACL, выставленные тестом.
-/// Файлы создаются только записью; на чтение данных файлы не открываются.
+/// Temporary tree <c>%TEMP%\FsmTest-&lt;GUID&gt;</c> (AGENTS.md: changes only in the test's temporary folders).
+/// Deleted in <see cref="Dispose"/>; ACL denials set by the test are removed before deletion.
+/// Files are only created by writing; files are never opened to read data.
 /// </summary>
 internal sealed class TempTree : IDisposable
 {
@@ -22,7 +22,7 @@ internal sealed class TempTree : IDisposable
 
     public string Root { get; }
 
-    /// <summary>Каталоги, доступ к которым вернуть не удалось (сообщить владельцу).</summary>
+    /// <summary>Directories whose access could not be restored (report to the owner).</summary>
     public static IReadOnlyList<string> LeftBehind => s_leftBehind;
 
     private static readonly List<string> s_leftBehind = [];
@@ -59,7 +59,7 @@ internal sealed class TempTree : IDisposable
         return path;
     }
 
-    /// <summary>Junction через <c>mklink /J</c> (права администратора не нужны).</summary>
+    /// <summary>Junction via <c>mklink /J</c> (no administrator rights needed).</summary>
     public string Junction(string relative, string target)
     {
         string path = Path.Combine(Root, relative);
@@ -67,7 +67,7 @@ internal sealed class TempTree : IDisposable
         return path;
     }
 
-    /// <summary>Жёсткая ссылка через <c>mklink /H</c>.</summary>
+    /// <summary>Hard link via <c>mklink /H</c>.</summary>
     public string HardLink(string relative, string existing)
     {
         string path = Path.Combine(Root, relative);
@@ -76,7 +76,7 @@ internal sealed class TempTree : IDisposable
         return path;
     }
 
-    /// <summary>Запрет «чтение содержимого папки» для текущего пользователя (FR-SCAN-05).</summary>
+    /// <summary>Deny "list folder contents" for the current user (FR-SCAN-05).</summary>
     public void DenyList(string directory)
     {
         var info = new DirectoryInfo(directory);
@@ -135,7 +135,7 @@ internal sealed class TempTree : IDisposable
             return;
         }
 
-        // Антивирус/индексатор может ненадолго держать только что записанные файлы («delete pending») → повторы.
+        // An antivirus/indexer may briefly hold just-written files ("delete pending") → retries.
         for (int attempt = 1; ; attempt++)
         {
             try

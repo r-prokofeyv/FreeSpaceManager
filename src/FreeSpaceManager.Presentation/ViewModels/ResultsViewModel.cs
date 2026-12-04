@@ -10,18 +10,18 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Элемент <c>BreadcrumbBar</c>: предок фокуса.</summary>
+/// <summary><c>BreadcrumbBar</c> item: an ancestor of the focus.</summary>
 public sealed record BreadcrumbItem(NodeId Id, string Name)
 {
     public override string ToString() => Name;
 }
 
-/// <summary>Ошибка доступа в списке из статус-бара (FR-SCAN-05).</summary>
+/// <summary>Access error in the list from the status bar (FR-SCAN-05).</summary>
 public sealed record ScanErrorItem(string Path, string Message);
 
 /// <summary>
-/// Экран результата: дерево папок, «Содержимое», хлебные крошки, «Вверх», статус-бар и InfoBar ошибок (UX-02, UX-05).
-/// Фокус — <see cref="NodeId"/> (FR-MODEL-01); диаграмма и её синхронизация — I3.
+/// Results screen: folder tree, "Contents", breadcrumbs, "Up", status bar and error InfoBar (UX-02, UX-05).
+/// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart and its synchronization — I3.
 /// </summary>
 public sealed partial class ResultsViewModel : ObservableObject
 {
@@ -36,7 +36,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         Cancelled = result.Cancelled;
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
-        SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: «На диске»; переключатель — I3 (FR-SCAN-08)
+        SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
         Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance);
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
@@ -60,13 +60,13 @@ public sealed partial class ResultsViewModel : ObservableObject
         ContentLoad = Content.LoadAsync(Focus);
     }
 
-    /// <summary>Пустое дерево-заглушка после <see cref="Detach"/>: модель скана отпущена.</summary>
+    /// <summary>Empty placeholder tree after <see cref="Detach"/>: the scan model is released.</summary>
     internal static FileTree DetachedTree { get; } = CreateDetachedTree();
 
-    /// <summary>Дерево скана; после <see cref="Detach"/> — <see cref="DetachedTree"/>.</summary>
+    /// <summary>Scan tree; after <see cref="Detach"/> — <see cref="DetachedTree"/>.</summary>
     public FileTree Tree => _tree;
 
-    /// <summary>Последняя загрузка «Содержимого» (для тестов и диагностики).</summary>
+    /// <summary>Last "Contents" load (for tests and diagnostics).</summary>
     internal Task ContentLoad { get; private set; } = Task.CompletedTask;
 
     public string RootPath => Tree.RootPath;
@@ -75,13 +75,13 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     public ContentListViewModel Content { get; }
 
-    /// <summary>Карточка «Выделено» и действия с выделенным (FR-ACT-01..04).</summary>
+    /// <summary>"Selected" card and actions on the selection (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
 
-    /// <summary>Панель, где пользователь выбирал последним: от неё зависит выделение (UX-08).</summary>
+    /// <summary>The pane where the user last made a selection: the selection depends on it (UX-08).</summary>
     public ActivePane ActivePane { get; private set; } = ActivePane.Tree;
 
-    /// <summary>Панель получила фокус ввода (поведение в App).</summary>
+    /// <summary>A pane received input focus (behavior in App).</summary>
     public void ActivatePane(ActivePane pane)
     {
         if (pane != ActivePane)
@@ -99,7 +99,7 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     public bool CanGoUp => !Focus.IsNone && Focus != Tree.Root;
 
-    /// <summary>Сводка фокуса в центральной зоне (до диаграммы I3): имя, размер, число файлов (UX-06, центр).</summary>
+    /// <summary>Focus summary in the central area (until the I3 chart): name, size, file count (UX-06, center).</summary>
     [ObservableProperty]
     public partial string FocusName { get; private set; } = string.Empty;
 
@@ -109,7 +109,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     [ObservableProperty]
     public partial string FocusFilesText { get; private set; } = string.Empty;
 
-    /// <summary>«Скан: N файлов · X · 0:24» (UX-02).</summary>
+    /// <summary>"Scan: N files · X · 0:24" (UX-02).</summary>
     public string StatusText { get; }
 
     public bool Cancelled { get; }
@@ -120,20 +120,20 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     public IReadOnlyList<ScanErrorItem> ErrorItems { get; }
 
-    /// <summary>Ошибок больше, чем хранится списком (<see cref="ScanOptions.MaxStoredErrors"/>).</summary>
+    /// <summary>More errors than are stored in the list (<see cref="ScanOptions.MaxStoredErrors"/>).</summary>
     public bool ErrorListTruncated { get; }
 
-    /// <summary>«Скан прерван — данные неполные» (FR-SCAN-03 КП2, UX-05).</summary>
+    /// <summary>"Scan interrupted — data incomplete" (FR-SCAN-03 AC2, UX-05).</summary>
     [ObservableProperty]
     public partial bool IsCancelledBarOpen { get; set; }
 
-    /// <summary>«N ошибок доступа — размеры могут быть занижены» (FR-SCAN-05, UX-05).</summary>
+    /// <summary>"N access errors — sizes may be understated" (FR-SCAN-05, UX-05).</summary>
     [ObservableProperty]
     public partial bool IsAccessErrorsBarOpen { get; set; }
 
     public string AccessErrorsMessage { get; }
 
-    /// <summary>Переход к папке (дерево, «Содержимое», крошки). Несуществующий узел игнорируется (FR-MODEL-01).</summary>
+    /// <summary>Navigate to a folder (tree, "Contents", breadcrumbs). A nonexistent node is ignored (FR-MODEL-01).</summary>
     public void NavigateTo(NodeId id)
     {
         if (_navigating || !Tree.IsValid(id) || !Tree.GetInfo(id).IsDirectory || id == Focus)
@@ -157,7 +157,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         }
     }
 
-    /// <summary>На уровень вверх (Backspace, Alt+↑ — UX-09).</summary>
+    /// <summary>One level up (Backspace, Alt+↑ — UX-09).</summary>
     public void GoUp()
     {
         if (CanGoUp)
@@ -176,21 +176,21 @@ public sealed partial class ResultsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Отбрасывание результата перед новым сканом или возвратом на старт: разрывает ссылки из объектов,
-    /// которые может удерживать XAML (строки, коллекции), на модель — иначе дерево не освобождается к сбору памяти.
+    /// Discarding the result before a new scan or returning to start: breaks references to the model from objects
+    /// that XAML may hold (rows, collections) — otherwise the tree is not freed for garbage collection.
     /// </summary>
     internal void Detach()
     {
         FolderTree.Detach();
         Content.Detach();
         Breadcrumbs.Clear();
-        _tree = DetachedTree; // само дерево освобождается, даже если кто-то ещё держит эту модель представления
+        _tree = DetachedTree; // the tree itself is released even if someone still holds this view model
         Actions.SetSelection([]);
     }
 
     /// <summary>
-    /// Выделение для действий: выбранные строки «Содержимого», если оно активно и в нём что-то выбрано; иначе — фокус
-    /// (как в Проводнике: ничего не выбрано — действие над открытой папкой).
+    /// Selection for actions: the selected "Contents" rows if it is active and something is selected in it; otherwise the focus
+    /// (as in File Explorer: nothing selected — the action applies to the open folder).
     /// </summary>
     private void UpdateSelection()
     {
@@ -233,7 +233,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     }
 }
 
-/// <summary>Сервисы-заглушки, когда экран результата создан без действий (тесты навигации): ничего не делают.</summary>
+/// <summary>Stub services for when the results screen is created without actions (navigation tests): they do nothing.</summary>
 internal sealed class InertActions : Core.Shell.IShellService, IClipboard, IDialogService, IActionLog
 {
     private static readonly InertActions Shared = new();

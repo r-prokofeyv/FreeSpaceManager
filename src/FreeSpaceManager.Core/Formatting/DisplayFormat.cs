@@ -2,13 +2,13 @@ using System.Globalization;
 
 namespace FreeSpaceManager.Core.Formatting;
 
-/// <summary>Форматирование процентов, дат и длинных путей (UX-10).</summary>
+/// <summary>Formatting of percentages, dates and long paths (UX-10).</summary>
 public static class DisplayFormat
 {
-    /// <summary>Строка «нет значения» для процентов при нулевом фокусе.</summary>
+    /// <summary>"No value" string for percentages when the focus is zero.</summary>
     public const string Dash = "—";
 
-    /// <summary>Доля <paramref name="part"/> от <paramref name="whole"/>: 1 знак; &lt; 0,1% → «&lt; 0,1%»; при нулевом целом — «—».</summary>
+    /// <summary>Share of <paramref name="part"/> in <paramref name="whole"/>: 1 decimal; &lt; 0.1% → "&lt; 0.1%"; when the whole is zero — "—".</summary>
     public static string Percent(long part, long whole, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
@@ -26,11 +26,11 @@ public static class DisplayFormat
         return percent.ToString("0.0", culture) + "%";
     }
 
-    /// <summary>Доля для полос (0…1); при нулевом целом — 0.</summary>
+    /// <summary>Share for bars (0…1); when the whole is zero — 0.</summary>
     public static double Fraction(long part, long whole) =>
         whole <= 0 || part <= 0 ? 0 : Math.Min(1d, (double)part / whole);
 
-    /// <summary>Дата изменения из FILETIME (короткий формат культуры) или пустая строка, если даты нет.</summary>
+    /// <summary>Modification date from FILETIME (culture short format), or an empty string if there is no date.</summary>
     public static string ShortDate(long fileTime, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
@@ -49,7 +49,7 @@ public static class DisplayFormat
         }
     }
 
-    /// <summary>Обрезка в середине: «C:\Users\…\file.txt» длиной не больше <paramref name="maxChars"/> (UX-10).</summary>
+    /// <summary>Middle truncation: "C:\Users\…\file.txt" no longer than <paramref name="maxChars"/> (UX-10).</summary>
     public static string MiddleEllipsis(string text, int maxChars)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -65,7 +65,7 @@ public static class DisplayFormat
         return string.Concat(text.AsSpan(0, head), "…", text.AsSpan(text.Length - tail));
     }
 
-    /// <summary>Длительность «м:сс» или «ч:мм:сс».</summary>
+    /// <summary>Duration "m:ss" or "h:mm:ss".</summary>
     public static string Elapsed(TimeSpan elapsed, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);

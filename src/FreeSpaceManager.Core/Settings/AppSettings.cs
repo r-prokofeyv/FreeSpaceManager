@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace FreeSpaceManager.Core.Settings;
 
 /// <summary>
-/// Настройки приложения (FR-SET-01, ADR-012). В I2 — только окно и панели; остальное добавляется в I6
-/// (новые поля с умолчаниями не требуют миграции; смена смысла поля — новый <see cref="SchemaVersion"/>).
+/// Application settings (FR-SET-01, ADR-012). In I2 — only the window and panels; the rest is added in I6
+/// (new fields with defaults need no migration; changing a field's meaning means a new <see cref="SchemaVersion"/>).
 /// </summary>
 public sealed record AppSettings
 {
@@ -12,13 +12,13 @@ public sealed record AppSettings
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
-    /// <summary>Размер/положение окна и ширины панелей; <see langword="null"/> — умолчания системы.</summary>
+    /// <summary>Window size/position and panel widths; <see langword="null"/> — system defaults.</summary>
     public WindowSettings? Window { get; set; }
 }
 
-/// <summary>Окно и панели в DIP (эффективных пикселях), FR-SET-01.</summary>
-/// <remarks>Свойства с <c>set</c>, а не <c>init</c>: иначе source-gen System.Text.Json не применяет умолчания для отсутствующих полей.
-/// Положение — физические координаты рабочего стола, делённые на масштаб монитора окна (см. <see cref="Windowing.WindowPlacement"/>).</remarks>
+/// <summary>Window and panels in DIP (effective pixels), FR-SET-01.</summary>
+/// <remarks>Properties with <c>set</c>, not <c>init</c>: otherwise System.Text.Json source-gen does not apply defaults for missing fields.
+/// The position is physical desktop coordinates divided by the scale of the window's monitor (see <see cref="Windowing.WindowPlacement"/>).</remarks>
 public sealed record WindowSettings
 {
     public const double DefaultTreePaneWidth = 280;

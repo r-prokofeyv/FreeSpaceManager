@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FreeSpaceManager.App.Views;
 
-/// <summary>Экран прогресса. Логики нет: только привязки к <see cref="ScanProgressViewModel"/>.</summary>
+/// <summary>Progress screen. No logic: only bindings to <see cref="ScanProgressViewModel"/>.</summary>
 public sealed partial class ScanProgressView : UserControl
 {
     public ScanProgressView()
@@ -12,7 +12,7 @@ public sealed partial class ScanProgressView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>Задаётся один раз из главного окна до загрузки.</summary>
+    /// <summary>Set once from the main window before loading.</summary>
     public ScanProgressViewModel ViewModel { get; set; } = null!;
 
     public MainViewModel Main { get; set; } = null!;

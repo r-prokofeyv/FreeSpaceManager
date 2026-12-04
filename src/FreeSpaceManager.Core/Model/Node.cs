@@ -1,8 +1,8 @@
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
-/// Слот модели (ARC-05). FileId хранится двумя <c>ulong</c>, чтобы выравнивание было 8 байт (UInt128 выравнивается на 16).
-/// Размер — 88 байт (NodeTraits — ushort).
+/// Model slot (ARC-05). FileId is stored as two <c>ulong</c> so the alignment is 8 bytes (UInt128 aligns to 16).
+/// Size is 88 bytes (NodeTraits is ushort).
 /// </summary>
 internal struct Node
 {

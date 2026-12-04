@@ -1,6 +1,6 @@
-# Сводка покрытия строк по сборке (NFR-QA-01) из отчётов cobertura всех тестовых проектов.
-# Использование:
-#   Remove-Item TestResults -Recurse -ErrorAction SilentlyContinue   # иначе учтутся старые отчёты
+# Line coverage summary per assembly (NFR-QA-01) from the cobertura reports of all test projects.
+# Usage:
+#   Remove-Item TestResults -Recurse -ErrorAction SilentlyContinue   # otherwise old reports are counted
 #   dotnet test --solution FreeSpaceManager.slnx --coverage --coverage-output-format cobertura
 #   powershell -File tools/coverage-summary.ps1 [-Package FreeSpaceManager.Core] [-ResultsDir TestResults]
 param(
@@ -11,7 +11,7 @@ param(
 $files = Get-ChildItem -Path $ResultsDir -Filter '*.cobertura.xml' -Recurse -ErrorAction SilentlyContinue
 if (-not $files) { Write-Error "No cobertura reports in $ResultsDir"; exit 1 }
 
-# Объединение по (файл, строка): строка покрыта, если покрыта хотя бы в одном отчёте.
+# Merge by (file, line): a line is covered if it is covered in at least one report.
 $lines = @{}
 foreach ($f in $files) {
     [xml]$xml = Get-Content -LiteralPath $f.FullName -Raw
@@ -32,7 +32,7 @@ if ($total -eq 0) { Write-Error "Package $Package not found"; exit 1 }
 $pct = [math]::Round(100.0 * $covered / $total, 1)
 Write-Output "$Package line coverage: $covered / $total = $pct %"
 
-# Файлы с наименьшим покрытием — для доработки тестов.
+# Files with the lowest coverage, to improve tests.
 $lines.GetEnumerator() |
     Group-Object { $_.Key.Split('|')[0] } |
     ForEach-Object {

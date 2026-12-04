@@ -7,10 +7,10 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Строка дерева папок (FR-LIST-05): отступ, раскрытие, имя, размер, полоса доли от родителя.</summary>
+/// <summary>Folder tree row (FR-LIST-05): indent, expansion, name, size, share-of-parent bar.</summary>
 public sealed partial class TreeRowViewModel : ObservableObject
 {
-    /// <summary>Отступ на уровень, DIP.</summary>
+    /// <summary>Indent per level, DIP.</summary>
     public const double IndentStep = 16;
 
     private readonly DisplayContext _display;
@@ -43,51 +43,51 @@ public sealed partial class TreeRowViewModel : ObservableObject
 
     public string Glyph { get; }
 
-    /// <summary>Пояснение (недоступна, ссылка, облако) или пустая строка.</summary>
+    /// <summary>Explanation (inaccessible, link, cloud) or an empty string.</summary>
     public string Hint { get; }
 
-    /// <summary>Подсказка строки: имя и пояснение.</summary>
+    /// <summary>Row tooltip: name and explanation.</summary>
     public string ToolTip => Hint.Length == 0 ? Name : Name + Environment.NewLine + Hint;
 
     public long Size => _size;
 
     public string SizeText => _sizeText ??= _display.Size(_size);
 
-    /// <summary>Доля от размера родителя, 0…1.</summary>
+    /// <summary>Share of the parent's size, 0…1.</summary>
     public double Fraction { get; }
 
-    /// <summary>Доля для <c>ProgressBar</c>, 0…100.</summary>
+    /// <summary>Share for <c>ProgressBar</c>, 0…100.</summary>
     public double Percent => Fraction * 100;
 
-    /// <summary>Есть подпапки (можно раскрыть).</summary>
+    /// <summary>Has subfolders (can be expanded).</summary>
     public bool HasChildren { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ChevronGlyph))]
     public partial bool IsExpanded { get; internal set; }
 
-    /// <summary>▸ / ▾ (ChevronRight E76C / ChevronDown E70D); пусто, если раскрывать нечего.</summary>
+    /// <summary>▸ / ▾ (ChevronRight E76C / ChevronDown E70D); empty if there is nothing to expand.</summary>
     public string ChevronGlyph => !HasChildren ? string.Empty : IsExpanded ? "" : "";
 
-    /// <summary>Для <c>Click</c> через x:Bind.</summary>
+    /// <summary>For <c>Click</c> via x:Bind.</summary>
     public void Toggle() => _owner?.Toggle(this);
 
     /// <summary>
-    /// Отпускает модель дерева: XAML может удерживать строки (контейнеры, CCW) и после смены источника,
-    /// а строка через владельца держала бы весь результат скана (утечка ~1 дерева между сканами, I2).
+    /// Releases the tree model: XAML may hold on to rows (containers, CCW) even after the source changes,
+    /// and a row would hold the whole scan result through its owner (leak of ~1 tree between scans, I2).
     /// </summary>
     internal void Detach() => _owner = null;
 
-    /// <summary>Имя элемента для UI Automation и Экранного диктора (NFR-A11Y-01): «имя, размер».</summary>
+    /// <summary>Element name for UI Automation and Narrator (NFR-A11Y-01): "name, size".</summary>
     public override string ToString() => Name + ", " + SizeText;
 }
 
-/// <summary>Выбор размера узла по режиму (FR-SCAN-08; в I2 — всегда «На диске»).</summary>
+/// <summary>Picks the node size by mode (FR-SCAN-08; in I2 — always "On disk").</summary>
 internal delegate long SizeModeSelector(in NodeInfo info);
 
 /// <summary>
-/// Дерево папок (FR-LIST-05): виртуализированный плоский список с ленивым раскрытием, дети по убыванию размера
-/// (порядок модели). Только папки; выбор строки задаёт фокус.
+/// Folder tree (FR-LIST-05): virtualized flat list with lazy expansion, children by descending size
+/// (model order). Folders only; selecting a row sets the focus.
 /// </summary>
 public sealed partial class FolderTreeViewModel : ObservableObject
 {
@@ -107,13 +107,13 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         Rows.Add(root);
         Expand(root);
         _syncing = true;
-        SelectedRow = root; // начальный фокус задаёт владелец
+        SelectedRow = root; // the initial focus is set by the owner
         _syncing = false;
     }
 
     public RangeObservableCollection<TreeRowViewModel> Rows { get; } = [];
 
-    /// <summary>Выбранная строка (двусторонняя привязка); выбор пользователем задаёт фокус.</summary>
+    /// <summary>Selected row (two-way binding); selection by the user sets the focus.</summary>
     [ObservableProperty]
     public partial TreeRowViewModel? SelectedRow { get; set; }
 
@@ -125,7 +125,7 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         }
     }
 
-    /// <summary>→ — раскрыть выбранную папку (стандартная навигация дерева).</summary>
+    /// <summary>→ — expand the selected folder (standard tree navigation).</summary>
     [RelayCommand]
     public void ExpandSelected()
     {
@@ -135,7 +135,7 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         }
     }
 
-    /// <summary>← — свернуть выбранную папку или перейти к родителю.</summary>
+    /// <summary>← — collapse the selected folder or go to the parent.</summary>
     [RelayCommand]
     public void CollapseSelected()
     {
@@ -222,11 +222,11 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         PreservingSelection(() => Rows.RemoveRange(index + 1, end - index - 1));
         if (selectionInside)
         {
-            SelectedRow = row; // фокус переходит на свёрнутую папку
+            SelectedRow = row; // focus moves to the collapsed folder
         }
     }
 
-    /// <summary>Раскрывает предков узла и выделяет его строку без повторного запроса фокуса (синхронизация фокус → дерево).</summary>
+    /// <summary>Expands the node's ancestors and selects its row without requesting focus again (focus → tree sync).</summary>
     public TreeRowViewModel? Reveal(NodeId id)
     {
         if (!_tree.IsValid(id))
@@ -262,7 +262,7 @@ public sealed partial class FolderTreeViewModel : ObservableObject
 
             if (row is null)
             {
-                return null; // не папка (файл) — дерево показывает только папки
+                return null; // not a folder (file) — the tree shows folders only
             }
         }
 
@@ -279,7 +279,7 @@ public sealed partial class FolderTreeViewModel : ObservableObject
         return row;
     }
 
-    /// <summary>Отбрасывание результата: строки отпускают модель, список и выбор очищаются.</summary>
+    /// <summary>Discarding the result: rows release the model, the list and selection are cleared.</summary>
     internal void Detach()
     {
         foreach (var row in Rows)
@@ -307,8 +307,8 @@ public sealed partial class FolderTreeViewModel : ObservableObject
     }
 
     /// <summary>
-    /// После Reset (крупный пакет) ListView сбрасывает выделение и пишет <see langword="null"/> в привязку —
-    /// игнорируем это и восстанавливаем выбранную строку.
+    /// After Reset (large batch) ListView clears the selection and writes <see langword="null"/> to the binding —
+    /// we ignore it and restore the selected row.
     /// </summary>
     private void PreservingSelection(Action change)
     {

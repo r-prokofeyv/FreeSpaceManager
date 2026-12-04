@@ -26,7 +26,7 @@ public sealed partial class SpikeWindow : Window
     private void OnRootLoaded(object sender, RoutedEventArgs e)
     {
         SpikeReport.Write("Window: Root loaded");
-        // Отчёт о состоянии после того, как отработают layout и первый кадр.
+        // Report the state after layout and the first frame have completed.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, async () =>
         {
             await Task.Delay(2000);
@@ -51,8 +51,8 @@ public sealed partial class SpikeWindow : Window
     }
 }
 
-// Примечание спайка: XamlTypeInfo.g.cs генерирует сеттеры для типов строк TableView,
-// поэтому required/init-свойства не компилируются (CS9035/CS8852) — нужны get; set;.
+// Spike note: XamlTypeInfo.g.cs generates setters for the TableView row types,
+// so required/init properties do not compile (CS9035/CS8852); get; set; is needed.
 public sealed class SpikeRow
 {
     public string Name { get; set; } = string.Empty;

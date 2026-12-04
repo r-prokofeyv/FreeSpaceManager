@@ -11,7 +11,7 @@ public sealed class PathInputNormalizerTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-02")]
-    // Строки таблицы FR-SCAN-02
+    // Rows of the FR-SCAN-02 table
     [DataRow(@"D:\Work", @"D:\Work", false)]
     [DataRow(@"D:\Work\", @"D:\Work", false)]
     [DataRow("\"D:\\Work\"", @"D:\Work", false)]
@@ -20,7 +20,7 @@ public sealed class PathInputNormalizerTests
     [DataRow(@"%USERPROFILE%\Downloads", @"C:\Users\Тест\Downloads", false)]
     [DataRow(@"\\server\share\dir", @"\\server\share\dir", true)]
     [DataRow(@"\\?\D:\very\long\path", @"D:\very\long\path", false)]
-    // Дополнительно
+    // Additional
     [DataRow("\"C:\\\"", @"C:\", false)]
     [DataRow(@"C:\", @"C:\", false)]
     [DataRow(@"c:\work", @"C:\work", false)]

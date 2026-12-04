@@ -1,6 +1,6 @@
-// Спайк S2 (I0). Работает ТОЛЬКО внутри %TEMP%\FsmSpike-<GUID>, созданной этим процессом.
-// В Корзину помещается не более одного файла: FsmSpike-<GUID>.txt. Корзина не очищается, из неё ничего не удаляется.
-// Итоги — docs/decisions.md (ADR-008, ADR-013).
+// Spike S2 (I0). Works ONLY inside %TEMP%\FsmSpike-<GUID>, created by this process.
+// At most one file goes to the Recycle Bin: FsmSpike-<GUID>.txt. The Recycle Bin is not emptied, nothing is deleted from it.
+// Outcome: docs/decisions.md (ADR-008, ADR-013).
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -23,7 +23,7 @@ void Log(string line)
 Log($"S2 spike, root = {root}");
 Log($"Apartment of main thread: {Thread.CurrentThread.GetApartmentState()}");
 
-// ---------------------------------------------------------------- A. Перечисление
+// ---------------------------------------------------------------- A. Enumeration
 Log("");
 Log("== A. GetFileInformationByHandleEx(FileIdExtdDirectoryInfo) ==");
 File.WriteAllBytes(Path.Combine(root, "small.txt"), new byte[100]);
@@ -53,7 +53,7 @@ var expectedFiles = Directory.EnumerateFiles(root, "*", SearchOption.AllDirector
 var lengthsMatch = listed.Where(e => !e.IsDirectory).All(e => new FileInfo(e.FullPath).Length == e.EndOfFile);
 Log($"  Files: {fileCount} (EnumerateFiles: {expectedFiles}); EndOfFile == FileInfo.Length: {lengthsMatch}; long path (>260) reached: {listed.Any(e => e.FullPath.Length > 260)}");
 
-// ---------------------------------------------------------------- B. Корзина тома
+// ---------------------------------------------------------------- B. Volume Recycle Bin
 Log("");
 Log("== B. SHQueryRecycleBin ==");
 var volumeRoot = Path.GetPathRoot(root)!;
@@ -79,7 +79,7 @@ void RunScenario(string title, FILEOPERATION_FLAGS flags, string[] paths, Func<s
     Log($"== C. {title} ==");
     foreach (var p in paths)
     {
-        // Жёсткая проверка безопасности: только файлы внутри нашей временной папки.
+        // Strict safety check: only files inside our temporary folder.
         if (!Path.GetFullPath(p).StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException($"Refusing to touch path outside spike root: {p}");
@@ -100,10 +100,10 @@ void RunScenario(string title, FILEOPERATION_FLAGS flags, string[] paths, Func<s
     }
 }
 
-// C1. Навсегда: обычный файл.
+// C1. Permanently: a regular file.
 RunScenario("C1 permanent delete (FOF_NOCONFIRMATION|FOF_SILENT|FOF_NOERRORUI)", PermanentFlags, [NewFile("perm-1.txt")]);
 
-// C2. Навсегда: вето PreDeleteItem для второго из трёх файлов — разные коды возврата.
+// C2. Permanently: PreDeleteItem veto for the second of three files; different return codes.
 HRESULT[] vetoCodes = [HRESULT.E_ABORT, HRESULT.COPYENGINE_E_USER_CANCELLED, HRESULT.E_FAIL, (HRESULT)unchecked((int)0x800704C7)];
 foreach (var code in vetoCodes)
 {
@@ -112,14 +112,14 @@ foreach (var code in vetoCodes)
         p => p.EndsWith("-2.txt", StringComparison.OrdinalIgnoreCase) ? code : HRESULT.S_OK);
 }
 
-// C3. Навсегда: файл занят (открыт без общего доступа) — проверка отсутствия диалога ошибки.
+// C3. Permanently: file in use (opened without sharing); check that no error dialog appears.
 var locked = NewFile("locked.txt");
 using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
 {
     RunScenario("C3 permanent, file locked by another handle", PermanentFlags, [locked]);
 }
 
-// --no-recycle: повторные прогоны (например, trimmed-сборка) не трогают Корзину.
+// --no-recycle: repeated runs (e.g. a trimmed build) do not touch the Recycle Bin.
 if (args.Contains("--no-recycle"))
 {
     Log("");
@@ -127,11 +127,11 @@ if (args.Contains("--no-recycle"))
 }
 else
 {
-    // C4. В Корзину с вето (единственный объект — наш FsmSpike-<GUID>.txt): объект должен остаться на месте.
+    // C4. To the Recycle Bin with a veto (the only object is our FsmSpike-<GUID>.txt): the object must stay in place.
     var binFile = NewFile($"FsmSpike-{guid}.txt");
     RunScenario("C4 recycle flags, PreDeleteItem veto (E_ABORT) of the only item", RecycleFlags, [binFile], _ => HRESULT.E_ABORT);
 
-    // C5. В Корзину: тот же файл (если он ещё на месте).
+    // C5. To the Recycle Bin: the same file (if it is still in place).
     if (File.Exists(binFile))
     {
         RunScenario("C5 recycle (FOFX_RECYCLEONDELETE|FOF_NOCONFIRMATION|FOF_SILENT|FOF_NOERRORUI|FOF_WANTNUKEWARNING)", RecycleFlags, [binFile]);
@@ -145,7 +145,7 @@ var reportPath = Path.Combine(Environment.CurrentDirectory, $"s2-report-{guid}.t
 File.WriteAllText(reportPath, report.ToString());
 Console.WriteLine($"Report: {reportPath}");
 
-// Удаляем только собственную временную папку.
+// Delete only our own temporary folder.
 Directory.Delete(root, recursive: true);
 Console.WriteLine($"Removed {root}");
 return 0;
@@ -231,7 +231,7 @@ namespace Spike.S2.Delete
 
     internal sealed record ShellDeleteResult(HRESULT PerformHr, bool Aborted, IReadOnlyList<string> Log, IReadOnlyList<string> Windows);
 
-    /// <summary>IFileOperation на выделенном STA-потоке (ARC-11).</summary>
+    /// <summary>IFileOperation on a dedicated STA thread (ARC-11).</summary>
     internal static class ShellDelete
     {
         public static ShellDeleteResult Run(string[] paths, FILEOPERATION_FLAGS flags, Func<string, HRESULT>? veto)
@@ -359,7 +359,7 @@ namespace Spike.S2.Delete
         }
     }
 
-    /// <summary>Фоново перечисляет видимые окна верхнего уровня текущего процесса (поиск shell-диалогов).</summary>
+    /// <summary>Enumerates visible top-level windows of the current process in the background (looking for shell dialogs).</summary>
     internal sealed class WindowWatcher : IDisposable
     {
         private static readonly HashSet<string> Found = [];

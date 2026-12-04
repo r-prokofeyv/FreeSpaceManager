@@ -6,7 +6,7 @@ using T = FreeSpaceManager.Core.Scanning.ReparseTags;
 
 namespace FreeSpaceManager.Core.Tests.Scanning;
 
-/// <summary>Таблица ARC-06 «тег → поведение» на синтетических данных (FR-SCAN-06 КП2, FR-SCAN-07).</summary>
+/// <summary>ARC-06 "tag → behavior" table on synthetic data (FR-SCAN-06 AC2, FR-SCAN-07).</summary>
 [TestClass]
 public sealed class ReparsePolicyTests
 {
@@ -16,29 +16,29 @@ public sealed class ReparsePolicyTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-06")]
-    // Каталог: суррогаты имени — не обходить
+    // Directory: name surrogates, do not traverse
     [DataRow(DirReparse, T.MountPoint, true, false, EntryDisposition.LinkNotFollowed)]
     [DataRow(DirReparse, T.Symlink, true, false, EntryDisposition.LinkNotFollowed)]
     [DataRow(DirReparse, T.LxSymlink, true, false, EntryDisposition.LinkNotFollowed)]
-    [DataRow(DirReparse, 0xA0000099u, true, false, EntryDisposition.LinkNotFollowed)] // неизвестный суррогат
-    // Каталог: облачные теги — обходить
+    [DataRow(DirReparse, 0xA0000099u, true, false, EntryDisposition.LinkNotFollowed)] // unknown surrogate
+    // Directory: cloud tags, traverse
     [DataRow(DirReparse, T.Cloud, true, false, EntryDisposition.Traverse)]
     [DataRow(DirReparse, T.Cloud3, true, false, EntryDisposition.Traverse)]
     [DataRow(DirReparse, 0x9000F01Au, true, false, EntryDisposition.Traverse)]
     [DataRow(DirReparse | A.RecallOnDataAccess, T.Cloud3, true, false, EntryDisposition.Traverse)]
-    // Каталог: незагруженный облачный при настройке «не раскрывать»
+    // Directory: non-downloaded cloud one with the "do not expand" setting
     [DataRow(DirReparse | A.RecallOnDataAccess, T.Cloud3, true, true, EntryDisposition.CloudNotLoaded)]
     [DataRow(DirReparse | A.Pinned, T.Cloud3, true, true, EntryDisposition.Traverse)]
-    // Каталог: прочие не-суррогатные теги — обходить
+    // Directory: other non-surrogate tags, traverse
     [DataRow(DirReparse, T.Wci, true, false, EntryDisposition.Traverse)]
     [DataRow(DirReparse, T.Projfs, true, false, EntryDisposition.Traverse)]
     [DataRow(DirReparse, T.Dedup, true, false, EntryDisposition.Traverse)]
-    // Каталог: обычный
+    // Directory: regular
     [DataRow(Dir, 0u, true, false, EntryDisposition.Traverse)]
     [DataRow(Dir, 0u, false, false, EntryDisposition.Traverse)]
-    // Fallback без тега (FileIdBothDirectoryInfo): reparse-каталог не обходится
+    // Fallback without a tag (FileIdBothDirectoryInfo): a reparse directory is not traversed
     [DataRow(DirReparse, 0u, false, false, EntryDisposition.LinkNotFollowed)]
-    // Файл: любой тег — лист
+    // File: any tag is a leaf
     [DataRow(FileReparse, T.Wof, true, false, EntryDisposition.FileLeaf)]
     [DataRow(FileReparse, T.Dedup, true, false, EntryDisposition.FileLeaf)]
     [DataRow(FileReparse, T.Cloud3, true, false, EntryDisposition.FileLeaf)]
@@ -69,15 +69,15 @@ public sealed class ReparsePolicyTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-04")]
-    [DataRow(A.Archive, 1_000_000L, 0L, true)] // WOF: wof.sys скрывает reparse-точку, AllocationSize = 0
+    [DataRow(A.Archive, 1_000_000L, 0L, true)] // WOF: wof.sys hides the reparse point, AllocationSize = 0
     [DataRow(A.Archive, 1_000_000L, 4096L, false)]
-    [DataRow(A.Archive, 1024L, 0L, false)] // может быть резидентным
+    [DataRow(A.Archive, 1024L, 0L, false)] // may be resident
     [DataRow(A.Archive, 1025L, 0L, true)]
     [DataRow(A.Archive, 0L, 0L, false)]
-    [DataRow(A.Archive | A.SparseFile, 1_000_000L, 0L, false)] // sparse без данных — законный 0
+    [DataRow(A.Archive | A.SparseFile, 1_000_000L, 0L, false)] // sparse without data: a legitimate 0
     [DataRow(A.Archive | A.Compressed, 1_000_000L, 0L, true)]
     [DataRow(FileReparse, 1_000_000L, 0L, false)]
-    [DataRow(A.Archive | A.RecallOnDataAccess, 1_000_000L, 0L, false)] // облачные не открываются
+    [DataRow(A.Archive | A.RecallOnDataAccess, 1_000_000L, 0L, false)] // cloud files are not opened
     [DataRow(A.Archive | A.Offline, 1_000_000L, 0L, false)]
     [DataRow(Dir, 1_000_000L, 0L, false)]
     public void NeedsAllocationProbe_OnlySuspiciousRegularFiles(uint attributes, long logical, long allocated, bool expected)
@@ -92,7 +92,7 @@ public sealed class ReparsePolicyTests
     [DataRow(A.Archive | A.Offline, 0u, true)]
     [DataRow(A.Archive | A.RecallOnOpen, 0u, true)]
     [DataRow(FileReparse, T.Wof, false)]
-    [DataRow(A.Archive, T.Cloud3, false)] // тег без атрибута reparse не считается
+    [DataRow(A.Archive, T.Cloud3, false)] // a tag without the reparse attribute does not count
     public void IsCloud(uint attributes, uint tag, bool expected)
     {
         Assert.AreEqual(expected, ReparsePolicy.IsCloud(attributes, tag));

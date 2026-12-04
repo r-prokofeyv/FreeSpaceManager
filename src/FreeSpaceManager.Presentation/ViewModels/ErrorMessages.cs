@@ -3,7 +3,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Тексты ошибок пути и доступа (FR-SCAN-02 КП2, FR-SCAN-05) — из .resw.</summary>
+/// <summary>Path and access error texts (FR-SCAN-02 AC2, FR-SCAN-05) — from .resw.</summary>
 internal static class ErrorMessages
 {
     public static string ForPathInput(PathInputError error, IStringProvider strings) => error switch
@@ -17,7 +17,7 @@ internal static class ErrorMessages
         _ => strings.GetString("PathError_Unsupported"),
     };
 
-    /// <summary>Частые коды Win32 — своими словами; прочие — с кодом.</summary>
+    /// <summary>Common Win32 codes — in plain words; others — with the code.</summary>
     public static string ForWin32(int code, IStringProvider strings) => code switch
     {
         2 or 3 => strings.GetString("Win32_NotFound"),          // ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND

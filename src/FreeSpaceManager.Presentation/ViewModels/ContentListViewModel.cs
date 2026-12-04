@@ -7,7 +7,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Столбец сортировки «Содержимого» (FR-LIST-01). «%» сортируется как размер.</summary>
+/// <summary>"Contents" sort column (FR-LIST-01). "%" sorts as size.</summary>
 public enum ContentSortColumn
 {
     Size = 0,
@@ -16,7 +16,7 @@ public enum ContentSortColumn
     Modified = 3,
 }
 
-/// <summary>Строка «Содержимого» (FR-LIST-01): значок, имя, полоса доли, размер, %, файлов, дата изменения.</summary>
+/// <summary>"Contents" row (FR-LIST-01): icon, name, share bar, size, %, files, modified date.</summary>
 public sealed class ContentRowViewModel
 {
     private readonly DisplayContext _display;
@@ -43,7 +43,7 @@ public sealed class ContentRowViewModel
 
     public NodeId Id { get; }
 
-    /// <summary>Позиция в текущем списке (порядок выделения для действий — порядок списка).</summary>
+    /// <summary>Position in the current list (selection order for actions is the list order).</summary>
     public int Index { get; internal set; }
 
     public NodeTraits Flags { get; }
@@ -60,15 +60,15 @@ public sealed class ContentRowViewModel
 
     public long Size { get; }
 
-    /// <summary>Файлов в папке; −1 у файла.</summary>
+    /// <summary>Files in the folder; −1 for a file.</summary>
     public int FileCount { get; }
 
     public long LastWrite { get; }
 
-    /// <summary>Доля от фокуса для полосы, 0…1.</summary>
+    /// <summary>Share of the focus for the bar, 0…1.</summary>
     public double Fraction => DisplayFormat.Fraction(Size, _focusSize);
 
-    /// <summary>Доля от фокуса, 0…100.</summary>
+    /// <summary>Share of the focus, 0…100.</summary>
     public double Percent => Fraction * 100;
 
     public string SizeText => _sizeText ??= _display.Size(Size);
@@ -79,15 +79,15 @@ public sealed class ContentRowViewModel
 
     public string ModifiedText => _modifiedText ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
 
-    /// <summary>Имя элемента для UI Automation и Экранного диктора (NFR-A11Y-01): «имя, размер, %».</summary>
+    /// <summary>Element name for UI Automation and Narrator (NFR-A11Y-01): "name, size, %".</summary>
     public override string ToString() => Name + ", " + SizeText + ", " + PercentText;
 }
 
 /// <summary>
-/// Список детей фокуса (FR-LIST-01). Строки строятся и сортируются в фоне; результат применяется, только если
-/// за время расчёта не сменились фокус, сортировка и версия модели (FR-MODEL-01).
-/// Двойной клик/Enter по папке — переход в неё; по файлу — «Открыть» (FR-ACT-01, ADR-018).
-/// Выбор нескольких строк (Ctrl/Shift) — <see cref="SelectedRows"/>; сбрасывается при смене списка.
+/// List of the focus's children (FR-LIST-01). Rows are built and sorted in the background; the result is applied only if
+/// the focus, sort order and model version did not change during the computation (FR-MODEL-01).
+/// Double-click/Enter on a folder navigates into it; on a file — "Open" (FR-ACT-01, ADR-018).
+/// Multiple row selection (Ctrl/Shift) — <see cref="SelectedRows"/>; reset when the list changes.
 /// </summary>
 public sealed partial class ContentListViewModel : ObservableObject
 {
@@ -115,7 +115,7 @@ public sealed partial class ContentListViewModel : ObservableObject
         _navigate = navigate;
     }
 
-    /// <summary>Строки (заменяются целиком: <see cref="List{T}"/> виртуализируется ListView без поэлементных событий).</summary>
+    /// <summary>Rows (replaced as a whole: a <see cref="List{T}"/> is virtualized by ListView without per-item events).</summary>
     [ObservableProperty]
     public partial IReadOnlyList<ContentRowViewModel> Items { get; private set; } = [];
 
@@ -132,15 +132,15 @@ public sealed partial class ContentListViewModel : ObservableObject
 
     public NodeId Focus { get; private set; } = NodeId.None;
 
-    /// <summary>Выбранные строки в порядке списка (множественный выбор, UX-08: действия над выделением).</summary>
+    /// <summary>Selected rows in list order (multiple selection, UX-08: actions on the selection).</summary>
     public IReadOnlyList<ContentRowViewModel> SelectedRows { get; private set; } = [];
 
-    /// <summary>Изменился <see cref="SelectedRows"/>.</summary>
+    /// <summary><see cref="SelectedRows"/> changed.</summary>
     public event EventHandler? SelectedRowsChanged;
 
     /// <summary>
-    /// Выбор пользователя диапазонами индексов текущего списка (<c>ListViewBase.SelectedRanges</c>): без перебора
-    /// выбранных элементов через WinRT — «выделить всё» на десятках тысяч строк не задерживает UI (NFR-PERF-04).
+    /// User selection as index ranges of the current list (<c>ListViewBase.SelectedRanges</c>): without enumerating
+    /// selected items through WinRT — "select all" on tens of thousands of rows does not stall the UI (NFR-PERF-04).
     /// </summary>
     public void SetSelectedRanges(IEnumerable<(int First, int Last)> ranges)
     {
@@ -158,7 +158,7 @@ public sealed partial class ContentListViewModel : ObservableObject
         SetSelectedRows(rows);
     }
 
-    /// <summary>Выбор пользователя из списка (поведение в App); строки не из текущего списка игнорируются.</summary>
+    /// <summary>User selection from the list (behavior in App); rows not from the current list are ignored.</summary>
     public void SetSelectedRows(IEnumerable<ContentRowViewModel> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -181,14 +181,14 @@ public sealed partial class ContentListViewModel : ObservableObject
 
     public string ModifiedSortGlyph => GlyphFor(ContentSortColumn.Modified);
 
-    /// <summary>Показывает детей <paramref name="focus"/>.</summary>
+    /// <summary>Shows the children of <paramref name="focus"/>.</summary>
     public Task LoadAsync(NodeId focus)
     {
         Focus = focus;
         return RefreshAsync();
     }
 
-    /// <summary>Клик по заголовку: тот же столбец — сменить направление; другой — по умолчанию (размер, файлы, дата — по убыванию; имя — по возрастанию).</summary>
+    /// <summary>Header click: same column — toggle direction; another one — default (size, files, date — descending; name — ascending).</summary>
     public Task SortByAsync(ContentSortColumn column)
     {
         if (column == SortColumn)
@@ -212,7 +212,7 @@ public sealed partial class ContentListViewModel : ObservableObject
 
     public async void SortByModified() => await SortByAsync(ContentSortColumn.Modified);
 
-    /// <summary>Двойной клик / Enter (UX-09): папка → фокус; файл → «Открыть» (FR-ACT-01).</summary>
+    /// <summary>Double-click / Enter (UX-09): folder → focus; file → "Open" (FR-ACT-01).</summary>
     public void Activate(ContentRowViewModel? row)
     {
         row ??= SelectedItem;
@@ -231,14 +231,14 @@ public sealed partial class ContentListViewModel : ObservableObject
         }
     }
 
-    /// <summary>Последнее открытие файла (для тестов).</summary>
+    /// <summary>Last file open (for tests).</summary>
     internal Task LastActivation { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Двойной клик, Enter — активирует выбранную строку (команда для поведения списка в App).</summary>
+    /// <summary>Double-click, Enter — activates the selected row (command for the list behavior in App).</summary>
     [RelayCommand]
     public void ActivateSelected() => Activate(null);
 
-    /// <summary>Отбрасывание результата: незавершённые расчёты игнорируются, строки отпускаются.</summary>
+    /// <summary>Discarding the result: pending computations are ignored, rows are released.</summary>
     internal void Detach()
     {
         _request++;
@@ -267,7 +267,7 @@ public sealed partial class ContentListViewModel : ObservableObject
         if (request == _request && version == _tree.ModelVersion)
         {
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            Items = rows; // привязанный ListView получает новый источник синхронно — замер его стоимости в UI-потоке
+            Items = rows; // the bound ListView gets the new source synchronously — measurement of its cost on the UI thread
             SelectedItem = null;
             ClearSelectedRows();
             _applied?.Invoke(rows.Count, System.Diagnostics.Stopwatch.GetElapsedTime(started));
@@ -286,7 +286,7 @@ public sealed partial class ContentListViewModel : ObservableObject
 
         if (column == ContentSortColumn.Size && descending)
         {
-            return Indexed(rows); // порядок модели: размер ↓, имя, индекс
+            return Indexed(rows); // model order: size ↓, name, index
         }
 
         var comparer = StringComparer.Create(_display.Culture, ignoreCase: true);
@@ -298,7 +298,7 @@ public sealed partial class ContentListViewModel : ObservableObject
             _ => (a, b) => a.Size.CompareTo(b.Size),
         };
 
-        // Устойчивость: при равенстве — порядок модели (индекс в исходном списке).
+        // Stability: on ties — model order (index in the source list).
         var indexed = rows.Select((row, index) => (row, index)).ToArray();
         Array.Sort(indexed, (x, y) =>
         {

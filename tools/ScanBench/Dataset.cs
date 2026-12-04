@@ -6,8 +6,8 @@ using Microsoft.Win32.SafeHandles;
 namespace ScanBench;
 
 /// <summary>
-/// Запись датасета на диск и его удаление. Изменения — только внутри <c>%TEMP%\FsmBench-&lt;GUID&gt;</c> (AGENTS.md).
-/// Файлы только создаются и пишутся; на чтение не открываются.
+/// Writes the dataset to disk and deletes it. Changes only inside <c>%TEMP%\FsmBench-&lt;GUID&gt;</c> (AGENTS.md).
+/// Files are only created and written; never opened for reading.
 /// </summary>
 internal static class Dataset
 {
@@ -15,7 +15,7 @@ internal static class Dataset
 
     public static string NewRoot() => Path.Combine(Path.GetTempPath(), Prefix + Guid.NewGuid().ToString("D"));
 
-    /// <summary>Путь — ровно <c>%TEMP%\FsmBench-&lt;GUID&gt;</c>.</summary>
+    /// <summary>The path is exactly <c>%TEMP%\FsmBench-&lt;GUID&gt;</c>.</summary>
     public static bool IsBenchRoot(string path)
     {
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
@@ -68,7 +68,7 @@ internal static class Dataset
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  files: {spec.Files.Length:N0} in {stopwatch.Elapsed.TotalSeconds:F1} s"));
     }
 
-    /// <summary>Удаляет датасет: только корень вида <c>%TEMP%\FsmBench-&lt;GUID&gt;</c>.</summary>
+    /// <summary>Deletes the dataset: only a root of the form <c>%TEMP%\FsmBench-&lt;GUID&gt;</c>.</summary>
     public static void Delete(string root)
     {
         if (!IsBenchRoot(root))

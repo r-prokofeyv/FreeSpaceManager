@@ -1,8 +1,8 @@
 namespace FreeSpaceManager.Windows.Scanning;
 
 /// <summary>
-/// Деки work-stealing: владелец берёт с «хвоста» (LIFO — обход в глубину, локальность),
-/// чужие потоки крадут с «головы» (крупные поддеревья ближе к корню). Короткая блокировка на дек.
+/// Work-stealing deque: the owner takes from the "tail" (LIFO: depth-first traversal, locality),
+/// other threads steal from the "head" (large subtrees closer to the root). A short lock per deque.
 /// </summary>
 internal sealed class WorkDeque<T>
 {

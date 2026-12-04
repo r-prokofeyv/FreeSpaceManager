@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace FreeSpaceManager.Core;
 
-/// <summary>Общие сведения о приложении (версия из Directory.Build.props).</summary>
+/// <summary>General application info (version from Directory.Build.props).</summary>
 public static class AppInfo
 {
     public const string ProductName = "FreeSpaceManager";

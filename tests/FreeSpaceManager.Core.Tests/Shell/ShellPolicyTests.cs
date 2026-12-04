@@ -5,7 +5,7 @@ using A = FreeSpaceManager.Core.Model.FileAttributeBits;
 
 namespace FreeSpaceManager.Core.Tests.Shell;
 
-/// <summary>Группировка «Показать в Проводнике» по папкам (FR-ACT-02).</summary>
+/// <summary>Grouping of "Show in File Explorer" by folder (FR-ACT-02).</summary>
 [TestClass]
 public sealed class ExplorerSelectionTests
 {
@@ -97,7 +97,7 @@ public sealed class ExplorerSelectionTests
     public void ConfirmationThreshold_IsFive() => Assert.AreEqual(5, ExplorerSelection.MaxWindowsWithoutConfirmation);
 }
 
-/// <summary>«Открыть»: предупреждение только для незагруженных облачных файлов (FR-ACT-01, ADR-018).</summary>
+/// <summary>"Open": warning only for non-downloaded cloud files (FR-ACT-01, ADR-018).</summary>
 [TestClass]
 public sealed class OpenPolicyTests
 {
@@ -106,9 +106,9 @@ public sealed class OpenPolicyTests
     [DataRow(A.Archive | A.RecallOnDataAccess, NodeTraits.Cloud, true)]
     [DataRow(A.Archive | A.RecallOnOpen, NodeTraits.Cloud, true)]
     [DataRow(A.Archive | A.Offline, NodeTraits.None, true)]
-    [DataRow(A.Archive | A.Pinned, NodeTraits.Cloud, false)] // загружен и закреплён
-    [DataRow(A.Archive, NodeTraits.Cloud, false)] // загружен
-    [DataRow(A.Archive, NodeTraits.None, false)] // обычный файл, в т. ч. .exe — решает Windows
+    [DataRow(A.Archive | A.Pinned, NodeTraits.Cloud, false)] // downloaded and pinned
+    [DataRow(A.Archive, NodeTraits.Cloud, false)] // downloaded
+    [DataRow(A.Archive, NodeTraits.None, false)] // regular file, including .exe: Windows decides
     [DataRow(A.Directory | A.RecallOnDataAccess, NodeTraits.Directory | NodeTraits.CloudNotLoaded, false)]
     [DataRow(A.Directory, NodeTraits.Directory, false)]
     public void RequiresCloudDownload(uint attributes, NodeTraits flags, bool expected)

@@ -1,6 +1,6 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>Арена имён UTF-16: чанки по 32 768 символов (64 КБ), имя не пересекает границу чанка.</summary>
+/// <summary>UTF-16 name arena: chunks of 32,768 characters (64 KB), a name never crosses a chunk boundary.</summary>
 internal sealed class NameArena
 {
     internal const int ChunkChars = 32 * 1024;
@@ -8,9 +8,9 @@ internal sealed class NameArena
 
     private char[][] _chunks = new char[16][];
     private int _chunkCount;
-    private int _used = ChunkChars; // текущий чанк «заполнен» → первый Append создаст чанк
+    private int _used = ChunkChars; // current chunk is "full" → the first Append creates a chunk
 
-    /// <summary>Суммарно занято символов (для оценки памяти).</summary>
+    /// <summary>Total characters used (for memory estimate).</summary>
     public long TotalChars { get; private set; }
 
     public int Append(ReadOnlySpan<char> name)

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace FreeSpaceManager.Core.Formatting;
 
-/// <summary>Единицы размеров (UX-10, FR-SET-01): двоичные как в Проводнике (по умолчанию) или десятичные SI.</summary>
+/// <summary>Size units (UX-10, FR-SET-01): binary as in File Explorer (default) or decimal SI.</summary>
 public enum SizeUnits
 {
     Binary = 0,
@@ -10,8 +10,8 @@ public enum SizeUnits
 }
 
 /// <summary>
-/// Форматирование размеров (UX-10): 3 значащие цифры, культура UI, локализованные суффиксы (из .resw).
-/// Переход к следующей единице — с 1000 текущих, чтобы число не превышало 3 цифр («0,98 МБ», а не «1000 КБ»).
+/// Size formatting (UX-10): 3 significant digits, UI culture, localized suffixes (from .resw).
+/// Switches to the next unit from 1000 of the current one, so the number never exceeds 3 digits ("0.98 MB", not "1000 KB").
 /// </summary>
 public sealed class SizeFormatter
 {
@@ -19,7 +19,7 @@ public sealed class SizeFormatter
     private readonly double _base;
     private readonly CultureInfo _culture;
 
-    /// <param name="suffixes">Суффиксы Б, КБ, МБ, ГБ, ТБ, ПБ (≥ 2 элементов).</param>
+    /// <param name="suffixes">Suffixes B, KB, MB, GB, TB, PB (≥ 2 elements).</param>
     public SizeFormatter(IReadOnlyList<string> suffixes, CultureInfo culture, SizeUnits units = SizeUnits.Binary)
     {
         ArgumentNullException.ThrowIfNull(suffixes);
@@ -59,7 +59,7 @@ public sealed class SizeFormatter
 
         string format = SignificantFormat(value);
 
-        // 999,6 при «F0» округляется до 1000 — переходим к следующей единице.
+        // 999.6 with "F0" rounds to 1000 — switch to the next unit.
         if (Math.Round(value, Decimals(format), MidpointRounding.AwayFromZero) >= 1000 && unit < _suffixes.Length - 1)
         {
             value /= _base;

@@ -8,7 +8,7 @@ using Windows.Win32.Storage.FileSystem;
 
 namespace FreeSpaceManager.Windows.Scanning;
 
-/// <summary>Запись каталога, прочитанная пакетно (имя — в <see cref="DirectoryReader.Names"/>).</summary>
+/// <summary>A directory entry read in a batch (the name is in <see cref="DirectoryReader.Names"/>).</summary>
 internal struct RawEntry
 {
     public int NameStart;
@@ -23,10 +23,10 @@ internal struct RawEntry
 }
 
 /// <summary>
-/// Пакетное чтение каталога: <c>CreateFileW(FILE_LIST_DIRECTORY | SYNCHRONIZE)</c> +
-/// <c>GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)</c>, буфер 64 КБ (ARC-06).
-/// Fallback — <c>FileIdBothDirectoryInfo</c> (без тега reparse). Файлы не открываются.
-/// Экземпляр — на рабочий поток.
+/// Batched directory read: <c>CreateFileW(FILE_LIST_DIRECTORY | SYNCHRONIZE)</c> +
+/// <c>GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)</c>, 64 KB buffer (ARC-06).
+/// Fallback is <c>FileIdBothDirectoryInfo</c> (no reparse tag). Files are not opened.
+/// One instance per worker thread.
 /// </summary>
 internal sealed unsafe class DirectoryReader : IDisposable
 {
@@ -38,16 +38,16 @@ internal sealed unsafe class DirectoryReader : IDisposable
 
     public List<RawEntry> Entries { get; } = new(256);
 
-    /// <summary>Теги reparse известны (последнее чтение шло через FileIdExtdDirectoryInfo).</summary>
+    /// <summary>Reparse tags are known (the last read used FileIdExtdDirectoryInfo).</summary>
     public bool TagsKnown { get; private set; } = true;
 
     public ReadOnlySpan<char> Names => _names;
 
     public ReadOnlySpan<char> NameOf(in RawEntry entry) => _names.AsSpan(entry.NameStart, entry.NameLength);
 
-    /// <summary>Читает каталог целиком. Возвращает код Win32 (0 — успех); прочитанное до ошибки остаётся в <see cref="Entries"/>.</summary>
-    /// <param name="extendedPath">Путь с префиксом <c>\\?\</c>.</param>
-    /// <param name="followRootReparse">Открыть с переходом по reparse-точке (только корень скана).</param>
+    /// <summary>Reads the whole directory. Returns a Win32 code (0 means success); entries read before an error stay in <see cref="Entries"/>.</summary>
+    /// <param name="extendedPath">Path with the <c>\\?\</c> prefix.</param>
+    /// <param name="followRootReparse">Open following the reparse point (scan root only).</param>
     public int Read(string extendedPath, bool followRootReparse, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_buffer == null, this);

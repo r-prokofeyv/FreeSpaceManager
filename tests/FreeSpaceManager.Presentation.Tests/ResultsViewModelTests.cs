@@ -26,7 +26,7 @@ public sealed class ResultsViewModelTests
         Assert.IsFalse(rows[2].HasChildren, "small has only a file");
         Assert.AreEqual(string.Empty, rows[2].ChevronGlyph);
         Assert.AreEqual("\uE76C", rows[1].ChevronGlyph);
-        Assert.AreEqual(70, rows[1].Percent, 1e-9); // 700 из 1000
+        Assert.AreEqual(70, rows[1].Percent, 1e-9); // 700 of 1000
         Assert.AreEqual("700 B", rows[1].SizeText);
         Assert.AreSame(rows[0], r.FolderTree.SelectedRow);
     }
@@ -46,8 +46,8 @@ public sealed class ResultsViewModelTests
         Assert.HasCount(4, r.FolderTree.Rows);
         Assert.IsFalse(big.IsExpanded);
 
-        r.FolderTree.Collapse(big); // уже свёрнута
-        r.FolderTree.Expand(r.FolderTree.Rows[2]); // нечего раскрывать
+        r.FolderTree.Collapse(big); // already collapsed
+        r.FolderTree.Expand(r.FolderTree.Rows[2]); // nothing to expand
         Assert.HasCount(4, r.FolderTree.Rows);
     }
 
@@ -191,7 +191,7 @@ public sealed class ResultsViewModelTests
         r.NavigateToBreadcrumb(0);
         Assert.AreEqual(r.Tree.Root, r.Focus);
         Assert.IsFalse(r.CanGoUp);
-        r.GoUp(); // у корня — ничего
+        r.GoUp(); // at the root: nothing
         Assert.AreEqual(r.Tree.Root, r.Focus);
 
         r.NavigateTo(sub);
@@ -222,7 +222,7 @@ public sealed class ResultsViewModelTests
         await r.ContentLoad;
         var before = r.Content.Items;
         var load = r.Content.LoadAsync(Trees.Find(r.Tree, "big"));
-        r.Tree.SortChildren(SizeMode.Logical); // мутация модели во время расчёта
+        r.Tree.SortChildren(SizeMode.Logical); // model mutation during computation
         await load;
         Assert.AreSame(before, r.Content.Items);
     }

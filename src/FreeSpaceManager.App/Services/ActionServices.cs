@@ -8,7 +8,7 @@ using Windows.ApplicationModel.DataTransfer;
 
 namespace FreeSpaceManager.App.Services;
 
-/// <summary>Буфер обмена (FR-ACT-03): текст сохраняется и после закрытия программы (<c>Flush</c>).</summary>
+/// <summary>Clipboard (FR-ACT-03): the text is kept after the program closes (<c>Flush</c>).</summary>
 internal sealed class ClipboardService : IClipboard
 {
     public bool TrySetText(string text)
@@ -23,17 +23,17 @@ internal sealed class ClipboardService : IClipboard
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
         {
-            return false; // буфер занят другой программой
+            return false; // clipboard is held by another program
         }
     }
 }
 
-/// <summary>Окна с вопросом (<see cref="ContentDialog"/>): тексты — из модели представления; по одному за раз.</summary>
+/// <summary>Question dialogs (<see cref="ContentDialog"/>): texts come from the view model; one at a time.</summary>
 internal sealed class DialogService : IDialogService
 {
     private bool _open;
 
-    /// <summary>Корень XAML главного окна; задаётся после его создания.</summary>
+    /// <summary>XAML root of the main window; set after the window is created.</summary>
     public Func<XamlRoot?> Root { get; set; } = () => null;
 
     public async Task<DialogChoice> ShowAsync(DialogRequest request)
@@ -66,7 +66,7 @@ internal sealed class DialogService : IDialogService
     }
 }
 
-/// <summary>Журнал действий (NFR-LOG-01: пути — только Debug).</summary>
+/// <summary>Action log (NFR-LOG-01: paths only at Debug).</summary>
 internal sealed class ActionLog(ILogger<ActionLog> logger) : IActionLog
 {
     public void ActionCompleted(FileAction action, int objects, int win32Error, IReadOnlyList<string> paths)

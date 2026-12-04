@@ -1,6 +1,6 @@
 namespace FreeSpaceManager.Windows.Interop;
 
-/// <summary>Коды ошибок Win32, используемые сканером.</summary>
+/// <summary>Win32 error codes used by the scanner.</summary>
 internal static class Win32Error
 {
     public const int Success = 0;
@@ -16,7 +16,7 @@ internal static class Win32Error
     public const int Directory = 267;
     public const int Cancelled = 1223;
 
-    /// <summary>Класс информации не поддерживается файловой системой → fallback.</summary>
+    /// <summary>The information class is not supported by the file system → fallback.</summary>
     public static bool IsUnsupportedClass(int error) =>
         error is InvalidParameter or NotSupported or InvalidLevel or InvalidFunction;
 }

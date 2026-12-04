@@ -9,7 +9,7 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <!-- Перетаскивание папки — на всё окно (FR-SCAN-02). -->
+    <!-- Folder drag and drop covers the whole window (FR-SCAN-02). -->
     <Grid x:Name="RootGrid" b:FolderDropBehavior.Target="{x:Bind ViewModel}" Loaded="OnRootLoaded">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

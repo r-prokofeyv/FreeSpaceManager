@@ -3,7 +3,7 @@ using FreeSpaceManager.Windows.Volumes;
 
 namespace FreeSpaceManager.Windows.Tests.Volumes;
 
-/// <summary>ARC-07. Только чтение сведений о томах.</summary>
+/// <summary>ARC-07. Read-only access to volume information.</summary>
 [TestClass]
 public sealed class VolumeServiceTests
 {

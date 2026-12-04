@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- ViewModel и логика представления без типов WinUI (решение владельца в I2): тестируются в FreeSpaceManager.Presentation.Tests. -->
+  <!-- ViewModels and presentation logic without WinUI types (owner's decision in I2): tested in FreeSpaceManager.Presentation.Tests. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsTrimmable>true</IsTrimmable>
