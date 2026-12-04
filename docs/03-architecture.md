@@ -83,7 +83,7 @@ FreeSpaceManager/
 | ExtId | `int` | индекс в таблице расширений |
 | Attributes | `uint` | FILE_ATTRIBUTE_* |
 | ReparseTag | `uint` | 0, если нет |
-| FileId | `UInt128` или отдельная таблица | для предпроверки удаления и hard links (можно хранить только для файлов с `NumberOfLinks > 1` и в Отложенном — решение по замеру памяти) |
+| FileId | `UInt128` или отдельная таблица | для предпроверки удаления и hard links (можно хранить только для файлов с `NumberOfLinks > 1`, а для удаляемых объектов — запоминать при выделении; решение по замеру памяти) |
 | LastWrite | `long` | FILETIME |
 | Flags | `ushort` | IsDir, Incomplete, IsReparse, IsCloud, IsCloudNotLoaded, IsHardLinkDup, IsVirtual |
 
@@ -136,7 +136,7 @@ public interface IScanner
 - **Анимация**: интерполяция между двумя раскладками по NodeId; появляющиеся/исчезающие сегменты — из/в нулевую дугу родителя. Во время анимации ввод кликов игнорируется.
 
 ### 5.5 Рендеринг (App) — Win2D
-- `CanvasControl` + `Invalidate()`; на время анимации — `CompositionTarget.Rendering` (или `CanvasAnimatedControl` — выбор в I3 по замеру).
+- `CanvasControl` + `Invalidate()`; на время анимации — `CompositionTarget.Rendering` (или `CanvasAnimatedControl` — выбор в I5 по замеру).
 - Статика колец — в `CanvasCommandList`; поверх — hover/selection.
 - Сегменты < 0,3 px не рисуются; текст — `CanvasTextLayout` с проверкой вмещаемости (FR-VIZ-06).
 - Палитры — `ChartPalette` (Core) по теме/HC; смена темы → перерисовка.
@@ -169,17 +169,14 @@ Fallback `AssocGetPerceivedType` — в Windows-слое, кэш на расши
 | Открыть Корзину | `shell:RecycleBinFolder` |
 | Нативное меню (P2) | `SHBindToParent` → `IShellFolder.GetUIObjectOf(IContextMenu)` → `TrackPopupMenuEx`; сабклассинг WndProc для `IContextMenu2/3` |
 
-**Конвейер удаления (FR-ACT-06/07) — источник истины:**
-1. **Канонизация и политика:** `DeletionPolicy` (5.8) на канонизированном пути; Block → исключить.
-2. **Предпроверка существования:** открыть с `FILE_READ_ATTRIBUTES | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS` (облачные — тоже допустимо: только атрибуты, без данных) → сравнить FileId (и для файлов — размер + LastWrite) со значениями модели. Расхождение → исключить, сообщить «объект изменился после сканирования».
-3. **Предпроверка Корзины (только для «в Корзину»):** объект пригоден, если том — локальный Fixed с NTFS/ReFS, `SHQueryRecycleBinW(root)` успешен, полная длина пути < 260 (ограничение shell). Иначе объект переносится в список «нельзя в Корзину» → пользователю предлагается FR-ACT-07.
-4. **Операция:** `IFileOperation` (CLSID_FileOperation) на выделенном STA-потоке с очередью сообщений; `SetOwnerWindow(hwnd)`; флаги:
-   - в Корзину: `FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING`;
-   - навсегда: `FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI`.
-   `FOFX_ADDUNDORECORD` **не используется** до P3.
-5. **Страховка (в Корзину):** `IFileOperationProgressSink.PreDeleteItem(dwFlags, item)` — если в `dwFlags` нет `TSF_DELETE_RECYCLE_IF_POSSIBLE`, вернуть ошибку для отмены этого объекта (точное поведение — проверить в спайке S2 и записать в ADR-013; если отмена отдельного объекта невозможна — отменять операцию целиком и повторять без этого объекта).
-6. **Результат:** `PostDeleteItem(hrDelete, psiNewlyCreated)`: `psiNewlyCreated != null` → перемещено в Корзину; иначе при успехе → уничтожено (для режима «в Корзину» это ошибка страховки — логировать как Error). Отмена пользователем — через sink (`E_ABORT`) между объектами.
-7. **Fallback для путей ≥ 260** — только для режима «навсегда»: `File.Delete` / `Directory.Delete(recursive: true)` с предварительным снятием ReadOnly.
+**Конвейер удаления (FR-ACT-06, ADR-017: только в Корзину) — источник истины:**
+0. **Доступность кнопки (заранее, при смене выделения):** для каждого выделенного объекта — `DeletionPolicy` (5.8) на канонизированном пути и пригодность для Корзины (п. 3). Хотя бы один Block или «нельзя в Корзину», либо том недоступен (NFR-REL-03) → команда «Удалить» недоступна, подсказка с причиной. Сведения о Корзине тома кэшируются на время скана.
+1. **Канонизация и политика (повторно, перед операцией):** Block → объект не удаляется, причина в итоге.
+2. **Предпроверка существования:** открыть с `FILE_READ_ATTRIBUTES | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS` (облачные — тоже допустимо: только атрибуты, без данных) → сравнить FileId (и для файлов — размер + LastWrite) со значениями модели. Расхождение → не удалять, сообщить «объект изменился после сканирования».
+3. **Предпроверка Корзины:** объект пригоден, если том — локальный Fixed или Removable с NTFS/ReFS/exFAT/FAT32, `SHQueryRecycleBinW(root)` успешен, полная длина пути < 260 (ограничение shell); сетевые пути непригодны. Непригодный объект не удаляется (по п. 0 такая операция обычно и не начинается).
+4. **Операция:** `IFileOperation` (CLSID_FileOperation) на выделенном STA-потоке с очередью сообщений; `SetOwnerWindow(hwnd)`; флаги `FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI | FOF_WANTNUKEWARNING`. `FOFX_ADDUNDORECORD` **не используется** до P3.
+5. **Страховка:** `IFileOperationProgressSink.PreDeleteItem(dwFlags, item)` — если в `dwFlags` нет `TSF_DELETE_RECYCLE_IF_POSSIBLE`, вернуть `COPYENGINE_E_USER_CANCELLED`; по итогу S2 (ADR-013) это останавливает остаток операции → операция повторяется без этого объекта, объект — в итог «не удалось: Корзина недоступна».
+6. **Результат:** `PostDeleteItem(hrDelete, psiNewlyCreated)`; успех — `SUCCEEDED(hrDelete)`: `psiNewlyCreated != null` → перемещено в Корзину; успех без `psiNewlyCreated` → уничтожено — ошибка страховки, логировать как Error. Неуспех (занят, нет прав) → «Не удалось удалить» с текстом ошибки Windows. Итог — по объектам из `PostDeleteItem`, а не по `PerformOperations`. Отмена пользователем — через sink между объектами.
 
 COM через CsWin32 в режиме, совместимом с trimming (проверка — спайк S2, ADR-008).
 
