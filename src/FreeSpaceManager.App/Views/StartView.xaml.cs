@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace FreeSpaceManager.App.Views;
 
-/// <summary>Стартовый экран. Логики нет: только привязки к <see cref="StartViewModel"/>.</summary>
+/// <summary>Start screen. No logic: only bindings to <see cref="StartViewModel"/>.</summary>
 public sealed partial class StartView : UserControl
 {
     public StartView()
@@ -12,7 +12,7 @@ public sealed partial class StartView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>Задаётся один раз из главного окна до загрузки.</summary>
+    /// <summary>Set once from the main window before loading.</summary>
     public StartViewModel ViewModel { get; set; } = null!;
 
     public MainViewModel Main { get; set; } = null!;

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- WinUI 3, unpackaged, self-contained (ARC-01, ADR-003). Создан вручную: шаблона dotnet new для WinUI нет. -->
+  <!-- WinUI 3, unpackaged, self-contained (ARC-01, ADR-003). Created by hand: there is no dotnet new template for WinUI. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
@@ -15,7 +15,7 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
 
     <WindowsPackageType>None</WindowsPackageType>
-    <!-- Без MSIX-tooling PRI приложения (строки .resw, XAML) не копируется в папку publish → XamlParseException при старте. -->
+    <!-- Without MSIX tooling the app PRI (.resw strings, XAML) is not copied to the publish folder → XamlParseException at startup. -->
     <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>

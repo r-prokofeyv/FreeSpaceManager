@@ -7,8 +7,8 @@ using Microsoft.UI.Xaml.Controls;
 namespace FreeSpaceManager.App.Views;
 
 /// <summary>
-/// Экран результата. Code-behind — только визуальная логика раскладки (ширины и сворачивание панелей);
-/// поведение — в <see cref="ResultsViewModel"/>.
+/// Result screen. Code-behind is only visual layout logic (pane widths and collapsing);
+/// behavior lives in <see cref="ResultsViewModel"/>.
 /// </summary>
 public sealed partial class ResultsView : UserControl
 {
@@ -22,7 +22,7 @@ public sealed partial class ResultsView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>Новый результат после каждого скана (<see langword="null"/> вне экрана результата).</summary>
+    /// <summary>New result after each scan (<see langword="null"/> outside the result screen).</summary>
     public ResultsViewModel? ViewModel
     {
         get => (ResultsViewModel?)GetValue(ViewModelProperty);
@@ -31,14 +31,14 @@ public sealed partial class ResultsView : UserControl
 
     public MainViewModel Main { get; set; } = null!;
 
-    /// <summary>Ширина дерева в DIP (FR-SET-01); 0 — панель свёрнута, сохраняется ширина до сворачивания.</summary>
+    /// <summary>Tree width in DIP (FR-SET-01); 0 means the pane is collapsed, the width before collapsing is kept.</summary>
     public double TreePaneWidth
     {
         get => TreeColumn.ActualWidth > 0 ? TreeColumn.ActualWidth : _treeWidthBeforeCollapse;
         set => TreeColumn.Width = new GridLength(Math.Max(120, value));
     }
 
-    /// <summary>Ширина панели деталей в DIP (FR-SET-01).</summary>
+    /// <summary>Details pane width in DIP (FR-SET-01).</summary>
     public double DetailsPaneWidth
     {
         get => DetailsColumn.ActualWidth > 0 ? DetailsColumn.ActualWidth : DetailsColumn.Width.Value;
@@ -47,10 +47,10 @@ public sealed partial class ResultsView : UserControl
 
     private static void OnViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        // Обновлять и при null: иначе списки держат строки старого дерева во время следующего скана,
-        // и сбор памяти после скана не освобождает его (Private Bytes 345 → 633 МБ на втором скане C:\).
-        // Синхронная раскладка, пока экран ещё видим (Results обнуляется до смены экрана): свёрнутый ListView
-        // не проходит раскладку и не отпускает контейнеры и источник до следующего показа.
+        // Update on null too: otherwise the lists hold rows of the old tree during the next scan,
+        // and the post-scan memory collection does not free it (Private Bytes 345 → 633 MB on the second scan of C:\).
+        // Synchronous layout while the screen is still visible (Results is reset before the screen changes): a collapsed ListView
+        // skips layout and does not release its containers and source until it is shown again.
         if (d is ResultsView view)
         {
             view.Bindings.Update();
@@ -61,7 +61,7 @@ public sealed partial class ResultsView : UserControl
         }
     }
 
-    /// <summary>Сворачиваемая панель дерева (UX-02).</summary>
+    /// <summary>Collapsible tree pane (UX-02).</summary>
     private void OnToggleTreePane(object sender, RoutedEventArgs e)
     {
         if (TreeColumn.Width.Value > 0)

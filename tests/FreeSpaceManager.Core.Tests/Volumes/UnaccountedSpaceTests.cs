@@ -40,7 +40,7 @@ public sealed class UnaccountedSpaceTests
     public void Apply_AddsVirtualNode_AllocatedOnly_AndIsIdempotent()
     {
         var tree = Tree(300, 200);
-        var volume = Volume(total: 2000, free: 1000); // занято 1000
+        var volume = Volume(total: 2000, free: 1000); // used 1000
 
         var first = UnaccountedSpace.Apply(tree, volume);
         Assert.AreEqual(500, first.Difference);
@@ -59,7 +59,7 @@ public sealed class UnaccountedSpaceTests
         Assert.AreEqual(500, second.Difference);
         Assert.AreEqual(1000, tree.GetInfo(tree.Root).Allocated);
 
-        // Освободилось место (например, после удаления) — узел пересчитывается.
+        // Space was freed (e.g. after a deletion): the node is recalculated.
         var third = UnaccountedSpace.Apply(tree, Volume(total: 2000, free: 1300));
         Assert.AreEqual(200, third.Difference);
         Assert.AreEqual(700, tree.GetInfo(tree.Root).Allocated);
@@ -71,7 +71,7 @@ public sealed class UnaccountedSpaceTests
     {
         var tree = Tree(300, 200);
         UnaccountedSpace.Apply(tree, Volume(total: 2000, free: 1000));
-        var result = UnaccountedSpace.Apply(tree, Volume(total: 2000, free: 1600)); // занято 400 < 500
+        var result = UnaccountedSpace.Apply(tree, Volume(total: 2000, free: 1600)); // used 400 < 500
         Assert.AreEqual(-100, result.Difference);
         Assert.IsTrue(result.NeedsWarning);
         Assert.IsTrue(tree.UnaccountedNode.IsNone);

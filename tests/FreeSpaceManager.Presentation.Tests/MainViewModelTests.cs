@@ -140,7 +140,7 @@ public sealed class MainViewModelTests
     [TestProperty("Requirement", "FR-SCAN-10")]
     public async Task VolumeRoot_AddsUnaccountedNode()
     {
-        // Sample: «на диске» 1000 Б; занято на томе 1500 → неучтённое 500.
+        // Sample: "On disk" 1000 B; used on the volume 1500 → unaccounted 500.
         _volumes.Infos[@"D:\"] = _ => Task.FromResult(FakeVolumeService.Ready(@"D:\", total: 10_000, free: 8_500));
         using var vm = Create();
         await vm.ScanPathAsync("D:");
@@ -246,7 +246,7 @@ public sealed class MainViewModelTests
     public async Task Rescan_ScansLastPathAgain_ReplacingTree()
     {
         using var vm = Create();
-        await vm.RescanAsync(); // нечего пересканировать
+        await vm.RescanAsync(); // nothing to rescan
         Assert.IsEmpty(_scanner.Targets);
 
         await vm.ScanPathAsync(@"D:\Work");
@@ -277,7 +277,7 @@ public sealed class MainViewModelTests
     public async Task GoHome_DiscardsTree_AndCompacts()
     {
         using var vm = Create();
-        await vm.GoHomeAsync(); // уже на старте — ничего
+        await vm.GoHomeAsync(); // already on start: nothing
         Assert.AreEqual(0, _compactor.Calls);
 
         await vm.ScanPathAsync(@"D:\Work");
@@ -297,7 +297,7 @@ public sealed class MainViewModelTests
         await vm.Start.SubmitPathAsync();
         Assert.IsTrue(vm.Start.HasError);
 
-        vm.Start.HasError = false; // закрытие InfoBar
+        vm.Start.HasError = false; // closing the InfoBar
         Assert.AreEqual(string.Empty, vm.Start.ErrorMessage);
 
         vm.Start.PathText = "bad";

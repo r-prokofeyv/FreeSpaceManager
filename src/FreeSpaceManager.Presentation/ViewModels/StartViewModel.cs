@@ -8,7 +8,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Стартовый экран (UX-03): тома, «Папка…», drop, поле пути (FR-SCAN-01/02).</summary>
+/// <summary>Start screen (UX-03): volumes, "Folder…", drop, path box (FR-SCAN-01/02).</summary>
 public sealed partial class StartViewModel : ObservableObject
 {
     private readonly IVolumeService _volumes;
@@ -25,11 +25,11 @@ public sealed partial class StartViewModel : ObservableObject
 
     public ObservableCollection<VolumeItemViewModel> Volumes { get; } = [];
 
-    /// <summary>Текст поля пути (ввод или вставка).</summary>
+    /// <summary>Path box text (typed or pasted).</summary>
     [ObservableProperty]
     public partial string PathText { get; set; } = string.Empty;
 
-    /// <summary>Сообщение InfoBar об ошибке пути/скана (FR-SCAN-02 КП2).</summary>
+    /// <summary>InfoBar message about a path/scan error (FR-SCAN-02 AC2).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string ErrorMessage { get; private set; } = string.Empty;
@@ -47,8 +47,8 @@ public sealed partial class StartViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Буквы томов — сразу (FR-SCAN-01 КП1: первый кадр ≤ 300 мс), сведения — параллельно в фоне с таймаутом 3 с на том.
-    /// Показываются Fixed, Removable и сетевые; CD-ROM, RAM-диски и неизвестные — нет.
+    /// Volume letters immediately (FR-SCAN-01 AC1: first frame ≤ 300 ms), details in parallel in the background with a 3 s timeout per volume.
+    /// Fixed, Removable and network volumes are shown; CD-ROM, RAM disks and unknown ones are not.
     /// </summary>
     public Task LoadVolumesAsync()
     {
@@ -74,11 +74,11 @@ public sealed partial class StartViewModel : ObservableObject
         return Task.WhenAll(loads);
     }
 
-    /// <summary>Скан пути из поля ввода (кнопка «Анализировать», Enter в поле).</summary>
+    /// <summary>Scans the path from the input box ("Analyze" button, Enter in the box).</summary>
     [RelayCommand]
     public Task SubmitPathAsync() => _scan(PathText);
 
-    /// <summary>Для привязки событий через x:Bind (кнопка «Анализировать», Enter в поле).</summary>
+    /// <summary>For binding events via x:Bind ("Analyze" button, Enter in the box).</summary>
     public async void SubmitPath()
     {
         await SubmitPathAsync();

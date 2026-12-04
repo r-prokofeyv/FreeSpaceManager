@@ -2,7 +2,7 @@ using FreeSpaceManager.Core.Settings;
 
 namespace FreeSpaceManager.Core.Tests.Settings;
 
-/// <summary>Тесты во временной папке <c>%TEMP%\FsmTest-&lt;GUID&gt;</c> (AGENTS.md), удаляется после теста.</summary>
+/// <summary>Tests in the temporary folder <c>%TEMP%\FsmTest-&lt;GUID&gt;</c> (AGENTS.md), deleted after the test.</summary>
 [TestClass]
 public sealed class SettingsStoreTests
 {

@@ -10,7 +10,7 @@ public sealed class HardLinkTests
     private static NodeData Link(long size) =>
         new(size, size, FileAttributeBits.Archive, 0, 0, SharedId, NodeTraits.None);
 
-    /// <summary>C:\ ─ A\x.dll, B\x.dll, b2\x.dll — одна группа ссылок; плюс plain.txt.</summary>
+    /// <summary>C:\ ─ A\x.dll, B\x.dll, b2\x.dll: one link group; plus plain.txt.</summary>
     private static FileTree Build(bool attribute, bool reverseOrder, out NodeId inA, out NodeId inB, out NodeId inB2)
     {
         var tree = new FileTree(@"C:\");
@@ -37,7 +37,7 @@ public sealed class HardLinkTests
             tree.RegisterHardLink(inB2);
             tree.RegisterHardLink(inB);
             tree.RegisterHardLink(inA);
-            tree.RegisterHardLink(inA); // повторная регистрация — без эффекта
+            tree.RegisterHardLink(inA); // repeated registration has no effect
         }
 
         tree.Complete(attribute);
@@ -59,7 +59,7 @@ public sealed class HardLinkTests
         Assert.AreEqual(1, tree.HardLinkGroupCount);
         var root = tree.GetInfo(tree.Root);
         Assert.AreEqual(8192, root.Allocated);
-        Assert.AreEqual(4, root.FileCount); // ссылки остаются в счётчике файлов, но не в размере
+        Assert.AreEqual(4, root.FileCount); // links stay in the file count, but not in the size
         Assert.AreEqual(0, tree.GetInfo(tree.GetParent(inB)).Allocated);
     }
 
@@ -95,7 +95,7 @@ public sealed class HardLinkTests
 
         tree.RemoveSubtree(tree.GetParent(inA));
 
-        // Ordinal без учёта регистра: "C:\b2\x.dll" < "C:\B\x.dll" ('2' = 0x32 < '\' = 0x5C).
+        // Ordinal, case-insensitive: "C:\b2\x.dll" < "C:\B\x.dll" ('2' = 0x32 < '\' = 0x5C).
         Assert.IsFalse(IsDup(tree, inB2));
         Assert.IsTrue(IsDup(tree, inB));
         Assert.AreEqual(0, tree.GetInfo(dirB).Allocated);
@@ -137,7 +137,7 @@ public sealed class HardLinkTests
         var tree = Build(true, false, out var inA, out var inB, out _);
         var dirA = tree.GetParent(inA);
 
-        // Пересканирование C:\A: ссылки там больше нет, появился «a0.dll» — ещё одна ссылка той же группы.
+        // Rescan of C:\A: the link is no longer there; "a0.dll" appeared, another link of the same group.
         var rescan = new FileTree(@"C:\A");
         var a0 = rescan.AddChild(rescan.Root, "a0.dll", Link(4096));
         rescan.RegisterHardLink(a0);

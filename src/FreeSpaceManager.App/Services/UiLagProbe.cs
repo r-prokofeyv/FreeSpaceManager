@@ -6,10 +6,10 @@ using Microsoft.UI.Dispatching;
 namespace FreeSpaceManager.App.Services;
 
 /// <summary>
-/// Детектор задержек UI-потока для замера NFR-PERF-04 (UI-поток не блокируется &gt; 50 мс). Включается переменной
-/// окружения <c>FSM_UI_LAG_PROBE=1</c> в любой сборке (замеры NFR — в Release). Таймер <see cref="DispatcherQueueTimer"/>
-/// каждые 16 мс; промежуток между срабатываниями минус интервал ≈ время, когда UI-поток не обрабатывал очередь.
-/// Паузы &gt; 50 мс пишутся в журнал сразу, по каждой фазе (старт, скан, результат) — сводка.
+/// UI thread lag detector for the NFR-PERF-04 measurement (the UI thread is not blocked &gt; 50 ms). Enabled by the environment
+/// variable <c>FSM_UI_LAG_PROBE=1</c> in any build (NFR measurements in Release). A <see cref="DispatcherQueueTimer"/> timer
+/// every 16 ms; the gap between ticks minus the interval ≈ the time the UI thread was not processing the queue.
+/// Pauses &gt; 50 ms are logged immediately; a summary is logged for each phase (start, scan, result).
 /// </summary>
 internal sealed class UiLagProbe
 {
@@ -52,7 +52,7 @@ internal sealed class UiLagProbe
         return probe;
     }
 
-    /// <summary>Завершает текущую фазу (сводка в журнал) и начинает новую.</summary>
+    /// <summary>Ends the current phase (summary to the log) and starts a new one.</summary>
     public void BeginPhase(string phase)
     {
         Summarize();

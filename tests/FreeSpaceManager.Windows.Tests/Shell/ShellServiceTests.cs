@@ -4,8 +4,8 @@ using FreeSpaceManager.Windows.Shell;
 namespace FreeSpaceManager.Windows.Tests.Shell;
 
 /// <summary>
-/// Выделенный STA-поток shell-операций (ARC-11). Реальные вызовы shell открывают окна (Проводник, свойства,
-/// программы) — они проверяются вручную (<c>docs/checklists/file-actions.md</c>), не автотестами.
+/// Dedicated STA thread for shell operations (ARC-11). Real shell calls open windows (File Explorer, properties,
+/// programs); they are checked manually (<c>docs/checklists/file-actions.md</c>), not by automated tests.
 /// </summary>
 [TestClass]
 public sealed class StaThreadTests
@@ -56,7 +56,7 @@ public sealed class StaThreadTests
     {
         var thread = new StaThread("test");
         thread.Dispose();
-        thread.Dispose(); // повторно — без ошибки
+        thread.Dispose(); // again: no error
 
         Assert.ThrowsExactly<ObjectDisposedException>(() => thread.InvokeAsync(() => 1));
     }

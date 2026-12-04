@@ -13,8 +13,8 @@ using Windows.Win32.UI.Shell.Common;
 namespace FreeSpaceManager.Windows.Shell;
 
 /// <summary>
-/// Shell-операции (ARC-11): Открыть, Показать в Проводнике, Свойства. Все вызовы — на выделенном STA-потоке.
-/// Файлы с доступом к данным приложение не открывает (NFR-SAFE-01): объект передаётся Windows.
+/// Shell operations (ARC-11): Open, Show in File Explorer, Properties. All calls run on a dedicated STA thread.
+/// The app does not open files with data access (NFR-SAFE-01): the object is passed to Windows.
 /// </summary>
 public sealed unsafe class ShellService : IShellService, IDisposable
 {
@@ -23,7 +23,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     private readonly StaThread _thread = new("FSM shell");
 
-    /// <summary>Окно-владелец для окон shell (HWND главного окна); задаётся после его создания.</summary>
+    /// <summary>Owner window for shell windows (HWND of the main window); set after it is created.</summary>
     public nint OwnerWindow { get; set; }
 
     /// <inheritdoc/>
@@ -54,7 +54,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     public void Dispose() => _thread.Dispose();
 
-    /// <summary>HRESULT → код Win32 (FACILITY_WIN32) или сам HRESULT.</summary>
+    /// <summary>HRESULT → Win32 code (FACILITY_WIN32) or the HRESULT itself.</summary>
     internal static int ToWin32(int hresult) =>
         (hresult & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000) ? hresult & 0xFFFF : hresult;
 
@@ -70,7 +70,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
             var info = new SHELLEXECUTEINFOW
             {
                 cbSize = (uint)sizeof(SHELLEXECUTEINFOW),
-                fMask = SeeMaskNoAsync, // без SEE_MASK_FLAG_NO_UI: окна «Чем открыть», UAC показывает Windows (ADR-018)
+                fMask = SeeMaskNoAsync, // no SEE_MASK_FLAG_NO_UI: Windows shows the "Open with" and UAC windows (ADR-018)
                 hwnd = (HWND)OwnerWindow,
                 lpFile = file,
                 nShow = ShowNormal,
@@ -90,7 +90,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
             int hr;
             if (selection.Folder is null)
             {
-                // Корень тома/ресурса: Проводник откроет родительское представление с выделенным корнем.
+                // Volume/share root: File Explorer opens the parent view with the root selected.
                 hr = Parse(selection.Items[0], out folder);
                 if (hr >= 0)
                 {
@@ -154,7 +154,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
         return hr;
     }
 
-    /// <summary>Запасной путь (ARC-11): <c>explorer.exe /select,"path"</c>.</summary>
+    /// <summary>Fallback path (ARC-11): <c>explorer.exe /select,"path"</c>.</summary>
     private static ShellOutcome ExplorerFallback(string path, int error)
     {
         try

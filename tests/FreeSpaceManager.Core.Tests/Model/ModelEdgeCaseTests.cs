@@ -3,8 +3,8 @@ using FreeSpaceManager.Core.Model;
 namespace FreeSpaceManager.Core.Tests.Model;
 
 /// <summary>
-/// FR-MODEL-02 — модельная часть граничных случаев. Строки, проверяющие диаграмму
-/// (центр «Пусто», полное кольцо, агрегат мелочи), — в тестах SunburstLayout (I3).
+/// FR-MODEL-02: the model part of the edge cases. Rows that check the chart
+/// ("Empty" center, full ring, small-items aggregate) are in the SunburstLayout tests (I3).
 /// </summary>
 [TestClass]
 public sealed class ModelEdgeCaseTests

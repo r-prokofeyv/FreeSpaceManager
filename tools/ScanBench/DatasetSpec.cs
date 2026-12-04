@@ -1,15 +1,15 @@
 namespace ScanBench;
 
-/// <summary>Каталог синтетического датасета: индекс родителя (-1 у корня), имя, глубина.</summary>
+/// <summary>Directory of the synthetic dataset: parent index (-1 for the root), name, depth.</summary>
 internal readonly record struct DirSpec(int Parent, string Name, int Depth);
 
-/// <summary>Файл синтетического датасета: индекс каталога, имя, размер.</summary>
+/// <summary>File of the synthetic dataset: directory index, name, size.</summary>
 internal readonly record struct FileSpec(int Directory, string Name, int Size);
 
 /// <summary>
-/// Детерминированная форма датасета ScanBench (02, раздел NFR-PERF): S — 1 млн файлов / 100 тыс. папок / глубина ≤ 10;
-/// L — две части S с seed и seed + 1 (2 млн файлов). Форма зависит только от seed.
-/// Без reparse-точек и жёстких ссылок (FR-SCAN-04 КП2).
+/// Deterministic shape of the ScanBench dataset (02, section NFR-PERF): S is 1M files / 100K folders / depth ≤ 10;
+/// L is two S parts with seed and seed + 1 (2M files). The shape depends only on seed.
+/// No reparse points or hard links (FR-SCAN-04 AC2).
 /// </summary>
 internal sealed class DatasetSpec
 {
@@ -18,7 +18,7 @@ internal sealed class DatasetSpec
     public const int MaxDepth = 10;
     public const int BigFolderFiles = 50_000;
 
-    /// <summary>Файлы не больше этого размера NTFS (запись MFT 1 КБ) обычно хранит резидентно.</summary>
+    /// <summary>Files no larger than this size are usually stored resident by NTFS (1 KB MFT record).</summary>
     public const int ResidentEstimate = 700;
 
     private static readonly string[] Extensions = ["txt", "log", "dll", "png", "jpg", "json", "xml", "cs", "bin", "dat", "mp3", "zip"];
@@ -35,7 +35,7 @@ internal sealed class DatasetSpec
 
     public int Seed { get; }
 
-    /// <summary>Каталоги; индекс 0 — корень датасета. Родитель всегда раньше потомка.</summary>
+    /// <summary>Directories; index 0 is the dataset root. A parent always precedes its descendants.</summary>
     public DirSpec[] Dirs { get; }
 
     public FileSpec[] Files { get; }
@@ -64,7 +64,7 @@ internal sealed class DatasetSpec
         throw new ArgumentException($"Unknown dataset kind '{kind}' (expected S or L).", nameof(kind));
     }
 
-    /// <summary>Часть S под каталогом <paramref name="root"/>: <see cref="DirsPerPart"/> каталогов и <see cref="FilesPerPart"/> файлов.</summary>
+    /// <summary>An S part under directory <paramref name="root"/>: <see cref="DirsPerPart"/> directories and <see cref="FilesPerPart"/> files.</summary>
     private static void AddPart(List<DirSpec> dirs, List<FileSpec> files, int root, int seed)
     {
         var random = new Random(seed);
@@ -73,7 +73,7 @@ internal sealed class DatasetSpec
         int maxDepth = rootDepth + MaxDepth;
         for (int i = 0; i < DirsPerPart - 1; i++)
         {
-            // Половина — рядом с недавно созданными (глубокие цепочки), половина — равномерно (широкие уровни).
+            // Half next to recently created ones (deep chains), half uniformly (wide levels).
             int count = dirs.Count - first;
             int parent = count == 0 ? root
                 : random.Next(2) == 0 ? first + random.Next(Math.Max(0, count - 50), count)
@@ -106,7 +106,7 @@ internal sealed class DatasetSpec
         _ => FormattableString.Invariant($"d{i:x}"),
     };
 
-    /// <summary>70% — до 1 КБ, 25% — до 8 КБ, 4,9% — до 64 КБ, 0,1% — до 1 МБ (средний ≈ 3,8 КБ).</summary>
+    /// <summary>70% up to 1 KB, 25% up to 8 KB, 4.9% up to 64 KB, 0.1% up to 1 MB (average ≈ 3.8 KB).</summary>
     private static int FileSize(Random random)
     {
         int bucket = random.Next(1000);
@@ -116,7 +116,7 @@ internal sealed class DatasetSpec
             : random.Next(64 * 1024, 1024 * 1024);
     }
 
-    /// <summary>Относительный путь каталога (без ведущего разделителя; корень — пустая строка).</summary>
+    /// <summary>Relative path of a directory (no leading separator; the root is an empty string).</summary>
     public string[] BuildDirectoryPaths()
     {
         var paths = new string[Dirs.Length];
@@ -130,7 +130,7 @@ internal sealed class DatasetSpec
         return paths;
     }
 
-    /// <summary>Оценка места: логический размер, «на диске» (кластер 4 КБ), рост MFT (1 КБ на запись + индексы каталогов).</summary>
+    /// <summary>Space estimate: logical size, "On disk" (4 KB cluster), MFT growth (1 KB per record + directory indexes).</summary>
     public (long Logical, long Allocated, long Mft) Estimate(int cluster = 4096)
     {
         long logical = 0;
@@ -144,7 +144,7 @@ internal sealed class DatasetSpec
             }
         }
 
-        // Записи MFT файлов и каталогов + индексные блоки каталогов (≈ 100 Б на запись индекса, минимум 4 КБ на каталог с потомками).
+        // MFT records of files and directories + directory index blocks (≈ 100 B per index entry, at least 4 KB per directory with children).
         long records = Files.Length + Dirs.Length;
         long mft = records * 1024;
         long index = Math.Max((long)Files.Length * 100, 0) + (long)Dirs.Length * cluster;

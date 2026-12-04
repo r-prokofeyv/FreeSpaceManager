@@ -1,32 +1,32 @@
 namespace FreeSpaceManager.Core.Shell;
 
-/// <summary>Итог shell-операции: успех или код ошибки Windows.</summary>
-/// <param name="Win32Error">Код ошибки Windows; 0 при успехе.</param>
+/// <summary>Shell operation outcome: success or a Windows error code.</summary>
+/// <param name="Win32Error">Windows error code; 0 on success.</param>
 public readonly record struct ShellOutcome(bool Succeeded, int Win32Error)
 {
-    /// <summary><c>ERROR_CANCELLED</c>: пользователь отменил окно Windows (UAC, «Чем открыть») — не ошибка.</summary>
+    /// <summary><c>ERROR_CANCELLED</c>: the user cancelled a Windows dialog (UAC, "Open with") — not an error.</summary>
     public const int ErrorCancelled = 1223;
 
     public static ShellOutcome Success { get; } = new(true, 0);
 
     public static ShellOutcome Failure(int win32Error) => new(false, win32Error);
 
-    /// <summary>Нужно ли показать пользователю сообщение об ошибке.</summary>
+    /// <summary>Whether to show the user an error message.</summary>
     public bool IsError => !Succeeded && Win32Error != ErrorCancelled;
 }
 
 /// <summary>
-/// Shell-операции с объектами на диске (ARC-11). Реализация — в FreeSpaceManager.Windows
-/// (выделенный STA-поток, UI-поток не блокируется).
+/// Shell operations on objects on disk (ARC-11). Implementation is in FreeSpaceManager.Windows
+/// (a dedicated STA thread, the UI thread is not blocked).
 /// </summary>
 public interface IShellService
 {
-    /// <summary>Открыть, как двойной клик в Проводнике (FR-ACT-01, ADR-018): действие по умолчанию решает Windows.</summary>
+    /// <summary>Open, like a double click in File Explorer (FR-ACT-01, ADR-018): Windows decides the default action.</summary>
     Task<ShellOutcome> OpenAsync(string path, CancellationToken cancellationToken);
 
-    /// <summary>Одно окно Проводника с выделенными объектами одной папки (FR-ACT-02).</summary>
+    /// <summary>One File Explorer window with selected objects of one folder (FR-ACT-02).</summary>
     Task<ShellOutcome> ShowInExplorerAsync(ExplorerSelection selection, CancellationToken cancellationToken);
 
-    /// <summary>Окно свойств одного объекта (FR-ACT-04).</summary>
+    /// <summary>Properties window of a single object (FR-ACT-04).</summary>
     Task<ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken);
 }

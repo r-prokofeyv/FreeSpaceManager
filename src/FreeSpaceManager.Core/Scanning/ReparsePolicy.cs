@@ -2,23 +2,23 @@ using FreeSpaceManager.Core.Model;
 
 namespace FreeSpaceManager.Core.Scanning;
 
-/// <summary>Что делать с записью каталога.</summary>
+/// <summary>What to do with a directory entry.</summary>
 public enum EntryDisposition
 {
-    /// <summary>Файл — лист; размеры из записи каталога.</summary>
+    /// <summary>File — a leaf; sizes from the directory entry.</summary>
     FileLeaf = 0,
 
-    /// <summary>Каталог — обходить.</summary>
+    /// <summary>Directory — traverse.</summary>
     Traverse = 1,
 
-    /// <summary>Каталог-ссылка (суррогат имени) — не обходить; лист 0 Б.</summary>
+    /// <summary>Link directory (name surrogate) — do not traverse; a 0 B leaf.</summary>
     LinkNotFollowed = 2,
 
-    /// <summary>Незагруженный облачный каталог при включённой настройке — лист с неизвестным размером.</summary>
+    /// <summary>Not-downloaded cloud directory with the setting on — a leaf with unknown size.</summary>
     CloudNotLoaded = 3,
 }
 
-/// <summary>Известные теги reparse-точек (ntifs.h / winnt.h).</summary>
+/// <summary>Known reparse point tags (ntifs.h / winnt.h).</summary>
 public static class ReparseTags
 {
     public const uint MountPoint = 0xA0000003;
@@ -36,23 +36,23 @@ public static class ReparseTags
     public const uint AfUnix = 0x80000023;
     public const uint OneDrive = 0x80000021;
 
-    /// <summary><c>IsReparseTagNameSurrogate</c>: бит 29.</summary>
+    /// <summary><c>IsReparseTagNameSurrogate</c>: bit 29.</summary>
     public static bool IsNameSurrogate(uint tag) => (tag & 0x20000000) != 0;
 
-    /// <summary>IO_REPARSE_TAG_CLOUD и CLOUD_1…CLOUD_F (0x9000x01A).</summary>
+    /// <summary>IO_REPARSE_TAG_CLOUD and CLOUD_1…CLOUD_F (0x9000x01A).</summary>
     public static bool IsCloud(uint tag) => (tag & 0xFFFF0FFF) == Cloud;
 }
 
 /// <summary>
-/// Таблица обхода reparse-точек и облачных объектов — ARC-06 (FR-SCAN-06, FR-SCAN-07, ADR-014). Чистые функции.
+/// Traversal table for reparse points and cloud objects — ARC-06 (FR-SCAN-06, FR-SCAN-07, ADR-014). Pure functions.
 /// </summary>
 public static class ReparsePolicy
 {
-    /// <summary>Решение по записи каталога.</summary>
-    /// <param name="attributes">FILE_ATTRIBUTE_* записи.</param>
-    /// <param name="reparseTag">Тег из записи каталога (0 — нет или неизвестен).</param>
-    /// <param name="tagKnown">Тег получен (FileIdExtdDirectoryInfo); при fallback без тега reparse-каталоги не обходятся.</param>
-    /// <param name="doNotExpandNotLoadedCloud">Настройка «Не раскрывать незагруженные облачные папки».</param>
+    /// <summary>Decision for a directory entry.</summary>
+    /// <param name="attributes">FILE_ATTRIBUTE_* of the entry.</param>
+    /// <param name="reparseTag">Tag from the directory entry (0 — none or unknown).</param>
+    /// <param name="tagKnown">Tag obtained (FileIdExtdDirectoryInfo); in the fallback without a tag, reparse directories are not traversed.</param>
+    /// <param name="doNotExpandNotLoadedCloud">Setting "Do not expand not-downloaded cloud folders".</param>
     public static EntryDisposition Classify(uint attributes, uint reparseTag, bool tagKnown, bool doNotExpandNotLoadedCloud)
     {
         bool isDirectory = (attributes & FileAttributeBits.Directory) != 0;
@@ -78,29 +78,29 @@ public static class ReparsePolicy
         return EntryDisposition.Traverse;
     }
 
-    /// <summary>Облачный объект: облачный тег или атрибуты RECALL_*/OFFLINE.</summary>
+    /// <summary>Cloud object: cloud tag or RECALL_*/OFFLINE attributes.</summary>
     public static bool IsCloud(uint attributes, uint reparseTag) =>
         ((attributes & FileAttributeBits.ReparsePoint) != 0 && ReparseTags.IsCloud(reparseTag))
         || (attributes & FileAttributeBits.NeverOpenMask) != 0;
 
     /// <summary>
-    /// Можно ли открыть файл (только FILE_READ_ATTRIBUTES / по имени) для подсчёта жёстких ссылок:
-    /// только обычные файлы — не каталоги, не reparse-точки, не облачные (FR-SCAN-07, ARC-06).
+    /// Whether the file may be opened (FILE_READ_ATTRIBUTES only / by name) to count hard links:
+    /// only regular files — not directories, not reparse points, not cloud files (FR-SCAN-07, ARC-06).
     /// </summary>
     public static bool MayQueryLinkCount(uint attributes) =>
         (attributes & (FileAttributeBits.Directory | FileAttributeBits.ReparsePoint | FileAttributeBits.NeverOpenMask)) == 0;
 
     /// <summary>
-    /// Предел резидентных данных: файл не больше этого размера может храниться целиком в записи MFT
-    /// (размер на диске 0 — корректно). Для записей MFT 1 КБ (по умолчанию NTFS).
+    /// Resident data limit: a file not larger than this can be stored entirely in its MFT record
+    /// (an on-disk size of 0 is correct). For 1 KB MFT records (NTFS default).
     /// </summary>
     public const long ResidentDataLimit = 1024;
 
     /// <summary>
-    /// Размер на диске из записи каталога подозрителен и требует уточнения отдельным запросом (решение владельца
-    /// по I1, «вариант B»): у WOF-сжатых файлов <c>wof.sys</c> скрывает reparse-точку, и перечисление отдаёт
-    /// AllocationSize = 0, хотя данные занимают кластеры. Запрашивать можно только обычные локальные файлы
-    /// (<see cref="MayQueryLinkCount"/>); sparse-файлы с нулевым размером на диске законны.
+    /// The on-disk size from the directory entry is suspicious and needs a separate query to refine it (owner's decision
+    /// for I1, "option B"): for WOF-compressed files <c>wof.sys</c> hides the reparse point, and enumeration returns
+    /// AllocationSize = 0 although the data occupies clusters. Only regular local files may be queried
+    /// (<see cref="MayQueryLinkCount"/>); sparse files with a zero on-disk size are legitimate.
     /// </summary>
     public static bool NeedsAllocationProbe(uint attributes, long logical, long allocated) =>
         allocated == 0
@@ -108,7 +108,7 @@ public static class ReparsePolicy
         && (attributes & FileAttributeBits.SparseFile) == 0
         && MayQueryLinkCount(attributes);
 
-    /// <summary>Флаги модели для записи.</summary>
+    /// <summary>Model flags for the entry.</summary>
     public static NodeTraits TraitsFor(uint attributes, uint reparseTag, EntryDisposition disposition)
     {
         var traits = NodeTraits.None;

@@ -3,8 +3,8 @@ using System.Runtime.CompilerServices;
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
-/// Растущий массив из чанков ≤ 64 КБ: без копирования при росте и без фрагментации LOH (ARC-05).
-/// Не потокобезопасен.
+/// Growing array of chunks ≤ 64 KB: no copying on growth and no LOH fragmentation (ARC-05).
+/// Not thread-safe.
 /// </summary>
 internal sealed class ChunkedList<T>
     where T : struct

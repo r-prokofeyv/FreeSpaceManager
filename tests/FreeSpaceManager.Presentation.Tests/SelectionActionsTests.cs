@@ -7,7 +7,7 @@ using A = FreeSpaceManager.Core.Model.FileAttributeBits;
 
 namespace FreeSpaceManager.Presentation.Tests;
 
-/// <summary>Действия с выделенным: Открыть, В Проводнике, Копировать путь, Свойства (FR-ACT-01..04, ADR-018).</summary>
+/// <summary>Actions on the selection: Open, In File Explorer, Copy path, Properties (FR-ACT-01..04, ADR-018).</summary>
 [TestClass]
 public sealed class SelectionActionsTests
 {
@@ -30,7 +30,7 @@ public sealed class SelectionActionsTests
         return r;
     }
 
-    /// <summary>Корень D:\Files с файлом <paramref name="name"/> заданных атрибутов.</summary>
+    /// <summary>Root D:\Files with file <paramref name="name"/> having the given attributes.</summary>
     private static FileTree SingleFile(string name, uint attributes = A.Archive, long logical = 2048)
     {
         var tree = new FileTree(@"D:\Files", NodeData.Directory());
@@ -39,7 +39,7 @@ public sealed class SelectionActionsTests
         return tree;
     }
 
-    // ---------- Выделение ----------
+    // ---------- Selection ----------
 
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-02")]
@@ -119,7 +119,7 @@ public sealed class SelectionActionsTests
         CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
     }
 
-    // ---------- Открыть (FR-ACT-01, ADR-018) ----------
+    // ---------- Open (FR-ACT-01, ADR-018) ----------
 
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-01")]
@@ -152,7 +152,7 @@ public sealed class SelectionActionsTests
         await r.Actions.OpenCommand.ExecuteAsync(null);
 
         CollectionAssert.AreEqual(new[] { @"D:\Files\" + name }, _fake.Shell.Opened);
-        Assert.IsEmpty(_fake.Dialogs.Requests, "решает Windows (ADR-018)");
+        Assert.IsEmpty(_fake.Dialogs.Requests, "Windows decides (ADR-018)");
     }
 
     [TestMethod]
@@ -180,7 +180,7 @@ public sealed class SelectionActionsTests
 
         Assert.HasCount(1, _fake.Dialogs.Requests);
         var request = _fake.Dialogs.Requests[0];
-        Assert.AreEqual(DialogChoice.Close, request.DefaultChoice, "по умолчанию — «Отмена»");
+        Assert.AreEqual(DialogChoice.Close, request.DefaultChoice, "default is \"Cancel\"");
         Assert.AreEqual("OpenCloud_ContentFormat(report.docx|2.00 KB)", request.Content);
         Assert.IsEmpty(_fake.Shell.Opened);
     }
@@ -235,7 +235,7 @@ public sealed class SelectionActionsTests
         Assert.IsTrue(r.Actions.CopyPathCommand.CanExecute(null));
     }
 
-    // ---------- Показать в Проводнике (FR-ACT-02) ----------
+    // ---------- Show in File Explorer (FR-ACT-02) ----------
 
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-02")]
@@ -294,7 +294,7 @@ public sealed class SelectionActionsTests
         Assert.HasCount(expectedWindows, _fake.Shell.Explorer);
     }
 
-    // ---------- Копировать путь (FR-ACT-03) ----------
+    // ---------- Copy path (FR-ACT-03) ----------
 
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-03")]
@@ -331,7 +331,7 @@ public sealed class SelectionActionsTests
         Assert.AreEqual("Action_CopyFailed", r.Actions.ActionErrorMessage);
     }
 
-    // ---------- Свойства (FR-ACT-04) ----------
+    // ---------- Properties (FR-ACT-04) ----------
 
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-04")]
@@ -344,7 +344,7 @@ public sealed class SelectionActionsTests
         CollectionAssert.AreEqual(new[] { @"D:\Work\big" }, _fake.Shell.Properties);
     }
 
-    // ---------- Граничные и ошибочные ----------
+    // ---------- Edge and error cases ----------
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-10")]
@@ -425,7 +425,7 @@ public sealed class SelectionActionsTests
         return new SelectionActionsViewModel(() => t, new DisplayContext(new FakeStrings()), static (in NodeInfo i) => i.Allocated, _fake.Services);
     }
 
-    /// <summary>По одному файлу из <paramref name="count"/> разных папок дерева <see cref="Trees.Wide"/>.</summary>
+    /// <summary>One file from each of <paramref name="count"/> different folders of the <see cref="Trees.Wide"/> tree.</summary>
     private static List<NodeId> FilesInFolders(FileTree tree, int count)
     {
         var many = Trees.Find(tree, "many");

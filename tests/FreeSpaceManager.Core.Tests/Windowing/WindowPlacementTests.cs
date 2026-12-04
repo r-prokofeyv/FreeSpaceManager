@@ -5,7 +5,7 @@ namespace FreeSpaceManager.Core.Tests.Windowing;
 [TestClass]
 public sealed class WindowPlacementTests
 {
-    // Основной: 1920×1080 при 150%, рабочая область без панели задач 48 px. Справа — 2560×1440 при 100%.
+    // Primary: 1920×1080 at 150%, work area excludes a 48 px taskbar. On the right: 2560×1440 at 100%.
     private static readonly MonitorArea Primary = new(new PixelRect(0, 0, 1920, 1032), 1.5, IsPrimary: true);
     private static readonly MonitorArea Right = new(new PixelRect(1920, 0, 2560, 1400), 1.0, IsPrimary: false);
 
@@ -43,7 +43,7 @@ public sealed class WindowPlacementTests
         var dip = WindowPlacement.ToDip(new PixelRect(2100, 100, 1200, 900), Right.Scale);
         var restored = WindowPlacement.Restore(dip, [Primary])!.Value;
         Assert.AreEqual(new PixelRect(0, 0, 1800, 1032).Width, restored.Width); // 1200 DIP × 1,5 = 1800
-        Assert.AreEqual(1032, restored.Height); // 1350 > рабочей области → обрезано
+        Assert.AreEqual(1032, restored.Height); // 1350 > work area → clipped
         Assert.AreEqual(60, restored.X);
         Assert.AreEqual(0, restored.Y);
     }
@@ -60,7 +60,7 @@ public sealed class WindowPlacementTests
     [TestProperty("Requirement", "FR-SET-01")]
     public void Restore_MostlyOffscreen_OnlyCornerVisible_MovesToPrimary()
     {
-        // Заголовок виден на 20 физических пикселей (< 100 DIP) — считается невидимым.
+        // Title bar visible by 20 physical pixels (< 100 DIP): treated as invisible.
         var restored = WindowPlacement.Restore(new DipRect(1900 / 1.5, 10, 800, 600), [Primary])!.Value;
         Assert.IsLessThan(1920, restored.Right);
     }

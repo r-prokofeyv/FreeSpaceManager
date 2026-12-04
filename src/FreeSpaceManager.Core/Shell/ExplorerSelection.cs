@@ -1,18 +1,18 @@
 namespace FreeSpaceManager.Core.Shell;
 
 /// <summary>
-/// Объекты, показываемые в одном окне Проводника (FR-ACT-02): папка и выделяемые в ней объекты.
-/// <see cref="Folder"/> = <see langword="null"/> — корень тома или общего ресурса: Проводник покажет его
-/// выделенным в родительском представлении («Этот компьютер», сервер).
+/// Objects shown in one File Explorer window (FR-ACT-02): a folder and the objects selected in it.
+/// <see cref="Folder"/> = <see langword="null"/> — a volume or share root: File Explorer shows it
+/// selected in the parent view ("This PC", server).
 /// </summary>
 public sealed record ExplorerSelection(string? Folder, IReadOnlyList<string> Items)
 {
-    /// <summary>Сколько окон Проводника открывается без вопроса (FR-ACT-02: больше — подтверждение).</summary>
+    /// <summary>How many File Explorer windows open without asking (FR-ACT-02: more — confirmation).</summary>
     public const int MaxWindowsWithoutConfirmation = 5;
 
     /// <summary>
-    /// Группирует полные пути по родительской папке: одно окно на группу. Порядок групп и объектов —
-    /// порядок первого появления; папки сравниваются без учёта регистра, повторы путей отбрасываются.
+    /// Groups full paths by parent folder: one window per group. Order of groups and objects is
+    /// the order of first appearance; folders are compared case-insensitively, duplicate paths are dropped.
     /// </summary>
     public static IReadOnlyList<ExplorerSelection> Group(IEnumerable<string> paths)
     {
@@ -30,7 +30,7 @@ public sealed record ExplorerSelection(string? Folder, IReadOnlyList<string> Ite
             string? folder = ParentOf(path);
             if (folder is null)
             {
-                groups.Add((null, [path])); // корень — отдельное окно
+                groups.Add((null, [path])); // root — a separate window
                 continue;
             }
 
@@ -48,7 +48,7 @@ public sealed record ExplorerSelection(string? Folder, IReadOnlyList<string> Ite
         return [.. groups.Select(g => new ExplorerSelection(g.Folder, g.Items))];
     }
 
-    /// <summary>Родительская папка или <see langword="null"/> для корня тома/ресурса.</summary>
+    /// <summary>Parent folder, or <see langword="null"/> for a volume/share root.</summary>
     internal static string? ParentOf(string path)
     {
         string trimmed = Path.TrimEndingDirectorySeparator(path);

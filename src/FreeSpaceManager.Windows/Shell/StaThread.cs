@@ -7,9 +7,9 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace FreeSpaceManager.Windows.Shell;
 
 /// <summary>
-/// Выделенный STA-поток с очередью сообщений для shell-вызовов (ARC-11): UI-поток не ждёт медленных путей
-/// (NFR-PERF-04), окна shell (свойства) живут на потоке, который не завершается и обрабатывает сообщения;
-/// на нём же в I3.2 выполняется <c>IFileOperation</c>. Задачи выполняются по одной, в порядке постановки.
+/// Dedicated STA thread with a message queue for shell calls (ARC-11): the UI thread does not wait for slow paths
+/// (NFR-PERF-04); shell windows (properties) live on a thread that does not exit and pumps messages;
+/// in I3.2 <c>IFileOperation</c> also runs on it. Tasks run one at a time, in the order they were queued.
 /// </summary>
 internal sealed unsafe class StaThread : IDisposable
 {
@@ -24,11 +24,11 @@ internal sealed unsafe class StaThread : IDisposable
     public StaThread(string name)
     {
         _thread = new Thread(Run) { IsBackground = true, Name = name };
-        _thread.SetApartmentState(ApartmentState.STA); // CoInitializeEx(COINIT_APARTMENTTHREADED) при старте
+        _thread.SetApartmentState(ApartmentState.STA); // CoInitializeEx(COINIT_APARTMENTTHREADED) at start
         _thread.Start();
     }
 
-    /// <summary>Поток, на котором выполняются задачи (для проверок).</summary>
+    /// <summary>Thread on which tasks run (for checks).</summary>
     public int ManagedThreadId => _thread.ManagedThreadId;
 
     public Task<T> InvokeAsync<T>(Func<T> work)
@@ -88,7 +88,7 @@ internal sealed unsafe class StaThread : IDisposable
             }
         }
 
-        // Оставшиеся задачи после Dispose не выполняются: вызывающие получают отмену.
+        // Tasks remaining after Dispose are not run: callers get cancellation.
         while (_queue.TryDequeue(out var item))
         {
             item.Cancel();

@@ -1,12 +1,12 @@
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
-/// Стабильная ссылка на узел <see cref="FileTree"/> (ARC-05, ADR-016): индекс слота + generation.
-/// Ссылка недействительна, если слот освобождён (generation изменился).
+/// Stable reference to a <see cref="FileTree"/> node (ARC-05, ADR-016): slot index + generation.
+/// The reference is invalid if the slot has been freed (generation changed).
 /// </summary>
 public readonly record struct NodeId(int Index, int Generation)
 {
-    /// <summary>Отсутствие узла.</summary>
+    /// <summary>No node.</summary>
     public static NodeId None { get; } = new(-1, -1);
 
     public bool IsNone => Index < 0;

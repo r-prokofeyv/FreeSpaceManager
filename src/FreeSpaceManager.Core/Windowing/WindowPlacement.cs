@@ -1,6 +1,6 @@
 namespace FreeSpaceManager.Core.Windowing;
 
-/// <summary>Прямоугольник в физических пикселях рабочего стола.</summary>
+/// <summary>Rectangle in physical desktop pixels.</summary>
 public readonly record struct PixelRect(int X, int Y, int Width, int Height)
 {
     public int Right => X + Width;
@@ -17,34 +17,34 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
     }
 }
 
-/// <summary>Прямоугольник окна в DIP (эффективных пикселях).</summary>
+/// <summary>Window rectangle in DIP (effective pixels).</summary>
 public readonly record struct DipRect(double X, double Y, double Width, double Height)
 {
     public bool IsUsable =>
         double.IsFinite(X) && double.IsFinite(Y) && double.IsFinite(Width) && double.IsFinite(Height) && Width > 0 && Height > 0;
 }
 
-/// <summary>Монитор: рабочая область (без панели задач) и масштаб (1,0 = 96 DPI).</summary>
+/// <summary>Monitor: work area (without the taskbar) and scale (1.0 = 96 DPI).</summary>
 public sealed record MonitorArea(PixelRect WorkArea, double Scale, bool IsPrimary);
 
 /// <summary>
-/// Сохранение и восстановление положения окна в DIP (FR-SET-01, UX-02).
-/// Положение хранится как физические координаты, делённые на масштаб монитора окна; при восстановлении для каждого монитора
-/// пробуется его масштаб и выбирается монитор, на котором окажется заголовок окна. Окно, не попадающее ни на один
-/// монитор, переносится на основной (по центру рабочей области).
+/// Saving and restoring the window position in DIP (FR-SET-01, UX-02).
+/// The position is stored as physical coordinates divided by the scale of the window's monitor; on restore, for each monitor
+/// its scale is tried and the monitor where the window title bar ends up is chosen. A window that does not fall on any
+/// monitor is moved to the primary one (centered in the work area).
 /// </summary>
 public static class WindowPlacement
 {
-    /// <summary>Минимальная ширина окна, DIP (UX-02).</summary>
+    /// <summary>Minimum window width, DIP (UX-02).</summary>
     public const double MinWidth = 720;
 
-    /// <summary>Минимальная высота окна, DIP (UX-02).</summary>
+    /// <summary>Minimum window height, DIP (UX-02).</summary>
     public const double MinHeight = 520;
 
-    /// <summary>Высота полосы заголовка, по которой проверяется видимость (DIP).</summary>
+    /// <summary>Height of the title bar strip used to check visibility (DIP).</summary>
     public const double TitleStrip = 32;
 
-    /// <summary>Минимальная видимая ширина полосы заголовка (DIP), чтобы окно можно было перетащить.</summary>
+    /// <summary>Minimum visible width of the title bar strip (DIP) so the window can be dragged.</summary>
     public const double MinVisibleTitleWidth = 100;
 
     public static DipRect ToDip(PixelRect window, double scale)
@@ -53,13 +53,13 @@ public static class WindowPlacement
         return new DipRect(window.X / scale, window.Y / scale, window.Width / scale, window.Height / scale);
     }
 
-    /// <summary>Физический минимальный размер окна для монитора с масштабом <paramref name="scale"/> (UX-02).</summary>
+    /// <summary>Physical minimum window size for a monitor with scale <paramref name="scale"/> (UX-02).</summary>
     public static (int Width, int Height) MinSize(double scale) =>
         ((int)Math.Ceiling(MinWidth * scale), (int)Math.Ceiling(MinHeight * scale));
 
     /// <summary>
-    /// Физический прямоугольник для сохранённого DIP-прямоугольника или <see langword="null"/>, если сохранённое значение
-    /// непригодно или мониторов нет (тогда — положение по умолчанию системы).
+    /// Physical rectangle for a saved DIP rectangle, or <see langword="null"/> if the saved value
+    /// is unusable or there are no monitors (then — the system default position).
     /// </summary>
     public static PixelRect? Restore(DipRect saved, IReadOnlyList<MonitorArea> monitors)
     {
@@ -95,7 +95,7 @@ public static class WindowPlacement
             (int)Math.Round(r.Width * scale),
             (int)Math.Round(r.Height * scale));
 
-    /// <summary>Не меньше минимума UX-02 и не больше рабочей области монитора.</summary>
+    /// <summary>No less than the UX-02 minimum and no more than the monitor work area.</summary>
     private static PixelRect ClampSize(PixelRect r, MonitorArea monitor)
     {
         var (minW, minH) = MinSize(monitor.Scale);
@@ -104,7 +104,7 @@ public static class WindowPlacement
         return r with { Width = width, Height = height };
     }
 
-    /// <summary>Полоса заголовка видна на мониторе достаточно, чтобы окно можно было перетащить, и не уходит выше рабочей области.</summary>
+    /// <summary>The title bar strip is visible on the monitor enough to drag the window, and does not go above the work area.</summary>
     private static bool TitleVisibleOn(PixelRect window, MonitorArea monitor)
     {
         var strip = new PixelRect(window.X, window.Y, window.Width, Math.Max(1, (int)Math.Round(TitleStrip * monitor.Scale)));

@@ -9,12 +9,12 @@ using FreeSpaceManager.Windows.Volumes;
 namespace FreeSpaceManager.Windows.Scanning;
 
 /// <summary>
-/// Сканер на Win32 API (P1, ADR-006, ARC-06): пакетное чтение каталогов, work-stealing очередь,
-/// таблица reparse-тегов, облачные правила, учёт жёстких ссылок. Файлы с доступом к данным не открываются.
+/// Win32 API scanner (P1, ADR-006, ARC-06): batched directory reads, work-stealing queue,
+/// reparse tag table, cloud rules, hard link accounting. Files are not opened with data access.
 /// </summary>
 public sealed class ApiScanner : IScanner
 {
-    /// <summary>Доступен ли <c>GetFileInformationByName</c> (иначе число ссылок — через хэндл).</summary>
+    /// <summary>Whether <c>GetFileInformationByName</c> is available (otherwise the link count comes via a handle).</summary>
     public static bool HardLinkByNameAvailable => FileStatProbe.ByNameAvailable;
 
     public ScannerKind Kind => ScannerKind.Api;
@@ -41,7 +41,7 @@ public sealed class ApiScanner : IScanner
 
     private readonly record struct WorkItem(NodeId Node, string Path, bool IsRoot);
 
-    /// <summary>Один прогон скана. Модель изменяется только под <see cref="_lock"/>; после закрытия изменения отбрасываются.</summary>
+    /// <summary>One scan run. The model is changed only under <see cref="_lock"/>; after it is closed, changes are discarded.</summary>
     private sealed class ScanRun
     {
         private readonly string _displayRoot;
@@ -117,11 +117,11 @@ public sealed class ApiScanner : IScanner
                     await Task.WhenAny(_done.Task, cancelSignal.Task).ConfigureAwait(false);
                 }
 
-                // Закрываем модель: рабочие потоки, вернувшиеся из системных вызовов позже, ничего не изменят.
+                // Close the model: worker threads returning from system calls later will change nothing.
                 lock (_lock)
                 {
                     _closed = true;
-                    // Прерван, если остались необработанные каталоги (в том числе при отмене до старта).
+                    // Aborted if unprocessed directories remain (including cancellation before start).
                     cancelled = Volatile.Read(ref _pending) > 0;
                 }
             }
@@ -329,9 +329,9 @@ public sealed class ApiScanner : IScanner
         }
 
         /// <summary>
-        /// Отдельный запрос сведений — только для обычных файлов (не reparse, не облачные): FR-SCAN-07.
-        /// Число ссылок — если включён их учёт (FR-SCAN-09); размер на диске — если запись каталога дала
-        /// подозрительный 0 (<see cref="ReparsePolicy.NeedsAllocationProbe"/>, WOF).
+        /// A separate info query only for regular files (not reparse, not cloud): FR-SCAN-07.
+        /// Link count if link accounting is on (FR-SCAN-09); size on disk if the directory entry gave
+        /// a suspicious 0 (<see cref="ReparsePolicy.NeedsAllocationProbe"/>, WOF).
         /// </summary>
         private unsafe void ProbeFiles(string directory, bool separator, DirectoryReader reader, WorkerContext context)
         {

@@ -29,7 +29,7 @@
             </tk:SettingsExpander>
         </StackPanel>
 
-        <!-- Toolkit Sizers: GridSplitter между Win2D и TableView -->
+        <!-- Toolkit Sizers: GridSplitter between Win2D and TableView -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="120" />

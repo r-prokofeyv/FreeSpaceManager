@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Во время скана (UX-04, FR-SCAN-03): ProgressRing, счётчики, текущий путь (обрезка в середине), «Отмена». -->
+    <!-- During the scan (UX-04, FR-SCAN-03): ProgressRing, counters, current path (middle-trimmed), "Cancel". -->
     <Grid>
         <StackPanel
             MaxWidth="720"

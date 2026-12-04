@@ -2,15 +2,15 @@ using System.Text;
 
 namespace FreeSpaceManager.Core.Paths;
 
-/// <summary>Причина отклонения введённого пути (текст сообщения — в .resw UI).</summary>
+/// <summary>Reason the entered path was rejected (message text is in the UI .resw).</summary>
 public enum PathInputError
 {
     None = 0,
 
-    /// <summary>Пустой ввод.</summary>
+    /// <summary>Empty input.</summary>
     Empty,
 
-    /// <summary>Относительный путь (в том числе <c>C:folder</c> и <c>\folder</c>).</summary>
+    /// <summary>Relative path (including <c>C:folder</c> and <c>\folder</c>).</summary>
     Relative,
 
     /// <summary><c>shell:…</c>.</summary>
@@ -19,37 +19,37 @@ public enum PathInputError
     /// <summary><c>file://…</c>.</summary>
     FileUri,
 
-    /// <summary>Другая схема URI (<c>http://…</c> и т. п.).</summary>
+    /// <summary>Another URI scheme (<c>http://…</c> etc.).</summary>
     UnsupportedScheme,
 
-    /// <summary>Недопустимые символы в имени (<c>&lt;&gt;"|?*:</c>, управляющие).</summary>
+    /// <summary>Invalid characters in a name (<c>&lt;&gt;"|?*:</c>, control characters).</summary>
     InvalidCharacters,
 
-    /// <summary>Неподдерживаемая форма (<c>\\?\Volume{…}</c>, неполный UNC и т. п.).</summary>
+    /// <summary>Unsupported form (<c>\\?\Volume{…}</c>, incomplete UNC etc.).</summary>
     Unsupported,
 }
 
-/// <summary>Результат нормализации пути.</summary>
-/// <param name="Path">Путь в отображаемой форме (без <c>\\?\</c>) или <see langword="null"/> при ошибке.</param>
-/// <param name="Error">Причина отклонения.</param>
-/// <param name="IsUnc">Путь — UNC (<c>\\server\share…</c>).</param>
+/// <summary>Path normalization result.</summary>
+/// <param name="Path">Path in display form (without <c>\\?\</c>), or <see langword="null"/> on error.</param>
+/// <param name="Error">Rejection reason.</param>
+/// <param name="IsUnc">The path is UNC (<c>\\server\share…</c>).</param>
 public readonly record struct PathInputResult(string? Path, PathInputError Error, bool IsUnc)
 {
     public bool IsValid => Error == PathInputError.None;
 }
 
 /// <summary>
-/// Нормализация пути, введённого пользователем или пришедшего из командной строки (FR-SCAN-02).
-/// Существование пути не проверяется (это делает сканер). Пробелы по краям всего ввода снимаются; внутри сегменты
-/// не «обрезаются» — точки и пробелы в конце имён сохраняются (NFR-REL-01), в отличие от Path.GetFullPath.
+/// Normalization of a path entered by the user or coming from the command line (FR-SCAN-02).
+/// Path existence is not checked (the scanner does that). Whitespace around the whole input is trimmed; segments inside
+/// are not "trimmed" — trailing dots and spaces in names are kept (NFR-REL-01), unlike Path.GetFullPath.
 /// </summary>
 public static class PathInputNormalizer
 {
     private static readonly System.Buffers.SearchValues<char> InvalidNameChars =
         System.Buffers.SearchValues.Create("<>\"|?*:\0\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000B\f\r\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F");
 
-    /// <param name="input">Ввод пользователя или аргумент CLI.</param>
-    /// <param name="expandEnvironment">Раскрытие переменных окружения (по умолчанию <see cref="Environment.ExpandEnvironmentVariables"/>).</param>
+    /// <param name="input">User input or CLI argument.</param>
+    /// <param name="expandEnvironment">Environment variable expansion (default <see cref="Environment.ExpandEnvironmentVariables"/>).</param>
     public static PathInputResult Normalize(string? input, Func<string, string>? expandEnvironment = null)
     {
         string s = (input ?? string.Empty).Trim().Trim('"').Trim();
@@ -80,7 +80,7 @@ public static class PathInputNormalizer
 
         s = s.Replace('/', '\\');
 
-        // Префиксы \\?\ и \\.\ снимаются для отображения; сканер добавляет \\?\ сам (ToExtendedPath).
+        // Prefixes \\?\ and \\.\ are stripped for display; the scanner adds \\?\ itself (ToExtendedPath).
         if (s.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) || s.StartsWith(@"\\.\UNC\", StringComparison.OrdinalIgnoreCase))
         {
             s = @"\\" + s[8..];
@@ -120,7 +120,7 @@ public static class PathInputNormalizer
         return new PathInputResult(drive + string.Join('\\', segments), PathInputError.None, false);
     }
 
-    /// <summary>Внутренняя форма для Win32 API: <c>\\?\D:\…</c> или <c>\\?\UNC\server\share\…</c>.</summary>
+    /// <summary>Internal form for the Win32 API: <c>\\?\D:\…</c> or <c>\\?\UNC\server\share\…</c>.</summary>
     public static string ToExtendedPath(string displayPath)
     {
         ArgumentException.ThrowIfNullOrEmpty(displayPath);
@@ -187,7 +187,7 @@ public static class PathInputNormalizer
         return allowDotSegments ? ResolveDots(segments) : PathInputError.None;
     }
 
-    /// <summary>Лексическое разрешение «.» и «..» (выше корня не поднимаемся).</summary>
+    /// <summary>Lexical resolution of "." and ".." (never goes above the root).</summary>
     private static PathInputError ResolveDots(List<string> segments)
     {
         var result = new List<string>(segments.Count);
@@ -220,7 +220,7 @@ public static class PathInputNormalizer
 
     private static bool IsDriveRooted(string s) => s.Length >= 3 && IsDriveLetter(s) && s[2] == '\\';
 
-    /// <summary>Схема URI: буква, затем ≥ 1 символов [A-Za-z0-9+.-], затем ':' (одна буква + ':' — это диск).</summary>
+    /// <summary>URI scheme: a letter, then ≥ 1 characters [A-Za-z0-9+.-], then ':' (a single letter + ':' is a drive).</summary>
     private static bool HasUriScheme(string s)
     {
         int colon = s.IndexOf(':', StringComparison.Ordinal);

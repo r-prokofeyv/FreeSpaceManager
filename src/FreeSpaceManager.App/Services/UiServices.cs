@@ -11,13 +11,13 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace FreeSpaceManager.App.Services;
 
-/// <summary>UI-поток через <see cref="DispatcherQueue"/> (AGENTS.md: UI — только через DispatcherQueue).</summary>
+/// <summary>UI thread via <see cref="DispatcherQueue"/> (AGENTS.md: UI only via DispatcherQueue).</summary>
 internal sealed class DispatcherQueueUiDispatcher(DispatcherQueue queue) : IUiDispatcher
 {
     public bool TryEnqueue(Action action) => queue.TryEnqueue(() => action());
 }
 
-/// <summary>Строки из .resw; числа и даты — по культуре UI (NFR-L10N-01).</summary>
+/// <summary>Strings from .resw; numbers and dates use the UI culture (NFR-L10N-01).</summary>
 internal sealed class ResourceStringProvider : IStringProvider
 {
     public CultureInfo Culture => CultureInfo.CurrentUICulture;
@@ -28,8 +28,8 @@ internal sealed class ResourceStringProvider : IStringProvider
 }
 
 /// <summary>
-/// «Папка…» — <c>Microsoft.Windows.Storage.Pickers.FolderPicker</c> (работает и unpackaged, и под админом — ARC-17).
-/// Окно-владелец задаётся после создания главного окна.
+/// "Folder…" uses <c>Microsoft.Windows.Storage.Pickers.FolderPicker</c> (works both unpackaged and as admin, ARC-17).
+/// The owner window is set after the main window is created.
 /// </summary>
 internal sealed class FolderPickerService : IFolderPicker
 {
@@ -44,8 +44,8 @@ internal sealed class FolderPickerService : IFolderPicker
 }
 
 /// <summary>
-/// Полный блокирующий сбор с уплотнением и возвратом памяти ОС (<see cref="GCCollectionMode.Aggressive"/>), I1 п. 9.
-/// Время сбора пишется в журнал: это пауза всех потоков, включая UI (учитывается в замере NFR-PERF-04).
+/// Full blocking collection with compaction and memory returned to the OS (<see cref="GCCollectionMode.Aggressive"/>), I1 item 9.
+/// The collection time is logged: it pauses all threads, including UI (counted in the NFR-PERF-04 measurement).
 /// </summary>
 internal sealed class GcMemoryCompactor(ILogger<GcMemoryCompactor> logger) : IMemoryCompactor
 {
@@ -60,7 +60,7 @@ internal sealed class GcMemoryCompactor(ILogger<GcMemoryCompactor> logger) : IMe
     }
 }
 
-/// <summary>Журнал сценария скана (NFR-LOG-01: полные пути — только Debug).</summary>
+/// <summary>Scan scenario log (NFR-LOG-01: full paths only at Debug).</summary>
 internal sealed class ScanLog(ILogger<ScanLog> logger) : IScanLog
 {
     public void ScanStarted(string path, bool isVolumeRoot)

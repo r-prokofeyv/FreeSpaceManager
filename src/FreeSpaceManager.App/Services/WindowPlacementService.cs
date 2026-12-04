@@ -11,8 +11,8 @@ using Windows.Graphics;
 namespace FreeSpaceManager.App.Services;
 
 /// <summary>
-/// Размер/положение окна и ширины панелей в DIP (FR-SET-01): восстановление при старте с проверкой видимости,
-/// сохранение при закрытии (ADR-012). Минимальный размер 720×520 DIP пересчитывается в физические пиксели по DPI монитора (UX-02).
+/// Window size/position and pane widths in DIP (FR-SET-01): restored at startup with a visibility check,
+/// saved on close (ADR-012). The minimum size 720×520 DIP is converted to physical pixels by the monitor DPI (UX-02).
 /// </summary>
 internal sealed class WindowPlacementService
 {
@@ -39,7 +39,7 @@ internal sealed class WindowPlacementService
 
     public WindowSettings? Window => Settings.Window;
 
-    /// <summary>До <c>Activate</c>: перемещает окно в сохранённое положение (или на основной монитор, если оно невидимо).</summary>
+    /// <summary>Before <c>Activate</c>: moves the window to the saved position (or to the primary monitor if it is not visible).</summary>
     public void Restore(Window window, FrameworkElement root)
     {
         ArgumentNullException.ThrowIfNull(window);
@@ -64,7 +64,7 @@ internal sealed class WindowPlacementService
         }
     }
 
-    /// <summary>После <c>Activate</c>: развернуть, если окно было развёрнуто.</summary>
+    /// <summary>After <c>Activate</c>: maximize if the window was maximized.</summary>
     public void AfterActivate()
     {
         if (_maximizeOnActivate && _appWindow?.Presenter is OverlappedPresenter presenter)
@@ -73,7 +73,7 @@ internal sealed class WindowPlacementService
         }
     }
 
-    /// <summary>При закрытии окна: сохраняет положение (в DIP по масштабу монитора окна) и ширины панелей.</summary>
+    /// <summary>On window close: saves the position (in DIP by the window's monitor scale) and the pane widths.</summary>
     public void Save(double treePaneWidth, double detailsPaneWidth)
     {
         if (_appWindow is null)

@@ -7,7 +7,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.Tests;
 
-/// <summary>Строки: ключ, а для форматов — «ключ(арг1|арг2)». Культура — en-US.</summary>
+/// <summary>Strings: the key, and for formats "key(arg1|arg2)". Culture: en-US.</summary>
 internal sealed class FakeStrings : IStringProvider
 {
     public CultureInfo Culture { get; } = CultureInfo.GetCultureInfo("en-US");
@@ -17,7 +17,7 @@ internal sealed class FakeStrings : IStringProvider
     public string Format(string key, params object?[] args) => $"{key}({string.Join('|', args)})";
 }
 
-/// <summary>Выполняет действие сразу (в тестах нет UI-потока).</summary>
+/// <summary>Runs the action immediately (tests have no UI thread).</summary>
 internal sealed class InlineDispatcher : IUiDispatcher
 {
     public bool TryEnqueue(Action action)
@@ -27,7 +27,7 @@ internal sealed class InlineDispatcher : IUiDispatcher
     }
 }
 
-/// <summary>Копит действия до <see cref="RunAll"/> — для проверки слияния прогресса.</summary>
+/// <summary>Accumulates actions until <see cref="RunAll"/>, to test progress coalescing.</summary>
 internal sealed class QueuedDispatcher : IUiDispatcher
 {
     private readonly Queue<Action> _queue = new();
@@ -134,7 +134,7 @@ internal sealed class FakeVolumeService : IVolumeService
         new(root, VolumeStatus.Ready, 0, DriveKind.Fixed, storage, label, "NTFS", 1, 4096, total, free, free);
 }
 
-/// <summary>Сканер: возвращает результат делегата; по умолчанию — <see cref="Trees.Sample"/>.</summary>
+/// <summary>Scanner: returns the delegate's result; by default <see cref="Trees.Sample"/>.</summary>
 internal sealed class FakeScanner : IScanner
 {
     public Func<ScanTarget, IProgress<ScanProgress>?, CancellationToken, Task<ScanResult>> Handler { get; set; } =
@@ -163,7 +163,7 @@ internal sealed class FakeScanner : IScanner
 internal static class Trees
 {
     /// <summary>
-    /// root (корень)
+    /// root (root)
     ///   big\ (a.bin 600, sub\ (c.bin 100))
     ///   small\ (b.bin 50)
     ///   empty\
@@ -184,7 +184,7 @@ internal static class Trees
         return tree;
     }
 
-    /// <summary>Корень с <paramref name="count"/> подпапками (для пакетного раскрытия).</summary>
+    /// <summary>Root with <paramref name="count"/> subfolders (for batch expansion).</summary>
     public static FileTree Wide(int count)
     {
         var tree = new FileTree(@"C:\Wide", NodeData.Directory());
@@ -239,7 +239,7 @@ internal static class Trees
         NodeData.File(size, size) with { LastWrite = lastWrite.ToFileTime() };
 }
 
-/// <summary>Shell: записывает вызовы, возвращает заданный итог; ничего не открывает.</summary>
+/// <summary>Shell: records calls, returns the given result; opens nothing.</summary>
 internal sealed class FakeShell : FreeSpaceManager.Core.Shell.IShellService
 {
     public List<string> Opened { get; } = [];
@@ -286,7 +286,7 @@ internal sealed class FakeClipboard : IClipboard
     }
 }
 
-/// <summary>Диалоги: запоминает запросы, отвечает <see cref="Answer"/>.</summary>
+/// <summary>Dialogs: records requests, answers with <see cref="Answer"/>.</summary>
 internal sealed class FakeDialogs : IDialogService
 {
     public List<DialogRequest> Requests { get; } = [];

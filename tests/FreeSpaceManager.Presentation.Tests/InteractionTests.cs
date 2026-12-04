@@ -4,7 +4,7 @@ using FreeSpaceManager.Presentation.ViewModels;
 
 namespace FreeSpaceManager.Presentation.Tests;
 
-/// <summary>Команды и состояния, которые View привязывает через поведения (клавиатура, крошки, drop, уведомления).</summary>
+/// <summary>Commands and states that the View binds through behaviors (keyboard, breadcrumbs, drop, notifications).</summary>
 [TestClass]
 public sealed class InteractionTests
 {
@@ -29,16 +29,16 @@ public sealed class InteractionTests
 
         tree.SelectedRow = tree.Rows[2]; // sub
         Assert.AreEqual("sub", r.FocusName);
-        tree.CollapseSelectedCommand.Execute(null); // не раскрыта → к родителю
+        tree.CollapseSelectedCommand.Execute(null); // not expanded → to the parent
         Assert.AreSame(tree.Rows[1], tree.SelectedRow);
         Assert.AreEqual("big", r.FocusName);
 
-        tree.CollapseSelectedCommand.Execute(null); // раскрыта → свернуть
+        tree.CollapseSelectedCommand.Execute(null); // expanded → collapse
         Assert.IsFalse(tree.Rows[1].IsExpanded);
 
         tree.SelectedRow = tree.Rows[0];
-        tree.CollapseSelectedCommand.Execute(null); // корень сворачивается
-        tree.CollapseSelectedCommand.Execute(null); // у корня нет родителя
+        tree.CollapseSelectedCommand.Execute(null); // the root collapses
+        tree.CollapseSelectedCommand.Execute(null); // the root has no parent
         Assert.HasCount(1, tree.Rows);
     }
 
@@ -99,7 +99,7 @@ public sealed class InteractionTests
             Assert.AreEqual("Drop_NotFolder", vm.Notice);
             vm.HasNotice = false;
             Assert.AreEqual(string.Empty, vm.Notice);
-            vm.HasNotice = true; // открыть нельзя без текста
+            vm.HasNotice = true; // cannot open without text
             Assert.IsFalse(vm.HasNotice);
 
             await vm.ScanDroppedAsync(@"E:\Dropped");
@@ -160,7 +160,7 @@ public sealed class InteractionTests
 
         Assert.AreNotSame(original, r.Tree, "the scan tree is released even if the view model is still referenced");
         Assert.AreSame(ResultsViewModel.DetachedTree, r.Tree);
-        r.NavigateTo(Trees.Find(original, "big")); // узлы старого дерева больше не действительны
+        r.NavigateTo(Trees.Find(original, "big")); // nodes of the old tree are no longer valid
         r.GoUp();
         await r.Content.LoadAsync(r.Tree.Root);
         Assert.IsEmpty(r.Content.Items);
@@ -168,7 +168,7 @@ public sealed class InteractionTests
         Assert.IsNull(r.FolderTree.SelectedRow);
         Assert.IsEmpty(r.Content.Items);
         Assert.IsEmpty(r.Breadcrumbs);
-        big.Toggle(); // строка, удержанная XAML, больше не достаёт до модели
+        big.Toggle(); // a row held by XAML no longer reaches the model
         Assert.IsFalse(big.IsExpanded);
         Assert.AreEqual(0, focusEvents);
     }

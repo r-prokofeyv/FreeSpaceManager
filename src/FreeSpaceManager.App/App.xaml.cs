@@ -61,7 +61,7 @@ public partial class App : Application
             viewModel.PropertyChanged += OnScreenChangedForProbe;
         }
 
-        // Тома и путь из командной строки (FR-INT-01) — до первого кадра: буквы томов видны сразу (FR-SCAN-01 КП1).
+        // Volumes and the command-line path (FR-INT-01) before the first frame: volume letters are visible at once (FR-SCAN-01 AC1).
         var commandLine = CommandLine.Parse(Environment.GetCommandLineArgs().Skip(1).ToArray());
         var initialization = viewModel.InitializeAsync(commandLine);
 
@@ -83,7 +83,7 @@ public partial class App : Application
         LogMessages.UnhandledException(_logger, "XAML", e.Exception);
         if (_window is null)
         {
-            // Окно не создано — показать диалог негде; не оставляем «невидимый» процесс.
+            // The window was not created, so there is nowhere to show a dialog; do not leave an "invisible" process.
             AppHost.Flush();
             return;
         }

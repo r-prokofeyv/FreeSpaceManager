@@ -1,11 +1,11 @@
 namespace FreeSpaceManager.Presentation;
 
-/// <summary>Разбор аргументов (FR-INT-01): <c>FreeSpaceManager.exe [&lt;путь&gt;]</c>.</summary>
-/// <param name="Path">Сырой путь (нормализуется по FR-SCAN-02 при запуске скана) или <see langword="null"/>.</param>
-/// <param name="IgnoredOptions">Ключи <c>--…</c>: <c>--register-shell</c>/<c>--unregister-shell</c> — I6, пока игнорируются.</param>
+/// <summary>Argument parsing (FR-INT-01): <c>FreeSpaceManager.exe [&lt;path&gt;]</c>.</summary>
+/// <param name="Path">Raw path (normalized per FR-SCAN-02 when the scan starts) or <see langword="null"/>.</param>
+/// <param name="IgnoredOptions">Switches <c>--…</c>: <c>--register-shell</c>/<c>--unregister-shell</c> — I6, ignored for now.</param>
 public sealed record CommandLine(string? Path, IReadOnlyList<string> IgnoredOptions)
 {
-    /// <param name="args">Аргументы без имени exe.</param>
+    /// <param name="args">Arguments without the exe name.</param>
     public static CommandLine Parse(IReadOnlyList<string> args)
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -24,7 +24,7 @@ public sealed record CommandLine(string? Path, IReadOnlyList<string> IgnoredOpti
             }
             else
             {
-                path ??= arg; // первый путь; Проводник передаёт один (MultiSelectModel=Single, ARC-13)
+                path ??= arg; // first path; File Explorer passes one (MultiSelectModel=Single, ARC-13)
             }
         }
 

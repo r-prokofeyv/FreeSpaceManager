@@ -10,26 +10,26 @@ using Windows.Win32.System.SystemServices;
 
 namespace FreeSpaceManager.Windows.Scanning;
 
-/// <summary>Сведения о файле из отдельного запроса: число жёстких ссылок и размер на диске.</summary>
+/// <summary>File info from a separate query: hard link count and size on disk.</summary>
 internal readonly record struct FileStat(uint Links, long Allocation);
 
 /// <summary>
-/// Отдельный запрос сведений о файле (FR-SCAN-09; уточнение размера WOF-файлов). Вызывающий обязан передавать
-/// только обычные файлы (<see cref="ReparsePolicy.MayQueryLinkCount"/>): не reparse и не облачные. Данные не читаются.
+/// Separate file info query (FR-SCAN-09; refining the size of WOF files). The caller must pass
+/// only regular files (<see cref="ReparsePolicy.MayQueryLinkCount"/>): not reparse and not cloud. Data is not read.
 /// </summary>
 internal static unsafe class FileStatProbe
 {
-    /// <summary><c>GetFileInformationByName</c> экспортируется kernel32 (проверка через GetProcAddress).</summary>
+    /// <summary><c>GetFileInformationByName</c> is exported by kernel32 (checked via GetProcAddress).</summary>
     public static bool ByNameAvailable { get; } =
         NativeLibrary.TryLoad("kernel32.dll", out nint module)
         && NativeLibrary.TryGetExport(module, "GetFileInformationByName", out _);
 
-    /// <summary>Итоговый метод для запрошенного (Auto/ByName без функции в ОС → ByHandle).</summary>
+    /// <summary>Effective method for the requested one (Auto/ByName without the OS function → ByHandle).</summary>
     public static HardLinkMethod Resolve(HardLinkMethod requested) =>
         requested == HardLinkMethod.ByHandle || !ByNameAvailable ? HardLinkMethod.ByHandle : HardLinkMethod.ByName;
 
-    /// <summary><c>GetFileInformationByName(FileStatByNameInfo)</c> — без открытия хэндла.</summary>
-    /// <param name="path">Путь <c>\\?\…</c>, завершённый нулём.</param>
+    /// <summary><c>GetFileInformationByName(FileStatByNameInfo)</c> without opening a handle.</summary>
+    /// <param name="path">Null-terminated <c>\\?\…</c> path.</param>
     public static int TryByName(char* path, out FileStat stat)
     {
         FILE_STAT_INFORMATION info;
@@ -43,8 +43,8 @@ internal static unsafe class FileStatProbe
         return Win32Error.Success;
     }
 
-    /// <summary><c>CreateFileW(FILE_READ_ATTRIBUTES, FILE_FLAG_OPEN_REPARSE_POINT)</c> + <c>FileStandardInfo</c> — без доступа к данным.</summary>
-    /// <param name="path">Путь <c>\\?\…</c>, завершённый нулём.</param>
+    /// <summary><c>CreateFileW(FILE_READ_ATTRIBUTES, FILE_FLAG_OPEN_REPARSE_POINT)</c> + <c>FileStandardInfo</c> without data access.</summary>
+    /// <param name="path">Null-terminated <c>\\?\…</c> path.</param>
     public static int TryByHandle(char* path, out FileStat stat)
     {
         stat = new FileStat(1, 0);
@@ -78,7 +78,7 @@ internal static unsafe class FileStatProbe
         }
     }
 
-    /// <summary>Запрос выбранным методом; при неподдерживаемом классе <c>ByName</c> метод переключается на <c>ByHandle</c>.</summary>
+    /// <summary>Query with the selected method; on an unsupported class, <c>ByName</c> switches to <c>ByHandle</c>.</summary>
     public static int Query(char* path, ref HardLinkMethod method, out FileStat stat)
     {
         if (method == HardLinkMethod.ByName)
@@ -89,7 +89,7 @@ internal static unsafe class FileStatProbe
                 return error;
             }
 
-            // ФС не поддерживает FileStatByNameInfo — до конца скана по хэндлу.
+            // The FS does not support FileStatByNameInfo: use the handle until the end of the scan.
             method = HardLinkMethod.ByHandle;
         }
 

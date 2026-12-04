@@ -19,7 +19,7 @@ Safety prohibitions are in AGENTS.md and always apply; not repeated here.
 - Node references — only `NodeId`; background computations check `ModelVersion` (ADR-016).
 - UI strings — only in `Strings/{ru-RU,en-US}/Resources.resw`. Package versions — only in `Directory.Packages.props`.
 - Full user paths in the log — only at Debug level (NFR-LOG-01).
-- In comments, reference document keys: `FR-ACT-06`, `ARC-11`, `UX-09`, `ADR-017`.
+- Comments in English. In comments, reference document keys: `FR-ACT-06`, `ARC-11`, `UX-09`, `ADR-017`.
 
 ## Tests
 - MSTest on MTP. Requirement ID — `[TestProperty("Requirement", "FR-ACT-06")]`; manual — `[TestCategory("Manual")]`; tests needing privileges — `Inconclusive` without them.

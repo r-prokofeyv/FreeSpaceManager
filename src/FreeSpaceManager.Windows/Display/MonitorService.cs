@@ -11,8 +11,8 @@ using Windows.Win32.UI.HiDpi;
 namespace FreeSpaceManager.Windows.Display;
 
 /// <summary>
-/// Мониторы: рабочая область (без панели задач), эффективный DPI и признак основного — для восстановления окна
-/// по DIP (FR-SET-01). <c>Microsoft.UI.Windowing.DisplayArea</c> не сообщает DPI монитора, поэтому — Win32.
+/// Monitors: work area (without the taskbar), effective DPI and the primary flag, for restoring the window
+/// by DIP (FR-SET-01). <c>Microsoft.UI.Windowing.DisplayArea</c> does not report the monitor DPI, hence Win32.
 /// </summary>
 public static unsafe class MonitorService
 {

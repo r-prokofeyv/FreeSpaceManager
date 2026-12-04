@@ -2,28 +2,28 @@ using System.Text.Json;
 
 namespace FreeSpaceManager.Core.Settings;
 
-/// <summary>Чем закончилась загрузка настроек.</summary>
+/// <summary>How settings loading ended.</summary>
 public enum SettingsLoadStatus
 {
-    /// <summary>Файл прочитан.</summary>
+    /// <summary>File read.</summary>
     Loaded = 0,
 
-    /// <summary>Файла нет — умолчания.</summary>
+    /// <summary>No file — defaults.</summary>
     Missing = 1,
 
-    /// <summary>Файл повреждён: переименован в <c>settings.json.bak</c>, загружены умолчания (FR-SET-03, показать InfoBar).</summary>
+    /// <summary>File corrupted: renamed to <c>settings.json.bak</c>, defaults loaded (FR-SET-03, show an InfoBar).</summary>
     CorruptReset = 2,
 
-    /// <summary>Файл не прочитан из-за ошибки ввода-вывода (занят, нет доступа) — умолчания, файл не трогаем.</summary>
+    /// <summary>File not read due to an I/O error (locked, access denied) — defaults, the file is left untouched.</summary>
     ReadFailed = 3,
 }
 
 public sealed record SettingsLoadResult(AppSettings Settings, SettingsLoadStatus Status);
 
 /// <summary>
-/// Хранилище <c>settings.json</c> (ADR-012, FR-SET-03): System.Text.Json source-gen, <c>SchemaVersion</c>,
-/// атомарная запись (временный файл + замена) с 3 повторами при <see cref="IOException"/>, last-writer-wins между процессами.
-/// Методы синхронные: файл маленький, чтение — до создания окна, запись — при закрытии окна.
+/// <c>settings.json</c> store (ADR-012, FR-SET-03): System.Text.Json source-gen, <c>SchemaVersion</c>,
+/// atomic write (temporary file + replace) with 3 retries on <see cref="IOException"/>, last-writer-wins across processes.
+/// Methods are synchronous: the file is small, reading happens before the window is created, writing — when the window closes.
 /// </summary>
 public sealed class SettingsStore
 {
@@ -33,8 +33,8 @@ public sealed class SettingsStore
 
     private readonly Action<TimeSpan> _delay;
 
-    /// <param name="directory">Папка данных приложения (<c>%LOCALAPPDATA%\FreeSpaceManager</c>; в тестах — временная).</param>
-    /// <param name="delay">Пауза между повторами (для тестов).</param>
+    /// <param name="directory">Application data folder (<c>%LOCALAPPDATA%\FreeSpaceManager</c>; temporary in tests).</param>
+    /// <param name="delay">Pause between retries (for tests).</param>
     public SettingsStore(string directory, Action<TimeSpan>? delay = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(directory);
@@ -87,7 +87,7 @@ public sealed class SettingsStore
         return new SettingsLoadResult(settings, SettingsLoadStatus.Loaded);
     }
 
-    /// <summary>Атомарно записывает настройки. Возвращает <see langword="false"/>, если за 3 попытки записать не удалось.</summary>
+    /// <summary>Atomically writes the settings. Returns <see langword="false"/> if writing failed after 3 attempts.</summary>
     public bool Save(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -116,8 +116,8 @@ public sealed class SettingsStore
     }
 
     /// <summary>
-    /// Миграция по <c>SchemaVersion</c> — последовательные шаги (FR-SET-03). Версия 1 — первая, шагов пока нет.
-    /// Версия ≤ 0 считается повреждением; версия новее текущей читается как есть (неизвестные поля игнорируются).
+    /// Migration by <c>SchemaVersion</c> — sequential steps (FR-SET-03). Version 1 is the first, no steps yet.
+    /// Version ≤ 0 is treated as corruption; a version newer than the current one is read as is (unknown fields are ignored).
     /// </summary>
     private static AppSettings? Migrate(AppSettings settings) =>
         settings.SchemaVersion <= 0 ? null : settings;
@@ -143,7 +143,7 @@ public sealed class SettingsStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Временный файл останется — не критично.
+            // The temporary file will remain — not critical.
         }
     }
 }

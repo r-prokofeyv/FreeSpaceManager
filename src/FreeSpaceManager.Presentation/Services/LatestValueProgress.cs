@@ -1,8 +1,8 @@
 namespace FreeSpaceManager.Presentation.Services;
 
 /// <summary>
-/// Прогресс из рабочих потоков → UI-поток: хранится только последнее значение, в очереди UI не больше одной задачи
-/// (UI не захлёбывается, даже если источник сообщает чаще, чем UI успевает отрисовать).
+/// Progress from worker threads → UI thread: only the latest value is kept, at most one task in the UI queue
+/// (the UI does not choke even if the source reports more often than the UI can render).
 /// </summary>
 internal sealed class LatestValueProgress<T> : IProgress<T>
     where T : class
@@ -18,7 +18,7 @@ internal sealed class LatestValueProgress<T> : IProgress<T>
         _apply = apply;
     }
 
-    /// <summary>После <see cref="Stop"/> значения больше не применяются.</summary>
+    /// <summary>After <see cref="Stop"/> values are no longer applied.</summary>
     public bool Stopped { get; private set; }
 
     public void Report(T value)
@@ -30,7 +30,7 @@ internal sealed class LatestValueProgress<T> : IProgress<T>
         }
     }
 
-    /// <summary>Вызывается в UI-потоке.</summary>
+    /// <summary>Called on the UI thread.</summary>
     public void Stop() => Stopped = true;
 
     private void Flush()

@@ -9,9 +9,9 @@ using Windows.Win32.System.Diagnostics.Debug;
 namespace FreeSpaceManager.Windows.Volumes;
 
 /// <summary>
-/// Тома (ARC-07): буквы — мгновенно через <c>GetLogicalDrives</c>; сведения — в фоне с таймаутом на том
-/// (<c>GetDiskFreeSpaceExW</c>, <c>GetVolumeInformationW</c>, <c>GetDiskFreeSpaceW</c>, тип носителя).
-/// Системные окна «Вставьте диск» подавляются (<c>SEM_FAILCRITICALERRORS</c>). Данные тома не читаются.
+/// Volumes (ARC-07): letters instantly via <c>GetLogicalDrives</c>; details in the background with a per-volume timeout
+/// (<c>GetDiskFreeSpaceExW</c>, <c>GetVolumeInformationW</c>, <c>GetDiskFreeSpaceW</c>, media type).
+/// System "Insert a disk" windows are suppressed (<c>SEM_FAILCRITICALERRORS</c>). Volume data is not read.
 /// </summary>
 public sealed class VolumeService : IVolumeService
 {
@@ -55,7 +55,7 @@ public sealed class VolumeService : IVolumeService
         ArgumentNullException.ThrowIfNull(volumeRoot);
         string root = volumeRoot.EndsWith('\\') ? volumeRoot : volumeRoot + "\\";
 
-        // Вызов к зависшему тому (сеть, извлечённый носитель) прервать нельзя: по таймауту оставляем его в фоне.
+        // A call to a hung volume (network, removed media) cannot be interrupted: on timeout we leave it in the background.
         var query = Task.Run(() => Query(root), CancellationToken.None);
         try
         {

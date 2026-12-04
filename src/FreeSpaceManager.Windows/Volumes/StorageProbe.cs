@@ -9,8 +9,8 @@ using Windows.Win32.System.Ioctl;
 namespace FreeSpaceManager.Windows.Volumes;
 
 /// <summary>
-/// Тип носителя тома для выбора параллелизма (ARC-06): <c>IOCTL_STORAGE_QUERY_PROPERTY(StorageDeviceSeekPenaltyProperty)</c>
-/// на хэндле тома с доступом 0 (без доступа к данным). При ошибке — <see cref="StorageKind.Unknown"/> (= как SSD).
+/// Volume media type for choosing parallelism (ARC-06): <c>IOCTL_STORAGE_QUERY_PROPERTY(StorageDeviceSeekPenaltyProperty)</c>
+/// on a volume handle with access 0 (no data access). On error, <see cref="StorageKind.Unknown"/> (= same as SSD).
 /// </summary>
 internal static unsafe class StorageProbe
 {
@@ -51,7 +51,7 @@ internal static unsafe class StorageProbe
         };
     }
 
-    /// <summary>Корень тома (<c>C:\</c> или точка монтирования) для пути.</summary>
+    /// <summary>Volume root (<c>C:\</c> or a mount point) for the path.</summary>
     public static string? GetVolumeRoot(string displayPath)
     {
         Span<char> buffer = stackalloc char[1024];
@@ -100,7 +100,7 @@ internal static unsafe class StorageProbe
         return ok && returned >= sizeof(DEVICE_SEEK_PENALTY_DESCRIPTOR) ? descriptor.IncursSeekPenalty : null;
     }
 
-    /// <summary><c>\\.\C:</c> для буквы, иначе <c>\\?\Volume{…}</c> без завершающего «\».</summary>
+    /// <summary><c>\\.\C:</c> for a letter, otherwise <c>\\?\Volume{…}</c> without the trailing "\".</summary>
     private static string? GetDevicePath(string volumeRoot)
     {
         if (volumeRoot.Length == 3 && volumeRoot[1] == ':')

@@ -3,14 +3,14 @@ using System.Buffers;
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
-/// Компактная модель дерева файлов (ARC-05): чанки структур <see cref="Node"/> + арена имён.
-/// Инварианты: корень — слот 0; индекс ребёнка всегда больше индекса родителя;
-/// слоты удалённых узлов не переиспользуются (ADR-016).
+/// Compact file tree model (ARC-05): chunks of <see cref="Node"/> structs + a name arena.
+/// Invariants: the root is slot 0; a child index is always greater than its parent index;
+/// slots of removed nodes are not reused (ADR-016).
 /// </summary>
 /// <remarks>
-/// Не потокобезопасна: один писатель (сканер под своей блокировкой, затем <c>ModelGate</c>).
-/// Каждая мутация после <see cref="Complete"/> увеличивает <see cref="ModelVersion"/> (FR-MODEL-01).
-/// Размер каталога — только агрегат детей (собственный AllocationSize каталога не учитывается).
+/// Not thread-safe: one writer (the scanner under its own lock, then <c>ModelGate</c>).
+/// Every mutation after <see cref="Complete"/> increments <see cref="ModelVersion"/> (FR-MODEL-01).
+/// A directory size is only the aggregate of its children (the directory's own AllocationSize is not counted).
 /// </remarks>
 public sealed partial class FileTree
 {
@@ -26,8 +26,8 @@ public sealed partial class FileTree
     private long _modelVersion;
     private int _virtualIndex = -1;
 
-    /// <param name="rootPath">Путь корня скана в отображаемой форме (например, <c>C:\</c>, <c>D:\Work</c>, <c>\\server\share</c>).</param>
-    /// <param name="rootData">Данные корня; флаг <see cref="NodeTraits.Directory"/> ставится всегда.</param>
+    /// <param name="rootPath">Scan root path in display form (for example, <c>C:\</c>, <c>D:\Work</c>, <c>\\server\share</c>).</param>
+    /// <param name="rootData">Root data; the <see cref="NodeTraits.Directory"/> flag is always set.</param>
     public FileTree(string rootPath, NodeData rootData = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(rootPath);
@@ -42,25 +42,25 @@ public sealed partial class FileTree
 
     public NodeId Root => new(RootIndex, _nodes[RootIndex].Generation);
 
-    /// <summary>Число слотов (включая освобождённые).</summary>
+    /// <summary>Number of slots (including freed ones).</summary>
     public int SlotCount => _nodes.Count;
 
-    /// <summary>Версия модели: растёт при каждой мутации (FR-MODEL-01).</summary>
+    /// <summary>Model version: grows on every mutation (FR-MODEL-01).</summary>
     public long ModelVersion => Volatile.Read(ref _modelVersion);
 
-    /// <summary>Учтены ли жёсткие ссылки (атрибуция выполнена в <see cref="Complete"/>).</summary>
+    /// <summary>Whether hard links are accounted for (attribution done in <see cref="Complete"/>).</summary>
     public bool HardLinksAttributed { get; private set; }
 
-    /// <summary>Текущий порядок детей.</summary>
+    /// <summary>Current child order.</summary>
     public SizeMode SortMode { get; private set; }
 
-    /// <summary>Виртуальный узел «Системное / неучтённое» или <see cref="NodeId.None"/>.</summary>
+    /// <summary>Virtual node "System / unaccounted" or <see cref="NodeId.None"/>.</summary>
     public NodeId UnaccountedNode => _virtualIndex < 0 ? NodeId.None : new(_virtualIndex, _nodes[_virtualIndex].Generation);
 
-    /// <summary>Символов в арене имён (оценка памяти).</summary>
+    /// <summary>Characters in the name arena (memory estimate).</summary>
     public long NameChars => _names.TotalChars;
 
-    /// <summary>Добавляет ребёнка (построение дерева сканером). Новый ребёнок становится первым в списке детей.</summary>
+    /// <summary>Adds a child (tree building by the scanner). The new child becomes the first in the child list.</summary>
     public NodeId AddChild(NodeId parent, ReadOnlySpan<char> name, in NodeData data)
     {
         int p = Resolve(parent);
@@ -77,14 +77,14 @@ public sealed partial class FileTree
         return new NodeId(Append(p, name, data), 0);
     }
 
-    /// <summary>Добавляет флаги узлу (например, <see cref="NodeTraits.Incomplete"/>).</summary>
+    /// <summary>Adds flags to a node (for example, <see cref="NodeTraits.Incomplete"/>).</summary>
     public void AddFlags(NodeId id, NodeTraits flags)
     {
         int index = Resolve(id);
         _nodes[index].Flags |= flags & ~NodeTraits.Removed;
     }
 
-    /// <summary>Снимает флаги узла (например, <see cref="NodeTraits.Incomplete"/> после полного чтения каталога).</summary>
+    /// <summary>Clears node flags (for example, <see cref="NodeTraits.Incomplete"/> after the directory is fully read).</summary>
     public void RemoveFlags(NodeId id, NodeTraits flags)
     {
         int index = Resolve(id);
@@ -92,8 +92,8 @@ public sealed partial class FileTree
     }
 
     /// <summary>
-    /// Завершение построения: атрибуция жёстких ссылок (если <paramref name="attributeHardLinks"/>),
-    /// агрегация снизу вверх, сортировка детей (ARC-05).
+    /// Finishes building: hard link attribution (if <paramref name="attributeHardLinks"/>),
+    /// bottom-up aggregation, child sorting (ARC-05).
     /// </summary>
     public void Complete(bool attributeHardLinks, SizeMode sortMode = SizeMode.Allocated)
     {
@@ -108,7 +108,7 @@ public sealed partial class FileTree
         BumpVersion();
     }
 
-    /// <summary>Пересортировать детей всех каталогов по размеру выбранного режима (FR-SCAN-08).</summary>
+    /// <summary>Re-sort the children of all directories by the size of the selected mode (FR-SCAN-08).</summary>
     public void SortChildren(SizeMode mode)
     {
         SortAll(mode);
@@ -120,7 +120,7 @@ public sealed partial class FileTree
         && _nodes[id.Index].Generation == id.Generation
         && (_nodes[id.Index].Flags & NodeTraits.Removed) == 0;
 
-    /// <summary>Узел по индексу слота или <see cref="NodeId.None"/>, если слот освобождён.</summary>
+    /// <summary>Node by slot index, or <see cref="NodeId.None"/> if the slot is freed.</summary>
     public NodeId GetIdAt(int index)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
@@ -159,10 +159,10 @@ public sealed partial class FileTree
         return _names.Get(n.NameOffset, n.NameLength);
     }
 
-    /// <summary>Расширение файла в нижнем регистре без точки ("" — нет или каталог).</summary>
+    /// <summary>File extension in lower case without the dot ("" — none or a directory).</summary>
     public string GetExtension(NodeId id) => _extensions[_nodes[Resolve(id)].ExtId];
 
-    /// <summary>Полный путь по цепочке родителей.</summary>
+    /// <summary>Full path along the parent chain.</summary>
     public string GetFullPath(NodeId id) => BuildPath(Resolve(id));
 
     public int GetChildCount(NodeId id)
@@ -176,7 +176,7 @@ public sealed partial class FileTree
         return count;
     }
 
-    /// <summary>Дети в текущем порядке сортировки.</summary>
+    /// <summary>Children in the current sort order.</summary>
     public ChildEnumerable GetChildren(NodeId id) => new(this, _nodes[Resolve(id)].FirstChild);
 
     internal ref Node NodeAt(int index) => ref _nodes[index];
@@ -220,7 +220,7 @@ public sealed partial class FileTree
         };
     }
 
-    /// <summary>Добавляет узел первым ребёнком <paramref name="parent"/>; агрегаты не трогает.</summary>
+    /// <summary>Adds the node as the first child of <paramref name="parent"/>; does not touch aggregates.</summary>
     private int Append(int parent, ReadOnlySpan<char> name, in NodeData data)
     {
         var node = CreateNode(parent, name, data);
@@ -299,7 +299,7 @@ public sealed partial class FileTree
 
     private static bool IsCounted(in Node n) => (n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Removed)) == 0;
 
-    /// <summary>Полная агрегация снизу вверх: O(n), опирается на инвариант «ребёнок после родителя».</summary>
+    /// <summary>Full bottom-up aggregation: O(n), relies on the "child after parent" invariant.</summary>
     private void Aggregate()
     {
         int count = _nodes.Count;
@@ -434,7 +434,7 @@ public sealed partial class FileTree
         _nodes[span[count - 1]].NextSibling = -1;
     }
 
-    /// <summary>По убыванию размера, затем по имени (без учёта регистра, затем ordinal), затем по индексу.</summary>
+    /// <summary>By size descending, then by name (case-insensitive, then ordinal), then by index.</summary>
     private readonly struct ChildComparer(FileTree tree, SizeMode mode) : IComparer<int>
     {
         public int Compare(int x, int y)
@@ -460,7 +460,7 @@ public sealed partial class FileTree
         }
     }
 
-    /// <summary>Перечисление детей без аллокаций.</summary>
+    /// <summary>Allocation-free enumeration of children.</summary>
     public readonly struct ChildEnumerable(FileTree tree, int first)
     {
         public ChildEnumerator GetEnumerator() => new(tree, first);

@@ -4,7 +4,7 @@ using FreeSpaceManager.Windows.Scanning;
 
 namespace FreeSpaceManager.Windows.Tests.Scanning;
 
-/// <summary>Интеграционные тесты ApiScanner во временных деревьях (только %TEMP%\FsmTest-&lt;GUID&gt;).</summary>
+/// <summary>ApiScanner integration tests in temporary trees (only %TEMP%\FsmTest-&lt;GUID&gt;).</summary>
 [TestClass]
 public sealed class ApiScannerTests
 {
@@ -117,7 +117,7 @@ public sealed class ApiScannerTests
     {
         using var temp = new TempTree();
         temp.File("Папка 🚀\\файл ü.txt", 10);
-        // Имена с точкой/пробелом в конце — только через \\?\.
+        // Names with a trailing dot/space: only via \\?\.
         Directory.CreateDirectory(@"\\?\" + Path.Combine(temp.Root, "dot."));
         File.WriteAllBytes(@"\\?\" + Path.Combine(temp.Root, "dot.", "space "), new byte[7]);
 
@@ -163,7 +163,7 @@ public sealed class ApiScannerTests
         Assert.AreEqual(ReparseTags.MountPoint, loop.ReparseTag);
         Assert.AreEqual(0, loop.Allocated);
         Assert.AreEqual(0, result.Tree.GetChildCount(loop.Id));
-        Assert.AreEqual(4000, result.Tree.GetInfo(result.Tree.Root).Logical); // без удвоения
+        Assert.AreEqual(4000, result.Tree.GetInfo(result.Tree.Root).Logical); // no double counting
         Assert.AreEqual(2, result.Statistics.ReparseLinksNotFollowed);
     }
 
@@ -287,15 +287,15 @@ public sealed class ApiScannerTests
 
         var result = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4, CountHardLinks = countLinks, HardLinkMethod = method });
 
-        // NTFS-сжатие: размер на диске из записи каталога корректен, уточнение не нужно.
+        // NTFS compression: the on-disk size from the directory entry is correct, no refinement needed.
         var n = result.Tree.GetInfo(Find(result.Tree, @"c\ntfs.txt"));
         Assert.AreEqual(new FileInfo(ntfs).Length, n.Logical);
         Assert.IsTrue((n.Attributes & FileAttributeBits.Compressed) != 0);
         Assert.IsGreaterThan(0, n.Allocated);
         Assert.IsLessThan(n.Logical / 2, n.Allocated, "NTFS-compressed allocation");
 
-        // WOF/LZX: wof.sys скрывает reparse-точку (нет ни атрибута, ни тега), запись каталога даёт AllocationSize = 0
-        // (проверено 2026-11-21). Размер уточняется отдельным запросом (решение владельца, вариант B).
+        // WOF/LZX: wof.sys hides the reparse point (neither attribute nor tag), the directory entry gives AllocationSize = 0
+        // (verified 2026-11-21). The size is refined by a separate query (owner's decision, option B).
         var l = result.Tree.GetInfo(Find(result.Tree, @"c\lzx.txt"));
         Assert.AreEqual(new FileInfo(lzx).Length, l.Logical);
         Assert.IsFalse(l.IsDirectory);
@@ -305,7 +305,7 @@ public sealed class ApiScannerTests
         Assert.AreEqual(countLinks ? 0 : 1, result.Statistics.AllocationProbes, "only the suspicious file is probed");
         TestContext.WriteLine($"LZX: logical {l.Logical}, allocated {l.Allocated}, attributes 0x{l.Attributes:X}, tag 0x{l.ReparseTag:X8}");
 
-        // Обычный файл не уточняется.
+        // A regular file is not refined.
         Assert.IsGreaterThanOrEqualTo(100_000L, result.Tree.GetInfo(Find(result.Tree, @"c\plain.bin")).Allocated);
     }
 
@@ -402,7 +402,7 @@ public sealed class ApiScannerTests
             progress,
             cts.Token);
 
-        // Результат согласован при любом исходе гонки: агрегаты корня = сумме детей.
+        // The result is consistent whatever the race outcome: root aggregates = sum of children.
         var tree = result.Tree;
         long sum = 0;
         foreach (var child in tree.GetChildren(tree.Root))
@@ -440,7 +440,7 @@ public sealed class ApiScannerTests
         Assert.IsLessThanOrEqualTo(maxReports, reports.Count, $"{reports.Count} reports in {result.Elapsed}");
     }
 
-    /// <summary>IProgress без контекста синхронизации (синхронный вызов).</summary>
+    /// <summary>IProgress without a synchronization context (synchronous call).</summary>
     private sealed class SyncProgress(Action<ScanProgress> handler) : IProgress<ScanProgress>
     {
         public void Report(ScanProgress value) => handler(value);

@@ -23,7 +23,7 @@ public sealed class FormattingTests
     [DataRow(102_400L, "100 KB")]
     [DataRow(1_023_000L, "999 KB")]
     [DataRow(1_024_000L, "0.98 MB")]
-    [DataRow(1_048_064L, "1.00 MB")] // 1023,5 КБ → округление до 1000+ → следующая единица
+    [DataRow(1_048_064L, "1.00 MB")] // 1023.5 KB → rounds to 1000+ → next unit
     [DataRow(429_180_000_000L, "400 GB")]
     [DataRow(1_099_511_627_776L, "1.00 TB")]
     public void Binary_ThreeSignificantDigits_En(long bytes, string expected)
@@ -49,7 +49,7 @@ public sealed class FormattingTests
         var f = new SizeFormatter(["B", "kB", "MB", "GB"], En, SizeUnits.SI);
         Assert.AreEqual("1.00 kB", f.Format(1000));
         Assert.AreEqual("1.50 MB", f.Format(1_500_000));
-        Assert.AreEqual("1000 GB", f.Format(1_000_000_000_000)); // последняя единица — без перехода
+        Assert.AreEqual("1000 GB", f.Format(1_000_000_000_000)); // last unit: no step up
     }
 
     [TestMethod]

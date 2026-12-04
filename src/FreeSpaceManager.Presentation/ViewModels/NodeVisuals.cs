@@ -3,7 +3,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Значки (Segoe Fluent Icons, UX-07) и отображаемые имена узлов.</summary>
+/// <summary>Icons (Segoe Fluent Icons, UX-07) and display names of nodes.</summary>
 public static class NodeVisuals
 {
     public const string FolderGlyph = "";
@@ -13,7 +13,7 @@ public static class NodeVisuals
     public const string LockGlyph = "";
     public const string InfoGlyph = "";
 
-    /// <summary>Порядок: неучтённое → ссылка → облако → недоступная папка → папка → дубликат ссылки → файл.</summary>
+    /// <summary>Order: unaccounted → link → cloud → inaccessible folder → folder → link duplicate → file.</summary>
     public static string Glyph(NodeTraits flags)
     {
         if ((flags & NodeTraits.Virtual) != 0)
@@ -26,7 +26,7 @@ public static class NodeVisuals
             return LinkGlyph;
         }
 
-        // Облачная папка OneDrive (загруженная) — обычная папка; облачный файл и незагруженная папка — облако.
+        // OneDrive cloud folder (downloaded) is a regular folder; a cloud file and a non-downloaded folder are cloud.
         if ((flags & NodeTraits.CloudNotLoaded) != 0 || (flags & (NodeTraits.Cloud | NodeTraits.Directory)) == NodeTraits.Cloud)
         {
             return CloudGlyph;
@@ -40,11 +40,11 @@ public static class NodeVisuals
         return (flags & NodeTraits.HardLinkDup) != 0 ? LinkGlyph : FileGlyph;
     }
 
-    /// <summary>Имя узла; у виртуального узла — локализованное «Системное / неучтённое» (FR-SCAN-10).</summary>
+    /// <summary>Node name; for the virtual node — the localized "System / unaccounted" (FR-SCAN-10).</summary>
     public static string Name(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings) =>
         (flags & NodeTraits.Virtual) != 0 ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
 
-    /// <summary>Подсказка-пояснение для особых узлов или пустая строка.</summary>
+    /// <summary>Explanatory tooltip for special nodes or an empty string.</summary>
     public static string Hint(NodeTraits flags, IStringProvider strings)
     {
         if ((flags & NodeTraits.Virtual) != 0)

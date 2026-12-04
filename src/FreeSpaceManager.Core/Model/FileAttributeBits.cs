@@ -1,6 +1,6 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>Биты FILE_ATTRIBUTE_* (winnt.h) — Core не зависит от Windows API.</summary>
+/// <summary>FILE_ATTRIBUTE_* bits (winnt.h) — Core does not depend on the Windows API.</summary>
 public static class FileAttributeBits
 {
     public const uint ReadOnly = 0x1;
@@ -18,6 +18,6 @@ public static class FileAttributeBits
     public const uint Unpinned = 0x100000;
     public const uint RecallOnDataAccess = 0x400000;
 
-    /// <summary>Атрибуты, при которых файл нельзя открывать даже на чтение атрибутов (FR-SCAN-07).</summary>
+    /// <summary>Attributes for which the file must not be opened even to read attributes (FR-SCAN-07).</summary>
     public const uint NeverOpenMask = RecallOnDataAccess | RecallOnOpen | Offline;
 }
