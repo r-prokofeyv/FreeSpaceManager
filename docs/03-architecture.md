@@ -2,7 +2,7 @@
 
 > Как устроено: платформа, проекты, компоненты, API Windows. Поведение — 02, почему так — 06. Версии пакетов — только `Directory.Packages.props`.
 
-## 1. Платформа
+## §1 Платформа
 - **.NET 10 (LTS)**, `global.json` с `rollForward: latestPatch`. .NET 11 (STS) не использовать.
 - **WinUI 3, Windows App SDK 2.x** (ADR-001). TFM `net10.0-windows10.0.26100.0`, `TargetPlatformMinVersion` `10.0.22621.0` (ADR-002).
 - `win-x64` — основная; `win-arm64` собирается, не тестируется.
@@ -10,7 +10,7 @@
 - `app.manifest`: `asInvoker`, `longPathAware=true`, DPI `PerMonitorV2`.
 - Версия приложения — `Version` в `Directory.Build.props` (NFR-BUILD-01).
 
-## 2. Зависимости
+## §2 Зависимости
 | Пакет | Проект | Зачем |
 |---|---|---|
 | Microsoft.WindowsAppSDK | App | WinUI 3, окна, пикеры, TitleBar |
@@ -26,7 +26,7 @@
 
 **Не используются:** коммерческие чарт-библиотеки, LiveCharts2/ScottPlot (нет sunburst/treemap), Toolkit DataGrid (не портирован в 8.x), XAML `Path` для сегментов, SkiaSharp (CPU-рендер), WinUIEx, `Microsoft.VisualBasic.FileIO` и `SHFileOperation` (ADR-013).
 
-## 3. Проекты
+## §3 Проекты
 - `src/FreeSpaceManager.Core` (`net10.0`, без Windows/WinUI) — модель, агрегация, раскладки, hit-test, категории, политики, нормализация путей, настройки.
 - `src/FreeSpaceManager.Windows` (CsWin32) — сканеры, тома, shell-операции, реестр.
 - `src/FreeSpaceManager.Presentation` (`net10.0`) — ViewModel без типов WinUI; UI-поток, строки, пикер, сбор памяти — через интерфейсы (`IUiDispatcher`, `IStringProvider`, `IFolderPicker`, `IMemoryCompactor`), реализации — в App.
@@ -36,15 +36,15 @@
 
 Зависимости: `App → Presentation → Core`, `App → Windows → Core`. Win2D — только в App.
 
-## 4. Архитектурный стиль
+## §4 Архитектурный стиль
 - **MVVM** (CommunityToolkit.Mvvm), `x:Bind`; code-behind — только рендер и pointer-события диаграммы.
 - **DI**: `Host.CreateApplicationBuilder`; сервисы — интерфейсы в Core/Windows.
 - **Модель и конкурентность:** один писатель — `ModelGate` (удаление, пересканирование поддерева, замена корня); каждая мутация увеличивает `ModelVersion`. Читатели (раскладка, топ файлов, списки) работают в фоне, захватывают версию в начале и отбрасывают результат, если она изменилась (FR-MODEL-01). Писатель применяет изменения, когда активные чтения отменены и завершены (cancel + await); альтернатива — неизменяемый снимок (обосновать в ADR).
 - **UI:** фоновые `Task` с `CancellationToken`, публикация через `DispatcherQueue.TryEnqueue`.
 
-## 5. Компоненты
+## §5 Компоненты
 
-### 5.1 Модель дерева (Core) — `FileTree`
+### §5.1 Модель дерева (Core) — `FileTree`
 Компактное хранение (NFR-PERF-02): массивы узлов кусками ≤ 64 КБ (без LOH), имена — в UTF-16 арене.
 
 | Поле | Тип | Описание |
@@ -66,7 +66,7 @@
 - После скана: атрибуция hard links (FR-SCAN-09) → агрегация → сортировка детей (размер ↓, имя без учёта регистра).
 - Мутации — `src/FreeSpaceManager.Core/Model/FileTree.Mutations.cs`: `RemoveSubtree(NodeId)` (вычитание по предкам, учёт hard links), `ReplaceSubtree(NodeId, FileTree)` (цель сохраняет `NodeId`).
 
-### 5.2 Сканер (Windows) — `IScanner`
+### §5.2 Сканер (Windows) — `IScanner`
 ```csharp
 public interface IScanner
 {
@@ -100,23 +100,23 @@ public interface IScanner
 
 **MftScanner (P2):** `\\.\X:` → `FSCTL_GET_NTFS_VOLUME_DATA` → run-list `$MFT` → чтение крупными блоками → fixups → `$STANDARD_INFORMATION`, `$FILE_NAME` (без DOS-имён), `$DATA`, `$ATTRIBUTE_LIST` → дерево по parent FRN. Только NTFS + админ. Своя реализация (код WinDirStat — GPLv3, не копировать). Обязательный сравнительный тест с ApiScanner.
 
-### 5.3 Тома (Windows) — `IVolumeService`
+### §5.3 Тома (Windows) — `IVolumeService`
 Буквы — `GetLogicalDrives` (мгновенно); сведения — асинхронно, таймаут 3 с на том: `GetDiskFreeSpaceExW`, `GetVolumeInformationW` (ФС, серийный номер, кластер), тип носителя, `GetDriveKind`. Наличие Корзины на томе — для удаления (5.7). «Том недоступен» (NFR-REL-03): `ERROR_NOT_READY`/`ERROR_DEV_NOT_EXIST` при действиях и проверка тома текущего скана раз в 5 с, когда окно активно.
 
-### 5.4 Раскладки (Core, чистые функции)
+### §5.4 Раскладки (Core, чистые функции)
 - **SunburstLayout**: вход — `FileTree`, фокус, режим размера, maxDepth, minAngle; выход — `SunburstSegment[]` (NodeId | агрегат, ring, startAngle, sweep, colorKey) по кольцам, по возрастанию startAngle. Граничные случаи — FR-MODEL-02.
 - **SunburstHitTest**: (x, y) → полярные → кольцо → бинарный поиск по startAngle.
 - **TreemapLayout (P2)**: squarified + cushion; hit-test — спуск по прямоугольникам.
 - **Анимация**: интерполяция двух раскладок по NodeId; появляющиеся/исчезающие сегменты — из/в нулевую дугу родителя; клики во время анимации игнорируются.
 
-### 5.5 Рендеринг (App) — Win2D
+### §5.5 Рендеринг (App) — Win2D
 - `CanvasControl` + `Invalidate()`; на время анимации — `CompositionTarget.Rendering` (или `CanvasAnimatedControl` — выбрать по замеру).
 - Статика колец — в `CanvasCommandList`, поверх — hover/selection.
 - Сегменты < 0,3 px не рисуются; текст — `CanvasTextLayout` с проверкой вмещаемости (FR-VIZ-06).
 - Палитры — `ChartPalette` (Core) по теме/HC; смена темы → перерисовка. Потеря устройства (`CreateResources`), DPI.
 - Доступность (P1): `AutomationProperties.Name` + `RaiseNotificationEvent` при смене выделения (FR-VIZ-07).
 
-### 5.6 Категории (Core) — `FileCategoryClassifier`
+### §5.6 Категории (Core) — `FileCategoryClassifier`
 Порядок классификации — FR-LIST-03. `categories.json` — embedded resource: `version`, цвет категории, расширения. Стартовый набор (расширить до ~300, владелец проверяет):
 | Категория | Примеры |
 |---|---|
@@ -134,7 +134,7 @@ public interface IScanner
 
 Fallback `AssocGetPerceivedType` — в Windows-слое, кэш на расширение.
 
-### 5.7 Shell-операции (Windows) — `IShellService`
+### §5.7 Shell-операции (Windows) — `IShellService`
 Все вызовы — на выделенном STA-потоке с очередью сообщений (`StaThread`).
 
 | Операция | API |
@@ -154,10 +154,10 @@ Fallback `AssocGetPerceivedType` — в Windows-слое, кэш на расши
 5. **Страховка:** в `IFileOperationProgressSink.PreDeleteItem(dwFlags, item)` нет `TSF_DELETE_RECYCLE_IF_POSSIBLE` (0x80) → вернуть `COPYENGINE_E_USER_CANCELLED`. Это останавливает **весь остаток** операции (ADR-013), поэтому операция повторяется без этого объекта, а он — в итог «не удалось: Корзина недоступна».
 6. **Итог** — по объектам из `PostDeleteItem(hrDelete, psiNewlyCreated)`, а не по `PerformOperations`. Успех — `SUCCEEDED(hrDelete)` (не `== S_OK`: при перемещении приходит `0x00270008`): `psiNewlyCreated != null` → в Корзине; без него → уничтожено — ошибка страховки, лог Error. Неуспех (занят — `0x80270027`, нет прав) → «Не удалось удалить» с текстом Windows. Отмена пользователем — через sink между объектами.
 
-### 5.8 Защищённые пути (Core) — `DeletionPolicy`
+### §5.8 Защищённые пути (Core) — `DeletionPolicy`
 Чистая функция `Evaluate(canonicalPath, attributes, KnownPaths) → Allow | Warn(reason) | Block(reason, hint)`. Списки — FR-ACT-08. `KnownPaths` (Windows, профили, Known Folders, папки приложения и данных) — из Windows-слоя (`SHGetKnownFolderPath`, `ProfileList` в реестре — только чтение). Канонизация — `PathCanonicalizer` (Windows): `GetFinalPathNameByHandleW` + `GetLongPathNameW`, регистр, завершающие символы.
 
-### 5.9 Интеграция с Проводником (Windows) — `IExplorerIntegration`
+### §5.9 Интеграция с Проводником (Windows) — `IExplorerIntegration`
 Источник истины по ключам реестра; читать и писать — только их. Для каждого `<base>` из `Directory`, `Directory\Background`, `Drive`:
 ```
 HKCU\Software\Classes\<base>\shell\FreeSpaceManager
@@ -168,16 +168,16 @@ HKCU\Software\Classes\<base>\shell\FreeSpaceManager
 ```
 Для диска приходит `C:"` → нормализуется (FR-SCAN-02). Регистрация/снятие — из настроек и CLI (FR-INT-01); при смене языка — перерегистрация.
 
-### 5.10 Настройки и язык
+### §5.10 Настройки и язык
 Настройки — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Язык: `ApplicationLanguages.PrimaryLanguageOverride` задаётся **при каждом старте до загрузки ресурсов** (в unpackaged не сохраняется); смена — после перезапуска.
 
-### 5.11 Логирование и ошибки
+### §5.11 Логирование и ошибки
 Serilog → `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-{pid}-.log` (файл на процесс, ротация по дням и 5 МБ, 10 файлов; при старте удалять старше 14 дней). Уровень Information; полные пути — только Debug. Глобальные обработчики `Application.UnhandledException`, `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` → лог + `ContentDialog`. Диагностика: `FSM_UI_LAG_PROBE=1` — детектор задержек UI-потока, `FSM_LOG_DEBUG=1` — уровень Debug.
 
-## 6. Внутренние под-бюджеты
+## §6 Внутренние под-бюджеты
 Пользовательские бюджеты — NFR-PERF (02). Ориентиры: hit-test ≤ 0,1 мс; `CanvasCommandList` после смены фокуса ≤ 16 мс; прогресс ≤ 10 раз/с.
 
-## 7. Известные ограничения
+## §7 Известные ограничения
 - Под админом drag&drop из Проводника и `StartDragAsync` не работают (UIPI); старые `Windows.Storage.Pickers` — тоже, поэтому только `Microsoft.Windows.Storage.Pickers`.
 - Shell API ненадёжны для путей ≥ 260 и имён с точкой/пробелом в конце → удаление недоступно (5.7 п. 3), остальные действия при отказе показывают причину.
 - Удаление в Корзину не освобождает место до её очистки (ADR-010).
