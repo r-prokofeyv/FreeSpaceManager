@@ -7,7 +7,7 @@
     xmlns:b="using:FreeSpaceManager.App.Behaviors"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
 
-    <!-- Основное окно (04 §2): навигация, дерево | диаграмма (I3) | детали, статус-бар; InfoBar ошибок (04 §2.3). -->
+    <!-- Основное окно (UX-02): навигация, дерево | диаграмма (I3) | детали, статус-бар; InfoBar ошибок (UX-05). -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -64,7 +64,7 @@
             </Button>
         </Grid>
 
-        <!-- InfoBar под навигацией (04 §2.3). -->
+        <!-- InfoBar под навигацией (UX-05). -->
         <StackPanel Grid.Row="1" Padding="8,0" Spacing="4">
             <!-- Действие с файлом не удалось (FR-ACT-01..04): причина от Windows. -->
             <InfoBar
@@ -206,7 +206,7 @@
 
             <tk:GridSplitter x:Name="TreeSplitter" Grid.Column="1" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
-            <!-- Зона диаграммы (sunburst — I3). Пока — сводка фокуса, как центр диаграммы (04 §3). -->
+            <!-- Зона диаграммы (sunburst — I3). Пока — сводка фокуса, как центр диаграммы (UX-06). -->
             <StackPanel
                 Grid.Column="2"
                 HorizontalAlignment="Center"
@@ -228,7 +228,7 @@
 
             <tk:GridSplitter Grid.Column="3" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
-            <!-- Детали: карточка «Выделено» (04 §2), «Содержимое» (FR-LIST-01). Остальные вкладки — I4. -->
+            <!-- Детали: карточка «Выделено» (UX-02), «Содержимое» (FR-LIST-01). Остальные вкладки — I4. -->
             <Grid Grid.Column="4" Padding="0,0,8,0" RowSpacing="4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -236,7 +236,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <!-- Карточка «Выделено»: имя, размер, файлов, дата; действия FR-ACT-01..04 и их клавиши (04 §6). -->
+                <!-- Карточка «Выделено»: имя, размер, файлов, дата; действия FR-ACT-01..04 и их клавиши (UX-09). -->
                 <Border
                     Margin="0,4,0,0"
                     Padding="12,8"
@@ -408,7 +408,7 @@
             </Grid>
         </Grid>
 
-        <!-- Статус-бар (04 §2): итоги скана, ⚠ ошибки доступа со списком (FR-SCAN-05). «Отложенное» — I5. -->
+        <!-- Статус-бар (UX-02): итоги скана, ⚠ ошибки доступа со списком (FR-SCAN-05). «Отложенное» — I5. -->
         <Grid Grid.Row="3" Padding="12,4" ColumnSpacing="12" Background="{ThemeResource LayerFillColorDefaultBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

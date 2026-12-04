@@ -17,7 +17,7 @@ using Serilog.Events;
 
 namespace FreeSpaceManager.App.Services;
 
-/// <summary>DI-хост и логирование (03 §4, §5.11).</summary>
+/// <summary>DI-хост и логирование (ARC-04, ARC-15).</summary>
 internal static class AppHost
 {
     private const int RetainedLogFiles = 10;

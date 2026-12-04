@@ -132,7 +132,7 @@ public sealed partial class ContentListViewModel : ObservableObject
 
     public NodeId Focus { get; private set; } = NodeId.None;
 
-    /// <summary>Выбранные строки в порядке списка (множественный выбор, 04 §5: действия над выделением).</summary>
+    /// <summary>Выбранные строки в порядке списка (множественный выбор, UX-08: действия над выделением).</summary>
     public IReadOnlyList<ContentRowViewModel> SelectedRows { get; private set; } = [];
 
     /// <summary>Изменился <see cref="SelectedRows"/>.</summary>
@@ -212,7 +212,7 @@ public sealed partial class ContentListViewModel : ObservableObject
 
     public async void SortByModified() => await SortByAsync(ContentSortColumn.Modified);
 
-    /// <summary>Двойной клик / Enter (04 §6): папка → фокус; файл → «Открыть» (FR-ACT-01).</summary>
+    /// <summary>Двойной клик / Enter (UX-09): папка → фокус; файл → «Открыть» (FR-ACT-01).</summary>
     public void Activate(ContentRowViewModel? row)
     {
         row ??= SelectedItem;

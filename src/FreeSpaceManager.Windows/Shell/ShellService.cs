@@ -13,7 +13,7 @@ using Windows.Win32.UI.Shell.Common;
 namespace FreeSpaceManager.Windows.Shell;
 
 /// <summary>
-/// Shell-операции (03 §5.7): Открыть, Показать в Проводнике, Свойства. Все вызовы — на выделенном STA-потоке.
+/// Shell-операции (ARC-11): Открыть, Показать в Проводнике, Свойства. Все вызовы — на выделенном STA-потоке.
 /// Файлы с доступом к данным приложение не открывает (NFR-SAFE-01): объект передаётся Windows.
 /// </summary>
 public sealed unsafe class ShellService : IShellService, IDisposable
@@ -154,7 +154,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
         return hr;
     }
 
-    /// <summary>Запасной путь (03 §5.7): <c>explorer.exe /select,"path"</c>.</summary>
+    /// <summary>Запасной путь (ARC-11): <c>explorer.exe /select,"path"</c>.</summary>
     private static ShellOutcome ExplorerFallback(string path, int error)
     {
         try

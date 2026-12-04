@@ -20,7 +20,7 @@ public enum VolumeCardState
     Unavailable = 3,
 }
 
-/// <summary>Карточка тома на стартовом экране (04 §2.1, FR-SCAN-01).</summary>
+/// <summary>Карточка тома на стартовом экране (UX-03, FR-SCAN-01).</summary>
 public sealed partial class VolumeItemViewModel : ObservableObject
 {
     private readonly DisplayContext _display;

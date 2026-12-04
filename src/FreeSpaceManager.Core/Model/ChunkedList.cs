@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
-/// Растущий массив из чанков ≤ 64 КБ: без копирования при росте и без фрагментации LOH (03 §5.1).
+/// Растущий массив из чанков ≤ 64 КБ: без копирования при росте и без фрагментации LOH (ARC-05).
 /// Не потокобезопасен.
 /// </summary>
 internal sealed class ChunkedList<T>

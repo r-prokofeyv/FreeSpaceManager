@@ -44,7 +44,7 @@ public static class ReparseTags
 }
 
 /// <summary>
-/// Таблица обхода reparse-точек и облачных объектов — 03 §5.2 (FR-SCAN-06, FR-SCAN-07, ADR-014). Чистые функции.
+/// Таблица обхода reparse-точек и облачных объектов — ARC-06 (FR-SCAN-06, FR-SCAN-07, ADR-014). Чистые функции.
 /// </summary>
 public static class ReparsePolicy
 {
@@ -85,7 +85,7 @@ public static class ReparsePolicy
 
     /// <summary>
     /// Можно ли открыть файл (только FILE_READ_ATTRIBUTES / по имени) для подсчёта жёстких ссылок:
-    /// только обычные файлы — не каталоги, не reparse-точки, не облачные (FR-SCAN-07, 03 §5.2).
+    /// только обычные файлы — не каталоги, не reparse-точки, не облачные (FR-SCAN-07, ARC-06).
     /// </summary>
     public static bool MayQueryLinkCount(uint attributes) =>
         (attributes & (FileAttributeBits.Directory | FileAttributeBits.ReparsePoint | FileAttributeBits.NeverOpenMask)) == 0;

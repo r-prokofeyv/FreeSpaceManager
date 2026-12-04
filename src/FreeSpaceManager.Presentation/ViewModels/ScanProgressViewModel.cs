@@ -6,7 +6,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Экран прогресса (04 §2.2, FR-SCAN-03): счётчики, объём, время, текущий каталог, «Отмена».</summary>
+/// <summary>Экран прогресса (UX-04, FR-SCAN-03): счётчики, объём, время, текущий каталог, «Отмена».</summary>
 public sealed partial class ScanProgressViewModel : ObservableObject
 {
     /// <summary>Длина текущего пути до обрезки в середине (полный путь — в подсказке).</summary>
@@ -34,7 +34,7 @@ public sealed partial class ScanProgressViewModel : ObservableObject
     [ObservableProperty]
     public partial string ElapsedText { get; private set; } = string.Empty;
 
-    /// <summary>Текущий каталог, обрезанный в середине (04 §2.2).</summary>
+    /// <summary>Текущий каталог, обрезанный в середине (UX-04).</summary>
     [ObservableProperty]
     public partial string CurrentPathText { get; private set; } = string.Empty;
 

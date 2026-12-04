@@ -6,7 +6,7 @@
     xmlns:vm="using:FreeSpaceManager.Presentation.ViewModels"
     xmlns:b="using:FreeSpaceManager.App.Behaviors">
 
-    <!-- Стартовый экран (04 §2.1): тома (FR-SCAN-01), «Анализировать папку…», поле пути, зона drop (FR-SCAN-02). -->
+    <!-- Стартовый экран (UX-03): тома (FR-SCAN-01), «Анализировать папку…», поле пути, зона drop (FR-SCAN-02). -->
     <ScrollViewer>
         <StackPanel MaxWidth="1040" Padding="24,16,24,24" Spacing="16">
             <TextBlock x:Uid="Start_Title" Style="{StaticResource SubtitleTextBlockStyle}" />

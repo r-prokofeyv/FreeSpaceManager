@@ -1,6 +1,6 @@
 namespace FreeSpaceManager.Core.Scanning;
 
-/// <summary>Степень параллелизма по типу носителя (03 §5.2).</summary>
+/// <summary>Степень параллелизма по типу носителя (ARC-06).</summary>
 public static class ScanParallelism
 {
     public const int MaxLocal = 16;

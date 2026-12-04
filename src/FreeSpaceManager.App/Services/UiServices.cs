@@ -28,7 +28,7 @@ internal sealed class ResourceStringProvider : IStringProvider
 }
 
 /// <summary>
-/// «Папка…» — <c>Microsoft.Windows.Storage.Pickers.FolderPicker</c> (работает и unpackaged, и под админом — 03 §7).
+/// «Папка…» — <c>Microsoft.Windows.Storage.Pickers.FolderPicker</c> (работает и unpackaged, и под админом — ARC-17).
 /// Окно-владелец задаётся после создания главного окна.
 /// </summary>
 internal sealed class FolderPickerService : IFolderPicker

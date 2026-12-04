@@ -1,6 +1,6 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>Жёсткие ссылки (FR-SCAN-09) и мутации модели (03 §5.1).</summary>
+/// <summary>Жёсткие ссылки (FR-SCAN-09) и мутации модели (ARC-05).</summary>
 public sealed partial class FileTree
 {
     private readonly List<List<int>> _linkGroups = [];

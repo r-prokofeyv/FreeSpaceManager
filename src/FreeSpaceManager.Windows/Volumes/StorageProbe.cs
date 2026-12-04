@@ -9,7 +9,7 @@ using Windows.Win32.System.Ioctl;
 namespace FreeSpaceManager.Windows.Volumes;
 
 /// <summary>
-/// Тип носителя тома для выбора параллелизма (03 §5.2): <c>IOCTL_STORAGE_QUERY_PROPERTY(StorageDeviceSeekPenaltyProperty)</c>
+/// Тип носителя тома для выбора параллелизма (ARC-06): <c>IOCTL_STORAGE_QUERY_PROPERTY(StorageDeviceSeekPenaltyProperty)</c>
 /// на хэндле тома с доступом 0 (без доступа к данным). При ошибке — <see cref="StorageKind.Unknown"/> (= как SSD).
 /// </summary>
 internal static unsafe class StorageProbe

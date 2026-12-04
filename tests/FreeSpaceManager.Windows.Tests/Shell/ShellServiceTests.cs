@@ -4,8 +4,8 @@ using FreeSpaceManager.Windows.Shell;
 namespace FreeSpaceManager.Windows.Tests.Shell;
 
 /// <summary>
-/// Выделенный STA-поток shell-операций (03 §5.7). Реальные вызовы shell открывают окна (Проводник, свойства,
-/// программы) — они проверяются вручную (<c>docs/checklists/i3-actions.md</c>), не автотестами.
+/// Выделенный STA-поток shell-операций (ARC-11). Реальные вызовы shell открывают окна (Проводник, свойства,
+/// программы) — они проверяются вручную (<c>docs/checklists/file-actions.md</c>), не автотестами.
 /// </summary>
 [TestClass]
 public sealed class StaThreadTests

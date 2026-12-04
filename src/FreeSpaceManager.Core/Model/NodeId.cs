@@ -1,7 +1,7 @@
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
-/// Стабильная ссылка на узел <see cref="FileTree"/> (03 §5.1, ADR-016): индекс слота + generation.
+/// Стабильная ссылка на узел <see cref="FileTree"/> (ARC-05, ADR-016): индекс слота + generation.
 /// Ссылка недействительна, если слот освобождён (generation изменился).
 /// </summary>
 public readonly record struct NodeId(int Index, int Generation)

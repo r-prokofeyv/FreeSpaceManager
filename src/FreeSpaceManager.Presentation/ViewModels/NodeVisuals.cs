@@ -3,7 +3,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Значки (Segoe Fluent Icons, 04 §4) и отображаемые имена узлов.</summary>
+/// <summary>Значки (Segoe Fluent Icons, UX-07) и отображаемые имена узлов.</summary>
 public static class NodeVisuals
 {
     public const string FolderGlyph = "";

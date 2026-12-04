@@ -6,7 +6,7 @@ using T = FreeSpaceManager.Core.Scanning.ReparseTags;
 
 namespace FreeSpaceManager.Core.Tests.Scanning;
 
-/// <summary>Таблица 03 §5.2 «тег → поведение» на синтетических данных (FR-SCAN-06 КП2, FR-SCAN-07).</summary>
+/// <summary>Таблица ARC-06 «тег → поведение» на синтетических данных (FR-SCAN-06 КП2, FR-SCAN-07).</summary>
 [TestClass]
 public sealed class ReparsePolicyTests
 {
