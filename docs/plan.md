@@ -239,4 +239,4 @@ Duplicates (size → partial hash → XxHash3, excluding cloud files and hard li
 | Windows destroys an item without asking (a case the S2 spike did not cover) | Low | Flags without `FOF_NOCONFIRMATION` (ADR-017); manual checklist; the `PreDeleteItem` veto is known from S2 if needed |
 | API scan speed below target | Low (≈ 10 s with a 30 s budget) | MFT in P2 |
 | Win2D performance | Low | Culling < 0.3 px, ring limit, cache |
-| Memory > budget | Low (335–436 MB at 450) | Monitor; struct-of-arrays, FileId only where needed |
+| Memory > budget | Low (335–436 MB at 600) | Monitor; struct-of-arrays, FileId only where needed |

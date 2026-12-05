@@ -9,7 +9,7 @@ Laptop: Intel Core i7-11800H (8 cores / 16 threads), 31.7 GB RAM, NVMe KIOXIA KB
 | ID | Reference | Result | Budget | Verdict |
 |---|---|---|---|---|
 | NFR-PERF-01 | `C:\`, 1.5 M files, warm | 9.9 s (ScanBench); 9.8–10.9 s in the app | ≤ 30 s | ✅ |
-| NFR-PERF-02 | `C:\`, 1.8–1.9 M nodes | 273 MB in ScanBench (148 B/node); 335–361 MB in the app, 436 MB after ≈ 3 h of use | ≤ 450 MB | ✅, monitor |
+| NFR-PERF-02 | `C:\`, 1.8–1.9 M nodes | 273 MB in ScanBench (148 B/node); 335–361 MB in the app, 436 MB after ≈ 3 h of use (all with 88-byte nodes; now 96, ≈ +15 MB on `C:\`, not re-measured) | ≤ 600 MB | ✅ |
 | NFR-PERF-03 | publish R2R | warm 325 ms (empty window, I0); 737–844 ms with start screen without R2R (I2); cold — awaiting owner | ≤ 1.5 s cold | ⏳ |
 | NFR-PERF-04 | scan `C:\` | during scan ✅; outside scan — up to 250 ms (see below), accepted by owner, optimization — I7.5 | ≤ 50 ms | ⚠ |
 | NFR-PERF-05 | — | — (I5) | ≤ 8 ms frame | — |

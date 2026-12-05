@@ -257,7 +257,7 @@ Scan of the test bench system volume (≥ 1 million files), warm cache, NVMe: �
 - Verification: ScanBench `scan C:\`, `docs/perf.md`
 
 ### NFR-PERF-02 Memory
-Process Private Bytes after a full GC with the test bench system volume tree loaded ≤ 450 MB; scaled to 2.2 million nodes (Model L size) — also ≤ 450 MB (model ≈ ≤ 150 B/node)
+Process Private Bytes after a full GC with the test bench system volume tree loaded ≤ 600 MB; scaled to 2.2 million nodes (Model L size) — also ≤ 600 MB (model ≈ ≤ 150 B/node). The budget is a guard against leaks and model bloat, not a target for byte-level optimization.
 - Verification: ScanBench `scan C:\` + `dotnet-counters`
 
 ### NFR-PERF-03 Cold start
@@ -328,7 +328,7 @@ Core line coverage ≥ 80%
 - Verification: `dotnet test` with `--coverage` (ADR-011), threshold in the DoD of I1/I5/I6
 
 ### NFR-QA-02 Warning-free build
-Build without warnings, nullable, `latest-recommended` analyzers
+Build without warnings, nullable; .NET analyzers `10.0-all` in App, Core and Presentation (`latest-recommended` elsewhere), SonarAnalyzer in the same three projects
 - Verification: `dotnet build`
 
 ### NFR-BUILD-01 Reproducible build

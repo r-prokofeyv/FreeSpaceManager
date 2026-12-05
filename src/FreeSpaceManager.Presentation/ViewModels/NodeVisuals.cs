@@ -41,12 +41,17 @@ public static class NodeVisuals
     }
 
     /// <summary>Node name; for the virtual node — the localized "System / unaccounted" (FR-SCAN-10).</summary>
-    public static string Name(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings) =>
-        (flags & NodeTraits.Virtual) != 0 ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
+    public static string Name(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        ArgumentNullException.ThrowIfNull(strings);
+        return (flags & NodeTraits.Virtual) != 0 ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
+    }
 
     /// <summary>Explanatory tooltip for special nodes or an empty string.</summary>
     public static string Hint(NodeTraits flags, IStringProvider strings)
     {
+        ArgumentNullException.ThrowIfNull(strings);
         if ((flags & NodeTraits.Virtual) != 0)
         {
             return strings.GetString("Node_UnaccountedHint");

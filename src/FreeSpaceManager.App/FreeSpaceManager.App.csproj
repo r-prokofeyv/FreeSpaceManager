@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- WinUI 3, unpackaged, self-contained (ARC-01, ADR-003). Created by hand: there is no dotnet new template for WinUI. -->
   <PropertyGroup>
+    <!-- Pinned: "latest" would follow the installed SDK and could break the build. -->
+    <AnalysisLevel>10.0-all</AnalysisLevel>
+    <!-- CA5392 comes only from a source file of the Windows App SDK package; .editorconfig cannot reach it. -->
+    <NoWarn>$(NoWarn);CA5392</NoWarn>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>

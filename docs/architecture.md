@@ -57,7 +57,7 @@ Compact storage (NFR-PERF-02): node arrays in chunks ≤ 64 KB (no LOH), names �
 | ReparseTag | `uint` | 0 if none |
 | FileId | `UInt128` or a separate table | hard links |
 | LastWrite | `long` | FILETIME |
-| Traits | `ushort` | IsDir, Incomplete, IsReparse, IsCloud, IsCloudNotLoaded, IsHardLinkDup, IsVirtual |
+| Traits | `NodeTraits` (`int`) | IsDir, Incomplete, IsReparse, IsCloud, IsCloudNotLoaded, IsHardLinkDup, IsVirtual |
 
 - **`NodeId`** = (index, generation); invalid if the slot is freed or generation does not match. Deleted slots are not reused until a full F5 (ADR-016).
 - Child index > parent index → aggregation in a single bottom-up pass. Full path — via the parent chain.

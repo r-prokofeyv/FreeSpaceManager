@@ -569,3 +569,21 @@ dotnet_diagnostic.S107.severity = warning
 dotnet_diagnostic.S1067.severity = warning
 # Methods and properties should not be too complex
 dotnet_diagnostic.S1541.severity = warning
+
+# .NET analyzers (AnalysisLevel 10.0-all in App, Core, Presentation): rules that do not fit.
+
+# CA2007: view models and UI code must resume on the UI thread, so ConfigureAwait(false) would be a bug.
+[src/{FreeSpaceManager.App,FreeSpaceManager.Presentation}/**.cs]
+dotnet_diagnostic.CA2007.severity = none
+
+# An application, not a library: XAML types are public (CA1515), the DI container creates the classes (CA1812),
+# "App" is the WinUI convention (CA1724).
+[src/FreeSpaceManager.App/**.cs]
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1724.severity = none
+
+# The allocation-free child enumerator: nested on purpose, never compared.
+[src/FreeSpaceManager.Core/Model/FileTree.cs]
+dotnet_diagnostic.CA1034.severity = none
+dotnet_diagnostic.CA1815.severity = none
