@@ -58,7 +58,8 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 
 ## UX-08 Deletion (as in File Explorer, ADR-017)
 - "Delete" — button on the "Selection" card, menu item, Del; acts on the current selection.
-- **No own dialog:** confirmation (if the user turned it on in File Explorer), progress, "File in use", "Delete permanently?" — Windows windows owned by the main window.
+- **Windows windows:** confirmation (if the user turned it on in File Explorer), progress, "File in use", "Delete permanently?" — owned by the main window.
+- **Own dialog only when the Windows confirmation is off** (ADR-019): "Delete?" — file or folder name ("with everything in it", file count), size, full path; several items — count, total size, up to 5 paths. Buttons "Delete" / "Cancel" (default).
 - **Unavailable:** for the scan root (hint "analyze its parent folder"); while a deletion is running — all actions and F5.
 - **After** (InfoBar Success): "Moved 18.4 GB to the Recycle Bin. The space will be freed after the Recycle Bin is emptied. [Open Recycle Bin]"; plus "Deleted permanently: Y." and "Not deleted: N items." when that happened. Nothing went (the user said "No") — no message.
 

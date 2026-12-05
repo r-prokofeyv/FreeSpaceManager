@@ -33,6 +33,8 @@ MsgWaitForMultipleObjectsEx
 PeekMessage
 TranslateMessage
 DispatchMessage
+SHGetSetSettings
+SSF_MASK
 ShellExecuteEx
 SHELLEXECUTEINFOW
 SHParseDisplayName

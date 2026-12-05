@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.Storage;
 using Windows.System;
 
@@ -285,7 +286,8 @@ public static class SelectionBehaviors
         }
 
         list.GotFocus += (_, _) => GetResults(list)?.ActivatePane(GetPane(list));
-        list.ContextRequested += OnContextRequested;
+        // handledEventsToo: the list's ContextFlyout marks the event handled first, so "+=" would never be called.
+        list.AddHandler(UIElement.ContextRequestedEvent, new TypedEventHandler<UIElement, ContextRequestedEventArgs>(OnContextRequested), true);
     }
 
     /// <summary>Right click, Menu, Shift+F10: the menu applies to the row under the pointer (as in File Explorer).</summary>
@@ -297,9 +299,11 @@ public static class SelectionBehaviors
         }
 
         var container = FindContainer(args.OriginalSource as DependencyObject, list);
-        if (container is not null && list.ItemFromContainer(container) is { } item && !list.SelectedItems.Contains(item))
+        // SelectedRanges, not SelectedItems: thousands of selected rows must not stall the UI (NFR-PERF-04).
+        int index = container is null ? -1 : list.IndexFromContainer(container);
+        if (index >= 0 && !list.SelectedRanges.Any(r => index >= r.FirstIndex && index <= r.LastIndex))
         {
-            list.SelectedItem = item;
+            list.SelectedItem = list.ItemFromContainer(container);
         }
 
         GetResults(list)?.ActivatePane(GetPane(list));
