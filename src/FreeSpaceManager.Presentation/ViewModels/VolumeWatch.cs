@@ -37,7 +37,7 @@ public sealed partial class VolumeWatch : ObservableObject, IDisposable
     }
 
     /// <summary>A watch that never probes (results screen without a volume, navigation tests).</summary>
-    internal static VolumeWatch None => new(null, null, TimeProvider.System, null, null);
+    internal static VolumeWatch CreateNone() => new(null, null, TimeProvider.System, null, null);
 
     /// <summary>The volume is gone: file actions are disabled, the InfoBar is shown (UX-05).</summary>
     [ObservableProperty]

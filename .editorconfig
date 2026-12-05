@@ -577,11 +577,12 @@ dotnet_diagnostic.S1541.severity = warning
 dotnet_diagnostic.CA2007.severity = none
 
 # An application, not a library: XAML types are public (CA1515), the DI container creates the classes (CA1812),
-# "App" is the WinUI convention (CA1724).
+# "App" is the WinUI convention (CA1724, MA0049).
 [src/FreeSpaceManager.App/**.cs]
 dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1812.severity = none
 dotnet_diagnostic.CA1724.severity = none
+dotnet_diagnostic.MA0049.severity = none
 
 # Win32/COM interop is the purpose of this project (ADR-008): "unsafe" is expected in it.
 [src/FreeSpaceManager.Windows/**.cs]
@@ -593,6 +594,14 @@ dotnet_diagnostic.S6640.severity = none
 dotnet_diagnostic.IDE0039.severity = silent
 dotnet_diagnostic.IDE0045.severity = silent
 dotnet_diagnostic.IDE0046.severity = silent
+
+# VSTHRD003 guards against JoinableTaskFactory deadlocks; the app has no JTF and never blocks the UI thread on a task (ARC-04).
+dotnet_diagnostic.VSTHRD003.severity = none
+# MA0006: string == is always ordinal in C#; spelling out string.Equals adds nothing.
+dotnet_diagnostic.MA0006.severity = none
+# Method length: 80 lines, the same limit as Sonar S138. Warnings fail the build (TreatWarningsAsErrors).
+dotnet_diagnostic.MA0051.severity = warning
+MA0051.maximum_lines_per_method = 80
 
 # The platform attribute comes from the "-windows" target framework; the tests run on Windows only.
 [tests/**.cs]

@@ -24,9 +24,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly FileActionServices _actions;
     private readonly FileCategoryClassifier _categories;
     private readonly DisplayContext _display;
-#pragma warning disable CA2213 // Not owned: TryScanAsync disposes it with "using"; Dispose only cancels.
-    private CancellationTokenSource? _scanCts;
-#pragma warning restore CA2213
+    private CancellationTokenSource? _scanCts; // the running scan's cancellation; released when the scan ends
+    private VolumeWatch? _volumeWatch; // the results screen's watch; released together with the results
     private string? _lastScanPath;
     private bool _windowActive;
 
@@ -65,7 +64,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void SetWindowActive(bool active)
     {
         _windowActive = active;
-        Results?.Volume.SetWindowActive(active);
+        _volumeWatch?.SetWindowActive(active);
     }
 
     /// <summary>Scan options (hard link accounting is off by default — ADR-007; settings — I6).</summary>
@@ -111,7 +110,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnActionsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SelectionActionsViewModel.IsDeleting))
+        if (string.Equals(e.PropertyName, nameof(SelectionActionsViewModel.IsDeleting), StringComparison.OrdinalIgnoreCase))
         {
             OnPropertyChanged(nameof(CanRescan));
         }
@@ -181,8 +180,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         // The old tree is discarded before the scan: memory is released, collection happens after the scan (perf.md, I1 item 9).
         var previousTree = WeakTreeOf(Results);
-        Results?.Detach();
-        Results = null;
+        DiscardResults();
         Progress.Reset(path);
         Screen = AppScreen.Scanning;
 
@@ -228,20 +226,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Runs the scanner with progress and cancellation; <see langword="null"/> — it failed, the error is shown.</summary>
     private async Task<ScanResult?> TryScanAsync(string path)
     {
-        using var cts = new CancellationTokenSource();
-        _scanCts = cts;
+        _scanCts?.Dispose();
+        _scanCts = new CancellationTokenSource();
+        var token = _scanCts.Token;
         var progress = new LatestValueProgress<ScanProgress>(_dispatcher, Progress.Apply);
         ScanResult result;
         try
         {
             var options = ScanOptions;
             // Task.Run: detecting the media type and starting threads must not run on the UI thread (UNC may respond slowly).
-            result = await Task.Run(() => _scanner.ScanAsync(new ScanTarget(path), options, progress, cts.Token), CancellationToken.None);
+            result = await Task.Run(() => _scanner.ScanAsync(new ScanTarget(path), options, progress, token), CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             progress.Stop();
-            _scanCts = null;
+            ReleaseScanCancellation();
             _log.ScanFailed(ex);
             Screen = AppScreen.Start;
             ShowStartError(_display.Strings.Format("ScanError_Failed", ex.Message));
@@ -249,9 +248,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         progress.Stop();
-        _scanCts = null;
+        ReleaseScanCancellation();
         _log.ScanCompleted(result);
         return result;
+    }
+
+    /// <summary>The scan is over: "Cancel" has nothing to cancel any more.</summary>
+    private void ReleaseScanCancellation()
+    {
+        _scanCts?.Dispose();
+        _scanCts = null;
     }
 
     private async Task ShowRootErrorAsync(string path, ScanResult result)
@@ -264,9 +270,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ShowResults(ScanResult result, string? watchRoot)
     {
-        var volume = new VolumeWatch(_volumes, watchRoot, TimeProvider, _dispatcher, _actions.Log);
-        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, volume, _categories);
-        volume.SetWindowActive(_windowActive);
+        _volumeWatch?.Dispose();
+        _volumeWatch = new VolumeWatch(_volumes, watchRoot, TimeProvider, _dispatcher, _actions.Log);
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, _volumeWatch, _categories);
+        _volumeWatch.SetWindowActive(_windowActive);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);
     }
@@ -316,8 +323,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Results?.Detach();
-        Results = null;
+        DiscardResults();
         Screen = AppScreen.Start;
         _ = Start.LoadVolumesAsync();
         await Task.Run(_compactor.Compact, CancellationToken.None);
@@ -337,9 +343,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        Results?.Volume.Dispose();
+        _volumeWatch?.Dispose();
         _scanCts?.Cancel();
-        Start.CancelLoading();
+        _scanCts?.Dispose();
+        Start.Dispose();
+    }
+
+    /// <summary>The result is discarded (new scan, return to start): the tree and the volume watch are released.</summary>
+    private void DiscardResults()
+    {
+        Results?.Detach();
+        Results = null;
+        _volumeWatch?.Dispose();
+        _volumeWatch = null;
     }
 
     private async Task ApplyUnaccountedAsync(ScanResult result, string volumeRoot)

@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 # Local
 .claude/settings.local.json
 artifacts/
+
+# SonarScanner for .NET working directory
+.sonarqube/

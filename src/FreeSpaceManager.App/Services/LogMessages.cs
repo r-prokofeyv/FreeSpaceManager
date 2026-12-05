@@ -13,6 +13,9 @@ internal static partial class LogMessages
     [LoggerMessage(EventId = 3, Level = LogLevel.Critical, Message = "Unhandled exception ({Source})")]
     public static partial void UnhandledException(ILogger logger, string source, Exception? exception);
 
+    [LoggerMessage(EventId = 4, Level = LogLevel.Warning, Message = "Error dialog not shown (another dialog is open)")]
+    public static partial void ErrorDialogNotShown(ILogger logger, Exception exception);
+
     [LoggerMessage(EventId = 10, Level = LogLevel.Information, Message = "Scan started: volume root {IsVolumeRoot}, UNC {IsUnc}")]
     public static partial void ScanStarted(ILogger logger, bool isVolumeRoot, bool isUnc);
 

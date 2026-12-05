@@ -1,6 +1,9 @@
+using System.Runtime.InteropServices;
+
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>Read-only node snapshot.</summary>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct NodeInfo(
     NodeId Id,
     NodeId Parent,

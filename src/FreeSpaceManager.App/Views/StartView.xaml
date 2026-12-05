@@ -18,7 +18,7 @@
 
             <ItemsView
                 x:Uid="Start_Volumes"
-                ItemsSource="{x:Bind ViewModel.Volumes}"
+                ItemsSource="{x:Bind ViewModel.Volumes, Mode=OneTime}"
                 SelectionMode="None">
                 <ItemsView.Layout>
                     <UniformGridLayout
@@ -51,7 +51,7 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <FontIcon Grid.RowSpan="3" VerticalAlignment="Top" FontSize="28" Glyph="{x:Bind Glyph}" />
+                                    <FontIcon Grid.RowSpan="3" VerticalAlignment="Top" FontSize="28" Glyph="{x:Bind Glyph, Mode=OneTime}" />
                                     <TextBlock
                                         Grid.Column="1"
                                         Style="{StaticResource BodyStrongTextBlockStyle}"
@@ -62,7 +62,7 @@
                                             x:Uid="Volume_Slow"
                                             Foreground="{ThemeResource SystemFillColorCautionBrush}"
                                             Style="{StaticResource CaptionTextBlockStyle}"
-                                            Visibility="{x:Bind IsSlow}" />
+                                            Visibility="{x:Bind IsSlow, Mode=OneTime}" />
                                         <TextBlock
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                             Style="{StaticResource CaptionTextBlockStyle}"

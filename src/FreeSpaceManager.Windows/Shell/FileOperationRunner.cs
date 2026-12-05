@@ -59,7 +59,7 @@ internal static class FileOperationRunner
             }
             finally
             {
-                operation.Unadvise(cookie);
+                _ = operation.Unadvise(cookie); // a failed unadvise changes nothing: the operation object is released next
             }
         }
 

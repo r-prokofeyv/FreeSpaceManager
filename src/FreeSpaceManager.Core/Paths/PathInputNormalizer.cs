@@ -212,12 +212,12 @@ public static class PathInputNormalizer
         var result = new List<string>(segments.Count);
         foreach (var segment in segments)
         {
-            if (segment == ".")
+            if (string.Equals(segment, ".", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            if (segment == "..")
+            if (string.Equals(segment, "..", StringComparison.OrdinalIgnoreCase))
             {
                 if (result.Count > 0)
                 {
