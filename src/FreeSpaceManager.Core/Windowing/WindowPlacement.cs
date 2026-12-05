@@ -1,33 +1,5 @@
 namespace FreeSpaceManager.Core.Windowing;
 
-/// <summary>Rectangle in physical desktop pixels.</summary>
-public readonly record struct PixelRect(int X, int Y, int Width, int Height)
-{
-    public int Right => X + Width;
-
-    public int Bottom => Y + Height;
-
-    public PixelRect Intersect(PixelRect other)
-    {
-        int x = Math.Max(X, other.X);
-        int y = Math.Max(Y, other.Y);
-        int r = Math.Min(Right, other.Right);
-        int b = Math.Min(Bottom, other.Bottom);
-        return r <= x || b <= y ? default : new PixelRect(x, y, r - x, b - y);
-    }
-}
-
-/// <summary>Window rectangle in DIP (effective pixels).</summary>
-public readonly record struct DipRect(double X, double Y, double Width, double Height)
-{
-    public bool IsUsable => IsFinite && Width > 0 && Height > 0;
-
-    private bool IsFinite => double.IsFinite(X) && double.IsFinite(Y) && double.IsFinite(Width) && double.IsFinite(Height);
-}
-
-/// <summary>Monitor: work area (without the taskbar) and scale (1.0 = 96 DPI).</summary>
-public sealed record MonitorArea(PixelRect WorkArea, double Scale, bool IsPrimary);
-
 /// <summary>
 /// Saving and restoring the window position in DIP (FR-SET-01, UX-02).
 /// The position is stored as physical coordinates divided by the scale of the window's monitor; on restore, for each monitor

@@ -23,22 +23,3 @@ public readonly record struct NodeData(
     public static NodeData File(long logical, long allocated, NodeTraits extra = NodeTraits.None) =>
         new(logical, allocated, FileAttributeBits.Normal, 0, 0, UInt128.Zero, extra & ~NodeTraits.Directory);
 }
-
-/// <summary>Read-only node snapshot.</summary>
-public readonly record struct NodeInfo(
-    NodeId Id,
-    NodeId Parent,
-    long Logical,
-    long Allocated,
-    int FileCount,
-    int DirCount,
-    uint Attributes,
-    uint ReparseTag,
-    long LastWrite,
-    UInt128 FileId,
-    NodeTraits Flags)
-{
-    public bool IsDirectory => (Flags & NodeTraits.Directory) != 0;
-
-    public long Size(SizeMode mode) => mode == SizeMode.Logical ? Logical : Allocated;
-}

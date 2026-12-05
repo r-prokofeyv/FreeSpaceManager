@@ -1,0 +1,9 @@
+T:System.IO.FileStream
+M:System.IO.File.Open(System.String,System.IO.FileMode)
+M:System.IO.File.Open(System.String,System.IO.FileMode,System.IO.FileAccess)
+M:System.IO.File.Open(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare)
+M:System.IO.File.OpenRead(System.String)
+M:System.IO.File.OpenText(System.String)
+T:Microsoft.VisualBasic.FileIO.FileSystem
+T:Microsoft.VisualBasic.FileIO.RecycleOption
+T:Microsoft.VisualBasic.FileIO.UICancelOption

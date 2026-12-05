@@ -9,14 +9,6 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Main window screen.</summary>
-public enum AppScreen
-{
-    Start = 0,
-    Scanning = 1,
-    Results = 2,
-}
-
 /// <summary>
 /// Main view model: the "choose target → scan → result" scenario (FR-SCAN-01/02/03/05/10, FR-INT-01).
 /// Heavy work runs in the background; methods are called from the UI thread, continuations return to it via the synchronization context.

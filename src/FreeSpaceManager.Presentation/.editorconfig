@@ -1,0 +1,5 @@
+root = false
+
+# MA0004 (ConfigureAwait(false)) is off here: ViewModels are bound to XAML, so their continuations must stay on the UI thread.
+[*.cs]
+dotnet_diagnostic.MA0004.severity = none

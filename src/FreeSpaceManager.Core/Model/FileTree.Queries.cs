@@ -1,8 +1,5 @@
 namespace FreeSpaceManager.Core.Model;
 
-/// <summary>File filter for queries: extension id (<see cref="FileTree.GetExtensionId"/>) and FILE_ATTRIBUTE_*.</summary>
-public delegate bool FileFilter(int extensionId, uint attributes);
-
 public sealed partial class FileTree
 {
     /// <summary>Number of extension ids (id 0 — no extension).</summary>
@@ -39,9 +36,9 @@ public sealed partial class FileTree
 
                 ref Node n = ref _nodes[i];
                 int parent = n.Parent - start;
-                bool within = parent >= 0 && inside[parent] && (n.Flags & NodeTraits.Removed) == 0;
+                bool within = parent >= 0 && inside[parent] && (n.Flags & NodeTraits.Removed) == NodeTraits.None;
                 inside[i - start] = within;
-                if (within && (n.Flags & (NodeTraits.Directory | NodeTraits.HardLinkDup | NodeTraits.Virtual)) == 0)
+                if (within && (n.Flags & (NodeTraits.Directory | NodeTraits.HardLinkDup | NodeTraits.Virtual)) == NodeTraits.None)
                 {
                     totals.Add(n.ExtId, (n.Attributes & FileAttributeBits.System) != 0, mode == SizeMode.Logical ? n.Logical : n.Allocated);
                 }
@@ -173,11 +170,11 @@ public sealed partial class FileTree
 
         private void Visit(int index, ref Node n, long size)
         {
-            if ((n.Flags & NodeTraits.Directory) != 0)
+            if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
             {
                 _folders.Push(index);
             }
-            else if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Virtual | NodeTraits.Removed)) == 0
+            else if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Virtual | NodeTraits.Removed)) == NodeTraits.None
                 && (filter is null || filter(n.ExtId, n.Attributes)))
             {
                 Keep(index, size);

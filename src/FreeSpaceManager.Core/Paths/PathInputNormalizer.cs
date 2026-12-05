@@ -2,42 +2,6 @@ using System.Text;
 
 namespace FreeSpaceManager.Core.Paths;
 
-/// <summary>Reason the entered path was rejected (message text is in the UI .resw).</summary>
-public enum PathInputError
-{
-    None = 0,
-
-    /// <summary>Empty input.</summary>
-    Empty,
-
-    /// <summary>Relative path (including <c>C:folder</c> and <c>\folder</c>).</summary>
-    Relative,
-
-    /// <summary><c>shell:…</c>.</summary>
-    ShellNamespace,
-
-    /// <summary><c>file://…</c>.</summary>
-    FileUri,
-
-    /// <summary>Another URI scheme (<c>http://…</c> etc.).</summary>
-    UnsupportedScheme,
-
-    /// <summary>Invalid characters in a name (<c>&lt;&gt;"|?*:</c>, control characters).</summary>
-    InvalidCharacters,
-
-    /// <summary>Unsupported form (<c>\\?\Volume{…}</c>, incomplete UNC etc.).</summary>
-    Unsupported,
-}
-
-/// <summary>Path normalization result.</summary>
-/// <param name="Path">Path in display form (without <c>\\?\</c>), or <see langword="null"/> on error.</param>
-/// <param name="Error">Rejection reason.</param>
-/// <param name="IsUnc">The path is UNC (<c>\\server\share…</c>).</param>
-public readonly record struct PathInputResult(string? Path, PathInputError Error, bool IsUnc)
-{
-    public bool IsValid => Error == PathInputError.None;
-}
-
 /// <summary>
 /// Normalization of a path entered by the user or coming from the command line (FR-SCAN-02).
 /// Path existence is not checked (the scanner does that). Whitespace around the whole input is trimmed; segments inside

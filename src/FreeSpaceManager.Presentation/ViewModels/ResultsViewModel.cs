@@ -12,24 +12,6 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Details tab (UX-07).</summary>
-public enum DetailsTab
-{
-    Content = 0,
-    LargeFiles = 1,
-    Categories = 2,
-    Extensions = 3,
-}
-
-/// <summary><c>BreadcrumbBar</c> item: an ancestor of the focus.</summary>
-public sealed record BreadcrumbItem(NodeId Id, string Name)
-{
-    public override string ToString() => Name;
-}
-
-/// <summary>Access error in the list from the status bar (FR-SCAN-05).</summary>
-public sealed record ScanErrorItem(string Path, string Message);
-
 /// <summary>
 /// Results screen: folder tree, "Contents", breadcrumbs, "Up", status bar and error InfoBar (UX-02, UX-05).
 /// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart and its synchronization — I3.
@@ -459,44 +441,5 @@ public sealed partial class ResultsViewModel : ObservableObject
         {
             Breadcrumbs.Add(item);
         }
-    }
-}
-
-/// <summary>Stub services for when the results screen is created without actions (navigation tests): they do nothing.</summary>
-internal sealed class InertActions : Core.Shell.IShellService, IClipboard, IDialogService, IActionLog
-{
-    private static readonly InertActions Shared = new();
-
-    public static FileActionServices Instance { get; } = new(Shared, Shared, Shared, Shared);
-
-    private static Task<Core.Shell.ShellOutcome> NotSupported => Task.FromResult(Core.Shell.ShellOutcome.Failure(50));
-
-    public Task<Core.Shell.ShellOutcome> OpenAsync(string path, CancellationToken cancellationToken) => NotSupported;
-
-    public Task<Core.Shell.ShellOutcome> ShowInExplorerAsync(Core.Shell.ExplorerSelection selection, CancellationToken cancellationToken) => NotSupported;
-
-    public Task<Core.Shell.ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken) => NotSupported;
-
-    public Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken) => Task.FromResult(true);
-
-    public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken) =>
-        Task.FromResult(new DeleteResult([.. paths.Select(p => new DeleteItemResult(p, DeleteOutcome.NotDeleted, []))]));
-
-    public Task<Core.Shell.ShellOutcome> OpenRecycleBinAsync(CancellationToken cancellationToken) => NotSupported;
-
-    public bool TrySetText(string text) => false;
-
-    public Task<DialogChoice> ShowAsync(DialogRequest request) => Task.FromResult(DialogChoice.Close);
-
-    public void ActionCompleted(FileAction action, int objects, int win32Error, IReadOnlyList<string> paths)
-    {
-    }
-
-    public void DeleteCompleted(DeleteResult result)
-    {
-    }
-
-    public void VolumeUnavailable(Core.Volumes.VolumeStatus status, int win32Error)
-    {
     }
 }

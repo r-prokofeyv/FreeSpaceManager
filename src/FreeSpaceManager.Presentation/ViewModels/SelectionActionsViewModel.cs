@@ -8,25 +8,6 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>The pane in which the user selects objects.</summary>
-public enum ActivePane
-{
-    /// <summary>Folder tree: the focus is selected.</summary>
-    Tree = 0,
-
-    /// <summary>"Contents": the selected rows, or the focus if there are none.</summary>
-    Content = 1,
-
-    /// <summary>"Large files": the selected rows, or the focus if there are none (FR-LIST-02).</summary>
-    LargeFiles = 2,
-}
-
-/// <summary>Object to delete: the node and its path taken when the command started.</summary>
-internal readonly record struct DeleteTarget(NodeId Id, string Path);
-
-/// <summary>What deletion changed in the model (for the message, ADR-010).</summary>
-internal sealed record DeletionSummary(int Recycled, int Destroyed, int NotDeleted, long RecycledBytes, long DestroyedBytes);
-
 /// <summary>
 /// "Selected" card and actions on the selection (FR-ACT-01..04, FR-ACT-06, FR-VIZ-08; UX-02, UX-08, UX-09): Open,
 /// Show in File Explorer, Copy path, Properties, Delete. Selection is <see cref="NodeId"/>; nodes are validated before
@@ -156,6 +137,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
+                _services.Log.ActionFailed(FileAction.Delete, nameof(Core.Shell.IShellService.DeleteAsync), ex);
                 await ReportVolumeActionAsync(FileAction.Delete, ShellOutcome.Failure(ex.HResult), paths);
                 return;
             }
@@ -188,6 +170,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            _services.Log.ActionFailed(FileAction.Delete, nameof(Core.Shell.IShellService.ConfirmsRecycleAsync), ex);
             windowsAsks = false;
         }
 
@@ -426,7 +409,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     private bool IsActionable(NodeId id)
     {
         var tree = Tree;
-        return tree.IsValid(id) && (tree.GetInfo(id).Flags & NodeTraits.Virtual) == 0;
+        return tree.IsValid(id) && (tree.GetInfo(id).Flags & NodeTraits.Virtual) == NodeTraits.None;
     }
 
     private List<string> ActionablePaths()
