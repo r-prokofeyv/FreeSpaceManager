@@ -111,9 +111,9 @@ internal sealed class FakeLog : IScanLog
 
 internal sealed class FakeVolumeService : IVolumeService
 {
-    public Dictionary<string, DriveKind> Kinds { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, DriveKind> Kinds { get; } = [with(StringComparer.OrdinalIgnoreCase)];
 
-    public Dictionary<string, Func<CancellationToken, Task<VolumeInfo>>> Infos { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, Func<CancellationToken, Task<VolumeInfo>>> Infos { get; } = [with(StringComparer.OrdinalIgnoreCase)];
 
     public int InfoCalls { get; private set; }
 

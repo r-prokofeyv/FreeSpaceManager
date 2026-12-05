@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
 
+using FreeSpaceManager.Core;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Paths;
 using FreeSpaceManager.Core.Scanning;
@@ -42,14 +44,14 @@ public sealed class ApiScanner : IScanner
     private readonly record struct WorkItem(NodeId Node, string Path, bool IsRoot);
 
     /// <summary>One scan run. The model is changed only under <see cref="_lock"/>; after it is closed, changes are discarded.</summary>
-    private sealed class ScanRun
+    private sealed class ScanRun(string displayRoot, ScanOptions options, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
-        private readonly string _displayRoot;
-        private readonly ScanOptions _options;
-        private readonly IProgress<ScanProgress>? _progress;
-        private readonly CancellationToken _cancellationToken;
+        private readonly string _displayRoot = displayRoot;
+        private readonly ScanOptions _options = options;
+        private readonly IProgress<ScanProgress>? _progress = progress;
+        private readonly CancellationToken _cancellationToken = cancellationToken;
         private readonly Lock _lock = new();
-        private readonly FileTree _tree;
+        private readonly FileTree _tree = new(displayRoot, NodeData.Directory(NodeTraits.Incomplete));
         private readonly List<ScanError> _errors = [];
         private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly Stopwatch _stopwatch = new();
@@ -73,15 +75,6 @@ public sealed class ApiScanner : IScanner
         private long _cloudFiles;
         private string? _currentPath;
 
-        public ScanRun(string displayRoot, ScanOptions options, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
-        {
-            _displayRoot = displayRoot;
-            _options = options;
-            _progress = progress;
-            _cancellationToken = cancellationToken;
-            _tree = new FileTree(displayRoot, NodeData.Directory(NodeTraits.Incomplete));
-        }
-
         public async Task<ScanResult> RunAsync()
         {
             _stopwatch.Start();
@@ -103,16 +96,16 @@ public sealed class ApiScanner : IScanner
                 var thread = new Thread(() => Worker(id))
                 {
                     IsBackground = true,
-                    Name = $"FSM scan worker {id}",
+                    Name = "FSM scan worker " + id.ToString(CultureInfo.InvariantCulture),
                 };
                 thread.Start();
             }
 
             bool cancelled;
-            using (var timer = _progress is null ? null : new Timer(_ => ReportProgress(), null, _options.ProgressInterval, _options.ProgressInterval))
+            using (var timer = _progress is null ? null : new Timer(_ => ReportProgress(), state: null, _options.ProgressInterval, _options.ProgressInterval))
             {
                 var cancelSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                using (_cancellationToken.Register(() => cancelSignal.TrySetResult()))
+                await using (_cancellationToken.Register(() => cancelSignal.TrySetResult()).ConfigureAwait(false))
                 {
                     await Task.WhenAny(_done.Task, cancelSignal.Task).ConfigureAwait(false);
                 }
@@ -167,38 +160,38 @@ public sealed class ApiScanner : IScanner
 
         private void Worker(int id)
         {
-            try
+            // An exception on a worker thread would end the process: it fails the scan task instead.
+            if (ErrorBoundary.Run(() => DrainQueues(id)) is { } error)
             {
-                using var reader = new DirectoryReader();
-                var context = new WorkerContext();
-                var spin = default(SpinWait);
-                while (!_cancellationToken.IsCancellationRequested && !Volatile.Read(ref _closed))
+                _done.TrySetException(error);
+            }
+
+            if (Interlocked.Decrement(ref _activeWorkers) == 0)
+            {
+                _done.TrySetResult();
+            }
+        }
+
+        private void DrainQueues(int id)
+        {
+            using var reader = new DirectoryReader();
+            var context = new WorkerContext();
+            var spin = default(SpinWait);
+            while (!_cancellationToken.IsCancellationRequested && !Volatile.Read(ref _closed))
+            {
+                if (TryTake(id, out var item))
                 {
-                    if (TryTake(id, out var item))
-                    {
-                        spin.Reset();
-                        Process(id, item, reader, context);
-                        Interlocked.Decrement(ref _pending);
-                    }
-                    else if (Volatile.Read(ref _pending) == 0)
-                    {
-                        break;
-                    }
-                    else
-                    {
-                        spin.SpinOnce(sleep1Threshold: 20);
-                    }
+                    spin.Reset();
+                    Process(id, item, reader, context);
+                    Interlocked.Decrement(ref _pending);
                 }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                _done.TrySetException(ex);
-            }
-            finally
-            {
-                if (Interlocked.Decrement(ref _activeWorkers) == 0)
+                else if (Volatile.Read(ref _pending) == 0)
                 {
-                    _done.TrySetResult();
+                    break;
+                }
+                else
+                {
+                    spin.SpinOnce(sleep1Threshold: 20);
                 }
             }
         }
@@ -292,7 +285,7 @@ public sealed class ApiScanner : IScanner
             _files++;
             _logical += e.EndOfFile;
             _allocated += e.AllocationSize;
-            if ((traits & NodeTraits.Cloud) != NodeTraits.None)
+            if (traits.HasFlag(NodeTraits.Cloud))
             {
                 _cloudFiles++;
             }

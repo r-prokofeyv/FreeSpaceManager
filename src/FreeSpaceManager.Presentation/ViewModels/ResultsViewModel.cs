@@ -19,7 +19,6 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 public sealed partial class ResultsViewModel : ObservableObject
 {
     private readonly DisplayContext _display;
-    private FileTree _tree;
     private bool _navigating;
 
     internal ResultsViewModel(
@@ -31,13 +30,13 @@ public sealed partial class ResultsViewModel : ObservableObject
         FileCategoryClassifier? categories = null)
     {
         _display = display;
-        _tree = result.Tree;
+        Tree = result.Tree;
         Cancelled = result.Cancelled;
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
         Volume = volume ?? VolumeWatch.CreateNone();
-        Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
+        Actions = new SelectionActionsViewModel(() => Tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
         var classifier = categories ?? FileCategoryClassifier.Default;
@@ -66,7 +65,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     internal static FileTree DetachedTree { get; } = CreateDetachedTree();
 
     /// <summary>Scan tree; after <see cref="Detach"/> — <see cref="DetachedTree"/>.</summary>
-    public FileTree Tree => _tree;
+    public FileTree Tree { get; private set; }
 
     /// <summary>Last "Contents" load (for tests and diagnostics).</summary>
     internal Task ContentLoad { get; private set; }
@@ -363,7 +362,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         Categories.Detach();
         Extensions.Detach();
         Breadcrumbs.Clear();
-        _tree = DetachedTree; // the tree itself is released even if someone still holds this view model
+        Tree = DetachedTree; // the tree itself is released even if someone still holds this view model
         Actions.SetSelection([]);
     }
 

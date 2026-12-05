@@ -148,7 +148,7 @@ public sealed class SupportTests
         Assert.IsTrue(actions.All(a => a == NotifyCollectionChangedAction.Add));
 
         actions.Clear();
-        c.InsertRange(1, Enumerable.Range(100, 100).ToArray());
+        c.InsertRange(1, [.. Enumerable.Range(100, 100)]);
         CollectionAssert.AreEqual(new[] { NotifyCollectionChangedAction.Reset }, actions);
         Assert.HasCount(103, c);
         Assert.AreEqual(100, c[1]);

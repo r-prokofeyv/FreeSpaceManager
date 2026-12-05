@@ -44,7 +44,7 @@ internal static class AppHost
             .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
             .Enrich.FromLogContext()
             .WriteTo.File(
-                Path.Combine(LogDirectory, $"fsm-{Environment.ProcessId}-.log"),
+                Path.Combine(LogDirectory, "fsm-" + Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-.log"),
                 rollingInterval: RollingInterval.Day,
                 fileSizeLimitBytes: LogFileSizeLimitBytes,
                 rollOnFileSizeLimit: true,

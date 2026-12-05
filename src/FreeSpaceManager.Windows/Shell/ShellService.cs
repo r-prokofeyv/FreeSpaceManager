@@ -91,7 +91,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
     private static bool ConfirmsRecycle()
     {
         SHELLSTATEA state = default;
-        PInvoke.SHGetSetSettings(&state, SSF_MASK.SSF_NOCONFIRMRECYCLE, false);
+        PInvoke.SHGetSetSettings(&state, SSF_MASK.SSF_NOCONFIRMRECYCLE, bSet: false);
         return !state.fNoConfirmRecycle;
     }
 
@@ -132,7 +132,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
         try
         {
-            return PInvoke.SHOpenFolderAndSelectItems(pidl, 0, null, 0).Value;
+            return PInvoke.SHOpenFolderAndSelectItems(pidl, 0, apidl: null, 0).Value;
         }
         finally
         {
@@ -197,7 +197,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     private ShellOutcome ShowProperties(string path)
     {
-        if (PInvoke.SHObjectProperties((HWND)OwnerWindow, SHOP_TYPE.SHOP_FILEPATH, path, null))
+        if (PInvoke.SHObjectProperties((HWND)OwnerWindow, SHOP_TYPE.SHOP_FILEPATH, path, pszPropertyPage: null))
         {
             return ShellOutcome.Success;
         }
@@ -208,7 +208,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     private static int Parse(string path, out ITEMIDLIST* pidl)
     {
-        int hr = PInvoke.SHParseDisplayName(path, null, out var result, 0, out _).Value;
+        int hr = PInvoke.SHParseDisplayName(path, pbc: null, out var result, 0, out _).Value;
         pidl = hr >= 0 ? result : null;
         return hr;
     }

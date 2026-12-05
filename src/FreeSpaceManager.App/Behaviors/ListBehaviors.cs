@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+
 using Windows.System;
 
 namespace FreeSpaceManager.App.Behaviors;
@@ -16,22 +17,22 @@ public static class ListBehaviors
 {
     /// <summary>Double click and Enter → command (FR-LIST-01: double click on a folder focuses it; UX-09: Enter).</summary>
     public static readonly DependencyProperty ActivateCommandProperty = DependencyProperty.RegisterAttached(
-        "ActivateCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(null, OnHookChanged));
+        "ActivateCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(defaultValue: null, OnHookChanged));
 
     /// <summary>→ key → command (expand the folder in the tree).</summary>
     public static readonly DependencyProperty RightCommandProperty = DependencyProperty.RegisterAttached(
-        "RightCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(null, OnHookChanged));
+        "RightCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(defaultValue: null, OnHookChanged));
 
     /// <summary>← key → command (collapse the folder / go to the parent).</summary>
     public static readonly DependencyProperty LeftCommandProperty = DependencyProperty.RegisterAttached(
-        "LeftCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(null, OnHookChanged));
+        "LeftCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(defaultValue: null, OnHookChanged));
 
     /// <summary>Scroll to the selected item when the selection changes (focus → tree synchronization).</summary>
     public static readonly DependencyProperty AutoScrollToSelectionProperty = DependencyProperty.RegisterAttached(
-        "AutoScrollToSelection", typeof(bool), typeof(ListBehaviors), new PropertyMetadata(false, OnAutoScrollChanged));
+        "AutoScrollToSelection", typeof(bool), typeof(ListBehaviors), new PropertyMetadata(defaultValue: false, OnAutoScrollChanged));
 
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
-        "Hooked", typeof(bool), typeof(ListBehaviors), new PropertyMetadata(false));
+        "Hooked", typeof(bool), typeof(ListBehaviors), new PropertyMetadata(defaultValue: false));
 
     public static ICommand? GetActivateCommand(DependencyObject o) => (ICommand?)o?.GetValue(ActivateCommandProperty);
 
@@ -56,7 +57,7 @@ public static class ListBehaviors
             return;
         }
 
-        element.SetValue(HookedProperty, true);
+        element.SetValue(HookedProperty, value: true);
         element.DoubleTapped += (s, args) =>
         {
             if (Execute(GetActivateCommand((DependencyObject)s)))
@@ -85,9 +86,9 @@ public static class ListBehaviors
 
     private static bool Execute(ICommand? command)
     {
-        if (command?.CanExecute(null) == true)
+        if (command?.CanExecute(parameter: null) == true)
         {
-            command.Execute(null);
+            command.Execute(parameter: null);
             return true;
         }
 

@@ -20,7 +20,7 @@ internal sealed class UiLagProbe
     private readonly ILogger _logger;
     private readonly DispatcherQueueTimer _timer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private readonly List<double> _gaps = new(4096);
+    private readonly List<double> _gaps = [with(4096)];
     private TimeSpan _last;
     private TimeSpan _phaseStart;
     private string _phase = "start";

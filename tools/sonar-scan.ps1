@@ -33,6 +33,8 @@ try {
         '/d:sonar.scanner.skipJreProvisioning=true',
         # Spikes are throwaway experiments, not part of the application.
         '/d:sonar.exclusions=spikes/**,artifacts/**,TestResults/**,.vs/**',
+        # The WinUI shell is checked by UI tests, not unit tests; its code is still analyzed.
+        '/d:sonar.coverage.exclusions=src/FreeSpaceManager.App/**',
         "/d:sonar.cs.vscoveragexml.reportsPaths=$results\merged\*.coveragexml",
         "/d:sonar.cs.vstest.reportsPaths=$results\*.trx"
     )

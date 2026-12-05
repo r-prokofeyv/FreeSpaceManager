@@ -49,7 +49,7 @@ internal static unsafe class FileStatProbe
             path,
             (uint)FILE_ACCESS_RIGHTS.FILE_READ_ATTRIBUTES,
             FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE,
-            null,
+lpSecurityAttributes: null,
             FILE_CREATION_DISPOSITION.OPEN_EXISTING,
             FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_OPEN_REPARSE_POINT,
             default);

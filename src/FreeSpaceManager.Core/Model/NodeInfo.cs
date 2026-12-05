@@ -17,7 +17,7 @@ public readonly record struct NodeInfo(
     UInt128 FileId,
     NodeTraits Flags)
 {
-    public bool IsDirectory => (Flags & NodeTraits.Directory) != NodeTraits.None;
+    public bool IsDirectory => Flags.HasFlag(NodeTraits.Directory);
 
     public long Size(SizeMode mode) => mode == SizeMode.Logical ? Logical : Allocated;
 }

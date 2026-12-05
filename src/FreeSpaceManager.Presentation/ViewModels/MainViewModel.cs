@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using FreeSpaceManager.Core;
 using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Paths;
 using FreeSpaceManager.Core.Scanning;
@@ -230,27 +231,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _scanCts = new CancellationTokenSource();
         var token = _scanCts.Token;
         var progress = new LatestValueProgress<ScanProgress>(_dispatcher, Progress.Apply);
-        ScanResult result;
-        try
+        var options = ScanOptions;
+        // Task.Run: detecting the media type and starting threads must not run on the UI thread (UNC may respond slowly).
+        var scan = await ErrorBoundary.RunAsync(() =>
+            Task.Run(() => _scanner.ScanAsync(new ScanTarget(path), options, progress, token), CancellationToken.None));
+        progress.Stop();
+        ReleaseScanCancellation();
+        if (scan.Failed)
         {
-            var options = ScanOptions;
-            // Task.Run: detecting the media type and starting threads must not run on the UI thread (UNC may respond slowly).
-            result = await Task.Run(() => _scanner.ScanAsync(new ScanTarget(path), options, progress, token), CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            progress.Stop();
-            ReleaseScanCancellation();
-            _log.ScanFailed(ex);
+            _log.ScanFailed(scan.Error);
             Screen = AppScreen.Start;
-            ShowStartError(_display.Strings.Format("ScanError_Failed", ex.Message));
+            ShowStartError(_display.Strings.Format("ScanError_Failed", scan.Error.Message));
             return null;
         }
 
-        progress.Stop();
-        ReleaseScanCancellation();
-        _log.ScanCompleted(result);
-        return result;
+        _log.ScanCompleted(scan.Value);
+        return scan.Value;
     }
 
     /// <summary>The scan is over: "Cancel" has nothing to cancel any more.</summary>
