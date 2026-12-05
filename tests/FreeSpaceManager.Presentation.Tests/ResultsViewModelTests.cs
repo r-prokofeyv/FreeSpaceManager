@@ -218,13 +218,26 @@ public sealed class ResultsViewModelTests
     [TestProperty("Requirement", "FR-MODEL-01")]
     public async Task Content_StaleResultDiscarded_WhenModelVersionChanges()
     {
-        var r = Create();
-        await r.ContentLoad;
-        var before = r.Content.Items;
-        var load = r.Content.LoadAsync(Trees.Find(r.Tree, "big"));
-        r.Tree.SortChildren(SizeMode.Logical); // model mutation during computation
+        var tree = Trees.Sample();
+        using var gate = new ManualResetEventSlim(initialState: true);
+        // The row build asks for the focus size before it reads the children, so a closed gate holds it there.
+        SizeModeSelector size = (in NodeInfo info) =>
+        {
+            gate.Wait();
+            return info.Allocated;
+        };
+        var content = new ContentListViewModel(tree, new DisplayContext(new FakeStrings()), size, _ => { });
+        await content.LoadAsync(tree.Root);
+        var before = content.Items;
+
+        gate.Reset();
+        var load = content.LoadAsync(Trees.Find(tree, "big"));
+        // Without a UI thread the result is applied on the pool as soon as the build ends: it must not end before the mutation.
+        tree.SortChildren(SizeMode.Logical);
+        gate.Set();
         await load;
-        Assert.AreSame(before, r.Content.Items);
+
+        Assert.AreSame(before, content.Items);
     }
 
     [TestMethod]
