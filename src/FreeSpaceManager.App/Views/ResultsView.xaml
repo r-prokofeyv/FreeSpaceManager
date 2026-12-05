@@ -27,14 +27,15 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button x:Uid="Results_HomeButton" Command="{x:Bind Main.GoHomeCommand}" Style="{StaticResource SubtleButtonStyle}">
+            <Button x:Uid="Results_HomeButton" AutomationProperties.AutomationId="HomeButton" Command="{x:Bind Main.GoHomeCommand}" Style="{StaticResource SubtleButtonStyle}">
                 <FontIcon FontSize="16" Glyph="&#xE80F;" />
             </Button>
-            <Button x:Uid="Results_TreeToggle" Grid.Column="1" Click="OnToggleTreePane" Style="{StaticResource SubtleButtonStyle}">
+            <Button x:Uid="Results_TreeToggle" AutomationProperties.AutomationId="TreeToggleButton" Grid.Column="1" Click="OnToggleTreePane" Style="{StaticResource SubtleButtonStyle}">
                 <FontIcon FontSize="16" Glyph="&#xE700;" />
             </Button>
             <Button
                 x:Uid="Results_UpButton"
+                AutomationProperties.AutomationId="UpButton"
                 Grid.Column="2"
                 Click="{x:Bind ViewModel.GoUp}"
                 IsEnabled="{x:Bind ViewModel.CanGoUp, Mode=OneWay}"
@@ -51,13 +52,13 @@
                 VerticalAlignment="Center"
                 b:BreadcrumbBehaviors.ItemClickCommand="{x:Bind ViewModel.NavigateToBreadcrumbCommand, Mode=OneWay, FallbackValue={x:Null}}"
                 ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay, FallbackValue={x:Null}}" />
-            <Button x:Uid="Results_BrowseButton" Grid.Column="4" Command="{x:Bind Main.BrowseFolderCommand}" Style="{StaticResource SubtleButtonStyle}">
+            <Button x:Uid="Results_BrowseButton" AutomationProperties.AutomationId="BrowseButton" Grid.Column="4" Command="{x:Bind Main.BrowseFolderCommand}" Style="{StaticResource SubtleButtonStyle}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="O" Modifiers="Control" />
                 </Button.KeyboardAccelerators>
                 <FontIcon FontSize="16" Glyph="&#xE838;" />
             </Button>
-            <Button x:Uid="Results_RescanButton" Grid.Column="5" Command="{x:Bind Main.RescanCommand}" Style="{StaticResource SubtleButtonStyle}">
+            <Button x:Uid="Results_RescanButton" AutomationProperties.AutomationId="RescanButton" Grid.Column="5" Command="{x:Bind Main.RescanCommand}" Style="{StaticResource SubtleButtonStyle}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="F5" />
                 </Button.KeyboardAccelerators>
@@ -86,6 +87,7 @@
                 <InfoBar.ActionButton>
                     <Button
                         x:Uid="Results_OpenRecycleBinButton"
+                        AutomationProperties.AutomationId="OpenRecycleBinButton"
                         Command="{x:Bind ViewModel.Actions.OpenRecycleBinCommand, Mode=OneWay, FallbackValue={x:Null}}"
                         Visibility="{x:Bind ViewModel.Actions.CanOpenRecycleBin, Mode=OneWay, FallbackValue=Collapsed}" />
                 </InfoBar.ActionButton>
@@ -99,10 +101,11 @@
                 Message="{x:Bind ViewModel.AccessErrorsMessage, Mode=OneWay}"
                 Severity="Warning">
                 <InfoBar.ActionButton>
-                    <Button x:Uid="Results_ShowErrorsButton">
+                    <Button x:Uid="Results_ShowErrorsButton" AutomationProperties.AutomationId="ShowErrorsButton">
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedLeft">
                                 <ListView
+                                    AutomationProperties.AutomationId="ErrorsList"
                                     MaxWidth="720"
                                     MaxHeight="420"
                                     ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay, FallbackValue={x:Null}}"
@@ -150,17 +153,17 @@
                 <ListView.ContextFlyout>
                     <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Rescan is I7.3. -->
                     <MenuFlyout>
-                        <MenuFlyoutItem x:Uid="Menu_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                        <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="TreeMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE8E5;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                        <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="TreeMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE838;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
-                        <MenuFlyoutItem x:Uid="Menu_CopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                        <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="TreeMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE8C8;" />
                             </MenuFlyoutItem.Icon>
@@ -172,7 +175,7 @@
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Uid="Menu_Properties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                        <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="TreeMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE946;" />
                             </MenuFlyoutItem.Icon>
@@ -296,13 +299,13 @@
                             </StackPanel>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button x:Uid="Card_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <Button x:Uid="Card_Open" AutomationProperties.AutomationId="CardOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon FontSize="14" Glyph="&#xE8E5;" />
                                     <TextBlock x:Uid="Card_OpenText" />
                                 </StackPanel>
                             </Button>
-                            <Button x:Uid="Card_ShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <Button x:Uid="Card_ShowInExplorer" AutomationProperties.AutomationId="CardShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <Button.KeyboardAccelerators>
                                     <KeyboardAccelerator Key="E" Modifiers="Control" />
                                 </Button.KeyboardAccelerators>
@@ -311,13 +314,13 @@
                                     <TextBlock x:Uid="Card_ShowInExplorerText" />
                                 </StackPanel>
                             </Button>
-                            <Button x:Uid="Card_CopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <Button x:Uid="Card_CopyPath" AutomationProperties.AutomationId="CardCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <Button.KeyboardAccelerators>
                                     <KeyboardAccelerator Key="C" Modifiers="Control,Shift" />
                                 </Button.KeyboardAccelerators>
                                 <FontIcon FontSize="14" Glyph="&#xE8C8;" />
                             </Button>
-                            <Button x:Uid="Card_Properties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <Button x:Uid="Card_Properties" AutomationProperties.AutomationId="CardProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <Button.KeyboardAccelerators>
                                     <KeyboardAccelerator Key="Enter" Modifiers="Menu" />
                                 </Button.KeyboardAccelerators>
@@ -325,7 +328,7 @@
                             </Button>
                             <!-- Del (UX-09): to the Recycle Bin as in File Explorer (ADR-017). A disabled button shows no tooltip: the hint is on the wrapper. -->
                             <Border Background="Transparent" ToolTipService.ToolTip="{x:Bind ViewModel.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}">
-                                <Button x:Uid="Card_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <Button x:Uid="Card_Delete" AutomationProperties.AutomationId="CardDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                     <Button.KeyboardAccelerators>
                                         <KeyboardAccelerator Key="Delete" />
                                     </Button.KeyboardAccelerators>
@@ -353,6 +356,7 @@
                     <TextBlock x:Uid="LargeFiles_MinSizeLabel" VerticalAlignment="Center" />
                     <NumberBox
                         x:Uid="LargeFiles_MinSize"
+                        AutomationProperties.AutomationId="LargeFilesMinSize"
                         Grid.Column="1"
                         Minimum="0"
                         SpinButtonPlacementMode="Hidden"
@@ -360,6 +364,7 @@
                     <!-- Category filter from "Types" (FR-LIST-03) or extension filter from "Extensions" (FR-LIST-04): click removes it. -->
                     <Button
                         x:Uid="LargeFiles_Filter"
+                        AutomationProperties.AutomationId="LargeFilesFilterButton"
                         Grid.Column="2"
                         Padding="8,2"
                         Command="{x:Bind ViewModel.LargeFiles.ClearFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
@@ -429,17 +434,17 @@
                     <ListView.ContextFlyout>
                         <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
                         <MenuFlyout>
-                            <MenuFlyoutItem x:Uid="Menu_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="ContentMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE8E5;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="ContentMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE838;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_CopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="ContentMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE8C8;" />
                                 </MenuFlyoutItem.Icon>
@@ -451,7 +456,7 @@
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Properties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="ContentMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE946;" />
                                 </MenuFlyoutItem.Icon>
@@ -498,6 +503,7 @@
                 <!-- "Types" (FR-LIST-03, UX-07): colored tag, bar, size, count; click → "Large files" of the category. -->
                 <ListView
                     x:Uid="Results_CategoriesList"
+                    AutomationProperties.AutomationId="CategoriesList"
                     Grid.Row="2"
                     Grid.RowSpan="2"
                     Visibility="{x:Bind ViewModel.IsCategoriesTab, Mode=OneWay, FallbackValue=Collapsed}"
@@ -660,17 +666,17 @@
                     <tv:TableView.ContextFlyout>
                         <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
                         <MenuFlyout>
-                            <MenuFlyoutItem x:Uid="Menu_Open" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="LargeFilesMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE8E5;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="LargeFilesMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE838;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_CopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="LargeFilesMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE8C8;" />
                                 </MenuFlyoutItem.Icon>
@@ -682,7 +688,7 @@
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Properties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="LargeFilesMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE946;" />
                                 </MenuFlyoutItem.Icon>
@@ -702,6 +708,7 @@
             <TextBlock VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
             <Button
                 x:Uid="Results_ErrorsStatusButton"
+                AutomationProperties.AutomationId="ErrorsStatusButton"
                 Grid.Column="1"
                 Padding="8,2"
                 Style="{StaticResource SubtleButtonStyle}"
@@ -715,6 +722,7 @@
                         <StackPanel Spacing="8">
                             <TextBlock x:Uid="Results_ErrorsTruncated" Style="{StaticResource CaptionTextBlockStyle}" Visibility="{x:Bind ViewModel.ErrorListTruncated, Mode=OneWay}" />
                             <ListView
+                                AutomationProperties.AutomationId="StatusErrorsList"
                                 MaxWidth="720"
                                 MaxHeight="420"
                                 ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay, FallbackValue={x:Null}}"

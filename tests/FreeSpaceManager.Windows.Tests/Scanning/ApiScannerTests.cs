@@ -73,8 +73,8 @@ public sealed class ApiScannerTests
             .ToList();
         int expectedDirs = Directory.EnumerateDirectories(temp.Root, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Count();
 
-        var multi = await ScanAsync(temp.Root, Multi);
-        var single = await ScanAsync(temp.Root, Single);
+        var multi = await ScanAsync(temp.Root, Multi, TestContext.CancellationToken);
+        var single = await ScanAsync(temp.Root, Single, TestContext.CancellationToken);
 
         foreach (var result in new[] { multi, single })
         {
@@ -101,7 +101,7 @@ public sealed class ApiScannerTests
         using var temp = new TempTree();
         string file = temp.File("one.bin", 5000);
 
-        var result = await ScanAsync(temp.Root, Single);
+        var result = await ScanAsync(temp.Root, Single, TestContext.CancellationToken);
 
         var info = result.Tree.GetInfo(Find(result.Tree, "one.bin"));
         Assert.AreEqual(5000, info.Logical);
@@ -121,7 +121,7 @@ public sealed class ApiScannerTests
         Directory.CreateDirectory(@"\\?\" + Path.Combine(temp.Root, "dot."));
         File.WriteAllBytes(@"\\?\" + Path.Combine(temp.Root, "dot.", "space "), new byte[7]);
 
-        var result = await ScanAsync(temp.Root, Multi);
+        var result = await ScanAsync(temp.Root, Multi, TestContext.CancellationToken);
 
         Assert.AreEqual(10, result.Tree.GetInfo(Find(result.Tree, "Папка 🚀\\файл ü.txt")).Logical);
         Assert.AreEqual(7, result.Tree.GetInfo(Find(result.Tree, "dot.\\space ")).Logical);
@@ -138,7 +138,7 @@ public sealed class ApiScannerTests
         string file = temp.File(Path.Combine(relative, "deep.bin"), 123);
         Assert.IsGreaterThan(260, file.Length);
 
-        var result = await ScanAsync(temp.Root, Multi);
+        var result = await ScanAsync(temp.Root, Multi, TestContext.CancellationToken);
 
         var node = Find(result.Tree, Path.Combine(relative, "deep.bin"));
         Assert.AreEqual(123, result.Tree.GetInfo(node).Logical);
@@ -175,7 +175,7 @@ public sealed class ApiScannerTests
         temp.File(@"real\x.bin", 300);
         string junction = temp.Junction("link", Path.Combine(temp.Root, "real"));
 
-        var result = await ScanAsync(junction, Multi);
+        var result = await ScanAsync(junction, Multi, TestContext.CancellationToken);
 
         Assert.AreEqual(300, result.Tree.GetInfo(result.Tree.Root).Logical);
     }
@@ -196,7 +196,7 @@ public sealed class ApiScannerTests
             Assert.Inconclusive($"Symlink creation requires Developer Mode or the privilege: {ex.Message}");
         }
 
-        var result = await ScanAsync(temp.Root, Multi);
+        var result = await ScanAsync(temp.Root, Multi, TestContext.CancellationToken);
 
         var fileLink = result.Tree.GetInfo(Find(result.Tree, "file-link"));
         Assert.IsFalse(fileLink.IsDirectory);
@@ -225,8 +225,8 @@ public sealed class ApiScannerTests
         temp.HardLink(@"m\link2.bin", original);
         temp.File(@"plain.bin", 1000);
 
-        var counted = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4, CountHardLinks = true, HardLinkMethod = method });
-        var uncounted = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4 });
+        var counted = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4, CountHardLinks = true, HardLinkMethod = method }, TestContext.CancellationToken);
+        var uncounted = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4 }, TestContext.CancellationToken);
 
         var tree = counted.Tree;
         var owner = tree.GetHardLinkOwner(Find(tree, @"z\original.bin"));
@@ -255,8 +255,8 @@ public sealed class ApiScannerTests
         }
 
         var options = new ScanOptions { Parallelism = 8, CountHardLinks = true };
-        var first = await ScanAsync(temp.Root, options);
-        var second = await ScanAsync(temp.Root, options);
+        var first = await ScanAsync(temp.Root, options, TestContext.CancellationToken);
+        var second = await ScanAsync(temp.Root, options, TestContext.CancellationToken);
 
         foreach (var dir in new[] { "b", "d0", "d1", "d2", "d3", "d4" })
         {
@@ -285,7 +285,7 @@ public sealed class ApiScannerTests
         TempTree.Run("compact.exe", $"/c \"{ntfs}\"");
         TempTree.Run("compact.exe", $"/c /exe:lzx \"{lzx}\"");
 
-        var result = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4, CountHardLinks = countLinks, HardLinkMethod = method });
+        var result = await ScanAsync(temp.Root, new ScanOptions { Parallelism = 4, CountHardLinks = countLinks, HardLinkMethod = method }, TestContext.CancellationToken);
 
         // NTFS compression: the on-disk size from the directory entry is correct, no refinement needed.
         var n = result.Tree.GetInfo(Find(result.Tree, @"c\ntfs.txt"));
@@ -317,7 +317,7 @@ public sealed class ApiScannerTests
         temp.Dir(@"e1\e2\e3");
         temp.Dir("e4");
 
-        var result = await ScanAsync(temp.Root, Multi);
+        var result = await ScanAsync(temp.Root, Multi, TestContext.CancellationToken);
 
         var root = result.Tree.GetInfo(result.Tree.Root);
         Assert.AreEqual(4, root.DirCount);
@@ -335,7 +335,7 @@ public sealed class ApiScannerTests
         temp.File(@"locked\secret.bin", 100);
         temp.DenyList(Path.Combine(temp.Root, "locked"));
 
-        var result = await ScanAsync(temp.Root, Multi);
+        var result = await ScanAsync(temp.Root, Multi, TestContext.CancellationToken);
 
         Assert.IsFalse(result.Cancelled);
         Assert.AreEqual(1, result.ErrorCount);
@@ -352,7 +352,7 @@ public sealed class ApiScannerTests
     {
         string missing = Path.Combine(Path.GetTempPath(), "FsmTest-" + Guid.NewGuid().ToString("D"));
 
-        var result = await ScanAsync(missing, Multi);
+        var result = await ScanAsync(missing, Multi, TestContext.CancellationToken);
 
         Assert.IsFalse(result.RootAccessible);
         Assert.AreEqual(1, result.ErrorCount);
@@ -367,7 +367,7 @@ public sealed class ApiScannerTests
         using var temp = new TempTree();
         string file = temp.File("f.bin", 1);
 
-        var result = await ScanAsync(file, Single);
+        var result = await ScanAsync(file, Single, TestContext.CancellationToken);
 
         Assert.IsFalse(result.RootAccessible);
         Assert.AreEqual(1, result.ErrorCount);
