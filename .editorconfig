@@ -397,7 +397,7 @@ dotnet_diagnostic.CA1861.severity = none
 # Sonar rules that are off by default in the package, enabled on purpose (warnings are errors).
 # Left off: noise or conflicts with the project style (license header, magic numbers, public const, optional parameters,
 # member visibility, base-type parameters etc.), S3257 (false positive: AddHandler takes object).
-# Not enabled yet: method and class complexity (S107, S134, S1067, S1200, S1541, S3776).
+# Not enabled yet: other complexity rules (S107, S1067, S1200, S1541).
 [src/**.cs]
 # Files should not have too many lines of code
 dotnet_diagnostic.S104.severity = warning
@@ -559,3 +559,7 @@ dotnet_diagnostic.S6669.severity = warning
 dotnet_diagnostic.S6670.severity = warning
 # Increment (++) and decrement (--) operators should not be used in a method call or mixed with other operators in an expression
 dotnet_diagnostic.S881.severity = warning
+# Control flow statements should not be nested too deeply
+dotnet_diagnostic.S134.severity = warning
+# Cognitive Complexity of methods should not be too high
+dotnet_diagnostic.S3776.severity = warning

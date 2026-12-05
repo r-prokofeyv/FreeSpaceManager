@@ -64,35 +64,16 @@ public static class PathInputNormalizer
             s = (expandEnvironment ?? Environment.ExpandEnvironmentVariables)(s).Trim();
         }
 
-        if (s.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+        var unsupported = CheckNamespaceAndScheme(s);
+        if (unsupported != PathInputError.None)
         {
-            return Fail(PathInputError.ShellNamespace);
-        }
-
-        if (s.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-        {
-            return Fail(PathInputError.FileUri);
-        }
-
-        if (HasUriScheme(s))
-        {
-            return Fail(PathInputError.UnsupportedScheme);
+            return Fail(unsupported);
         }
 
         s = s.Replace('/', '\\');
-
-        // Prefixes \\?\ and \\.\ are stripped for display; the scanner adds \\?\ itself (ToExtendedPath).
-        if (s.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) || s.StartsWith(@"\\.\UNC\", StringComparison.OrdinalIgnoreCase))
+        if (!TryStripDevicePrefix(ref s))
         {
-            s = @"\\" + s[8..];
-        }
-        else if (s.StartsWith(@"\\?\", StringComparison.Ordinal) || s.StartsWith(@"\\.\", StringComparison.Ordinal))
-        {
-            s = s[4..];
-            if (!IsDriveRooted(s) && !(s.Length == 2 && IsDriveLetter(s)))
-            {
-                return Fail(PathInputError.Unsupported);
-            }
+            return Fail(PathInputError.Unsupported);
         }
 
         if (s.StartsWith(@"\\", StringComparison.Ordinal))
@@ -121,7 +102,44 @@ public static class PathInputNormalizer
         return new PathInputResult(drive + string.Join('\\', segments), PathInputError.None, false);
     }
 
-    /// <summary>Internal form for the Win32 API: <c>\\?\D:\…</c> or <c>\\?\UNC\server\share\…</c>.</summary>
+    /// <summary>Input that is not a file system path: a shell namespace, a <c>file:</c> URI or another URI scheme.</summary>
+    private static PathInputError CheckNamespaceAndScheme(string s)
+    {
+        if (s.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+        {
+            return PathInputError.ShellNamespace;
+        }
+
+        if (s.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+        {
+            return PathInputError.FileUri;
+        }
+
+        return HasUriScheme(s) ? PathInputError.UnsupportedScheme : PathInputError.None;
+    }
+
+    /// <summary>
+    /// Prefixes <c>\\?\</c> and <c>\\.\</c> are stripped for display; the scanner adds <c>\\?\</c> itself
+    /// (<see cref="ToExtendedPath"/>). <see langword="false"/> — behind the prefix there is neither a drive nor a UNC path.
+    /// </summary>
+    private static bool TryStripDevicePrefix(ref string s)
+    {
+        if (s.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) || s.StartsWith(@"\\.\UNC\", StringComparison.OrdinalIgnoreCase))
+        {
+            s = @"\\" + s[8..];
+            return true;
+        }
+
+        if (!s.StartsWith(@"\\?\", StringComparison.Ordinal) && !s.StartsWith(@"\\.\", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        s = s[4..];
+        return IsDriveRooted(s) || (s.Length == 2 && IsDriveLetter(s));
+    }
+
+    /// <summary>Internal form for the Win32 API:<c>\\?\D:\…</c> or <c>\\?\UNC\server\share\…</c>.</summary>
     public static string ToExtendedPath(string displayPath)
     {
         ArgumentException.ThrowIfNullOrEmpty(displayPath);

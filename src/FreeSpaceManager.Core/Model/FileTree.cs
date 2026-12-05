@@ -386,18 +386,23 @@ public sealed partial class FileTree
             while (stack.TryPop(out int i))
             {
                 SortNode(i, mode, ref buffer);
-                for (int c = _nodes[i].FirstChild; c >= 0; c = _nodes[c].NextSibling)
-                {
-                    if ((_nodes[c].Flags & NodeTraits.Directory) != 0)
-                    {
-                        stack.Push(c);
-                    }
-                }
+                PushChildFolders(i, stack);
             }
         }
         finally
         {
             ArrayPool<int>.Shared.Return(buffer);
+        }
+    }
+
+    private void PushChildFolders(int index, Stack<int> stack)
+    {
+        for (int c = _nodes[index].FirstChild; c >= 0; c = _nodes[c].NextSibling)
+        {
+            if ((_nodes[c].Flags & NodeTraits.Directory) != 0)
+            {
+                stack.Push(c);
+            }
         }
     }
 

@@ -296,6 +296,26 @@ public sealed partial class FolderTreeViewModel : ObservableObject
     /// </summary>
     internal void Refresh(NodeId select)
     {
+        var expanded = DetachRows();
+        var rows = BuildRows(expanded);
+
+        _syncing = true;
+        try
+        {
+            SelectedRow = null;
+            Rows.ReplaceAll(rows);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        Reveal(select);
+    }
+
+    /// <summary>Detaches the current rows and returns the folders that were expanded and still exist.</summary>
+    private HashSet<NodeId> DetachRows()
+    {
         var expanded = new HashSet<NodeId>();
         foreach (var row in Rows)
         {
@@ -307,6 +327,12 @@ public sealed partial class FolderTreeViewModel : ObservableObject
             row.Detach();
         }
 
+        return expanded;
+    }
+
+    /// <summary>New rows in display order; the root and the folders in <paramref name="expanded"/> are open.</summary>
+    private List<TreeRowViewModel> BuildRows(HashSet<NodeId> expanded)
+    {
         var rows = new List<TreeRowViewModel>();
         var stack = new Stack<(NodeId Id, int Depth, long ParentSize)>();
         stack.Push((_tree.Root, 0, 0));
@@ -336,18 +362,7 @@ public sealed partial class FolderTreeViewModel : ObservableObject
             }
         }
 
-        _syncing = true;
-        try
-        {
-            SelectedRow = null;
-            Rows.ReplaceAll(rows);
-        }
-        finally
-        {
-            _syncing = false;
-        }
-
-        Reveal(select);
+        return rows;
     }
 
     /// <summary>Discarding the result: rows release the model, the list and selection are cleared.</summary>

@@ -74,61 +74,7 @@ public sealed partial class FileTree
         int start = Resolve(ancestor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
 
-        // Min-heap: the root is the smallest of the kept files (equal sizes — the higher index goes first).
-        var heap = new PriorityQueue<int, (long Size, int Index)>(count + 1, SmallestFirst.Instance);
-        bool sorted = mode == SortMode;
-        var stack = new Stack<int>();
-        stack.Push(start);
-        int visited = 0;
-
-        while (stack.TryPop(out int dir))
-        {
-            for (int c = _nodes[dir].FirstChild; c >= 0; c = _nodes[c].NextSibling)
-            {
-                if ((++visited & 0xFFFF) == 0)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                }
-
-                ref Node n = ref _nodes[c];
-                long size = mode == SizeMode.Logical ? n.Logical : n.Allocated;
-                if (heap.Count == count && heap.TryPeek(out _, out var min) && size < min.Size)
-                {
-                    if (sorted)
-                    {
-                        break; // the remaining siblings are not larger
-                    }
-
-                    continue;
-                }
-
-                if ((n.Flags & NodeTraits.Directory) != 0)
-                {
-                    stack.Push(c);
-                }
-                else if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Virtual | NodeTraits.Removed)) == 0
-                    && (filter is null || filter(n.ExtId, n.Attributes)))
-                {
-                    if (heap.Count < count)
-                    {
-                        heap.Enqueue(c, (size, c));
-                    }
-                    else
-                    {
-                        heap.EnqueueDequeue(c, (size, c));
-                    }
-                }
-            }
-        }
-
-        var result = new NodeId[heap.Count];
-        for (int i = result.Length - 1; i >= 0; i--)
-        {
-            int index = heap.Dequeue();
-            result[i] = new NodeId(index, _nodes[index].Generation);
-        }
-
-        return result;
+        return new LargestFilesSearch(this, count, mode, filter, cancellationToken).Run(start);
     }
 
     /// <summary>
@@ -172,6 +118,83 @@ public sealed partial class FileTree
                 }
             }
         });
+    }
+
+    /// <summary>One run of <see cref="GetLargestFiles(NodeId, int, SizeMode, FileFilter?, CancellationToken)"/>.</summary>
+    private sealed class LargestFilesSearch(FileTree tree, int count, SizeMode mode, FileFilter? filter, CancellationToken cancellationToken)
+    {
+        // Min-heap: the root is the smallest of the kept files (equal sizes — the higher index goes first).
+        private readonly PriorityQueue<int, (long Size, int Index)> _heap = new(count + 1, SmallestFirst.Instance);
+        private readonly Stack<int> _folders = new();
+        private readonly bool _sorted = mode == tree.SortMode;
+        private int _visited;
+
+        public NodeId[] Run(int start)
+        {
+            _folders.Push(start);
+            while (_folders.TryPop(out int folder))
+            {
+                VisitChildren(folder);
+            }
+
+            var result = new NodeId[_heap.Count];
+            for (int i = result.Length - 1; i >= 0; i--)
+            {
+                int index = _heap.Dequeue();
+                result[i] = new NodeId(index, tree._nodes[index].Generation);
+            }
+
+            return result;
+        }
+
+        private void VisitChildren(int folder)
+        {
+            for (int c = tree._nodes[folder].FirstChild; c >= 0; c = tree._nodes[c].NextSibling)
+            {
+                if ((++_visited & 0xFFFF) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                ref Node n = ref tree._nodes[c];
+                long size = mode == SizeMode.Logical ? n.Logical : n.Allocated;
+                if (!IsTooSmall(size))
+                {
+                    Visit(c, ref n, size);
+                }
+                else if (_sorted)
+                {
+                    break; // the remaining siblings are not larger
+                }
+            }
+        }
+
+        private bool IsTooSmall(long size) => _heap.Count == count && _heap.TryPeek(out _, out var min) && size < min.Size;
+
+        private void Visit(int index, ref Node n, long size)
+        {
+            if ((n.Flags & NodeTraits.Directory) != 0)
+            {
+                _folders.Push(index);
+            }
+            else if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Virtual | NodeTraits.Removed)) == 0
+                && (filter is null || filter(n.ExtId, n.Attributes)))
+            {
+                Keep(index, size);
+            }
+        }
+
+        private void Keep(int index, long size)
+        {
+            if (_heap.Count < count)
+            {
+                _heap.Enqueue(index, (size, index));
+            }
+            else
+            {
+                _heap.EnqueueDequeue(index, (size, index));
+            }
+        }
     }
 
     private sealed class SmallestFirst : IComparer<(long Size, int Index)>
