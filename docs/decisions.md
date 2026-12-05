@@ -66,7 +66,7 @@
 ### ADR-016 Stable node references — Accepted
 **Decision:** `NodeId` = (index, generation), `ModelVersion` for background readers, FR-MODEL-01 rules. Slots of deleted nodes are not reused until a full F5.
 
-### ADR-017 Deletion as in File Explorer, Windows decides — Accepted (owner, 2026-12-04)
+### ADR-017 Deletion as in File Explorer, Windows decides — Accepted (owner, 2026-12-04); confirmation amended by ADR-019
 **Context:** the owner considered the intermediate "Deferred" list and the app's own "permanent" deletion unnecessary, and then decided that deletion works exactly as in File Explorer — on the condition that Windows really handles it (checked by spike S2 `--explorer`).
 **Decision:** selected objects go to the Recycle Bin via `IFileOperation` with `FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING` only. No own confirmation dialog, progress, error summary or list of protected paths: confirmation (by the user's Explorer setting), progress and cancel, "file in use" and "Delete permanently?" are Windows windows owned by the main window. System folders are protected by Windows permissions; the program runs without administrator rights. The app takes from Windows only the result: what went to the Recycle Bin, what was deleted permanently, what stayed — and updates the model.
 **Spike S2 `--explorer` facts** (C: NTFS with Recycle Bin, `%TEMP%\FsmSpike-<GUID>` only, Windows windows answered via UI Automation):
@@ -80,3 +80,8 @@
 ### ADR-018 "Open" — as in File Explorer — Accepted (owner, 2026-12-04)
 **Decision:** "Open" hands the object to Windows (`ShellExecuteExW`, default verb), like a double-click in File Explorer; no own prompts for programs, scripts and shortcuts (UAC, "Open with", SmartScreen are shown by Windows). Exception — a cloud file not downloaded (online-only): warning "The file will be downloaded from the cloud (size)", default "Cancel".
 **Consequences:** Enter or a double-click on a program launches it. NFR-SAFE-01 is not violated: the app itself does not open the file.
+
+### ADR-019 The app confirms a deletion when Windows does not — Accepted (owner, 2026-12-05)
+**Context:** with "Display delete confirmation dialog" off, an object goes to the Recycle Bin without any question; a mistaken target (the whole Downloads folder) was stopped only by a Windows error.
+**Decision:** before each deletion the app reads the setting (`SHGetSetSettings(SSF_NOCONFIRMRECYCLE)`, read only). On — Windows asks, the app does not. Off or unreadable — the app asks (default "Cancel"). `IFileOperation` flags are unchanged (ADR-017); everything else in ADR-017 stands.
+**Consequences:** one confirmation, never two for moving to the Recycle Bin. Where Windows asks "Delete permanently?" regardless of the setting, it follows the app's question: accepted, it is a different and graver question; so the app's dialog does not promise the Recycle Bin.

@@ -193,10 +193,11 @@ Full paths of the selected items, one path per line.
 ### FR-ACT-13 Drag into "Deferred" — excluded (ADR-017)
 
 ### FR-ACT-06 Deletion to the Recycle Bin as in File Explorer (P1)
-The "Delete" button (selection card, context menu, Del) → the objects go to the Windows Recycle Bin exactly as from File Explorer (ADR-017): the confirmation, progress, "file in use" and "Delete permanently?" windows are Windows windows; the app has no own dialog and no own list of forbidden paths. The scan root itself cannot be deleted (the button is unavailable with a hint). During the operation the other actions and F5 are unavailable. How exactly — ARC-11.
+The "Delete" button (selection card, context menu, Del) → the objects go to the Windows Recycle Bin exactly as from File Explorer (ADR-017): the confirmation, progress, "file in use" and "Delete permanently?" windows are Windows windows; the app has no own list of forbidden paths. Only when the Windows delete confirmation is off, the app asks itself (ADR-019). The scan root itself cannot be deleted (the button is unavailable with a hint). During the operation the other actions and F5 are unavailable. How exactly — ARC-11.
 - AC1: Deletion only by an explicit user command; Windows windows are not suppressed (`FOF_NOCONFIRMATION`, `FOF_SILENT`, `FOF_NOERRORUI` are not set — ViewModel tests + `checklists/deletion.md`).
 - AC2: An object Windows did not delete (the user answered "No"/"Skip"/"Cancel", in use, no permission) stays in the model; the others are removed.
 - AC3: An object Windows deleted permanently (the user agreed in the Windows window) is named in the message (ADR-010).
+- AC4: With the Windows confirmation off, nothing is deleted until the user confirms in the app's dialog (default "Cancel"); with it on, the app shows no dialog (ADR-019).
 
 ### FR-ACT-08 Protected paths — excluded (owner, 2026-12-04; ADR-017): system folders are protected by Windows permissions
 

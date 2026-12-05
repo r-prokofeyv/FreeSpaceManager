@@ -53,9 +53,20 @@ public sealed partial class ScanProgressViewModel : ObservableObject
 
     public bool CanCancel => !IsCancelling && !IsFinishing;
 
-    public string StageText => IsCancelling
-        ? _display.Strings.GetString("Progress_Cancelling")
-        : IsFinishing ? _display.Strings.GetString("Progress_Finishing") : _display.Strings.GetString("Progress_Scanning");
+    public string StageText
+    {
+        get
+        {
+            if (IsCancelling)
+            {
+                return _display.Strings.GetString("Progress_Cancelling");
+            }
+
+            return IsFinishing
+                ? _display.Strings.GetString("Progress_Finishing")
+                : _display.Strings.GetString("Progress_Scanning");
+        }
+    }
 
     internal void Reset(string targetPath)
     {

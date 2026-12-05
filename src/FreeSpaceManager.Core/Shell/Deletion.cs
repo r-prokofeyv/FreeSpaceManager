@@ -43,19 +43,29 @@ public static class DeleteClassifier
 
     /// <param name="hrDelete">HRESULT of the report.</param>
     /// <param name="hasNewItem">Windows reported the new object in the Recycle Bin (<c>psiNewlyCreated</c>).</param>
-    public static DeleteOutcome Classify(int hrDelete, bool hasNewItem) =>
-        hrDelete is 0 or DontProcessChildren
-            ? hasNewItem ? DeleteOutcome.Recycled : DeleteOutcome.Destroyed
-            : DeleteOutcome.NotDeleted;
+    public static DeleteOutcome Classify(int hrDelete, bool hasNewItem)
+    {
+        if (hrDelete is not (0 or DontProcessChildren))
+        {
+            return DeleteOutcome.NotDeleted;
+        }
+
+        return hasNewItem ? DeleteOutcome.Recycled : DeleteOutcome.Destroyed;
+    }
 
     /// <summary>
     /// Final outcome of a requested object: the existence check after the operation wins over the reports —
     /// an object still on disk is never counted as deleted; a vanished one without a report is <see cref="DeleteOutcome.Missing"/>.
     /// </summary>
-    public static DeleteOutcome Final(DeleteOutcome? reported, bool existsAfter) =>
-        existsAfter ? DeleteOutcome.NotDeleted
-        : reported is DeleteOutcome.Recycled or DeleteOutcome.Destroyed ? reported.Value
-        : DeleteOutcome.Missing;
+    public static DeleteOutcome Final(DeleteOutcome? reported, bool existsAfter)
+    {
+        if (existsAfter)
+        {
+            return DeleteOutcome.NotDeleted;
+        }
+
+        return reported is DeleteOutcome.Recycled or DeleteOutcome.Destroyed ? reported.Value : DeleteOutcome.Missing;
+    }
 }
 
 /// <summary>

@@ -435,8 +435,9 @@ public sealed partial class FileTree
     /// <summary>Adds the folder and all its ancestors (their aggregates changed — children must be re-sorted).</summary>
     private void AddChain(int folder, HashSet<int> changed)
     {
-        for (int i = folder; i >= 0 && changed.Add(i); i = _nodes[i].Parent)
+        while (folder >= 0 && changed.Add(folder))
         {
+            folder = _nodes[folder].Parent;
         }
     }
 

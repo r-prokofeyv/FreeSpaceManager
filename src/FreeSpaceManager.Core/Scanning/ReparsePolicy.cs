@@ -62,12 +62,9 @@ public static class ReparsePolicy
         }
 
         bool isReparse = (attributes & FileAttributeBits.ReparsePoint) != 0;
-        if (isReparse)
+        if (isReparse && (!tagKnown || IsNameSurrogateDirectory(reparseTag)))
         {
-            if (!tagKnown || IsNameSurrogateDirectory(reparseTag))
-            {
-                return EntryDisposition.LinkNotFollowed;
-            }
+            return EntryDisposition.LinkNotFollowed;
         }
 
         if (doNotExpandNotLoadedCloud && (attributes & FileAttributeBits.RecallOnDataAccess) != 0)

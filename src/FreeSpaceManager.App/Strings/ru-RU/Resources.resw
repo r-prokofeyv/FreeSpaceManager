@@ -158,6 +158,12 @@
   <data name="Delete_DestroyedFormat" xml:space="preserve"><value>Удалено безвозвратно: {0}.</value></data>
   <data name="Delete_NotDeletedFormat" xml:space="preserve"><value>Не удалено объектов: {0}.</value></data>
   <data name="Delete_RootHint" xml:space="preserve"><value>Саму просканированную папку здесь удалить нельзя: проанализируйте её родительскую папку.</value></data>
+  <data name="DeleteConfirm_Title" xml:space="preserve"><value>Удалить?</value></data>
+  <data name="DeleteConfirm_Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="DeleteConfirm_FileFormat" xml:space="preserve"><value>Файл «{0}» ({1}).</value></data>
+  <data name="DeleteConfirm_FolderFormat" xml:space="preserve"><value>Папка «{0}» со всем содержимым (файлов: {1}, {2}).</value></data>
+  <data name="DeleteConfirm_ManyFormat" xml:space="preserve"><value>Выбрано объектов: {0}, {1}.</value></data>
+  <data name="DeleteConfirm_MoreFormat" xml:space="preserve"><value>…и ещё {0}</value></data>
   <data name="Results_ExtensionsTab.Text" xml:space="preserve"><value>Расширения</value></data>
   <data name="Results_ExtensionsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Расширения файлов</value></data>
   <data name="Extensions_ExtensionColumn.Header" xml:space="preserve"><value>Расширение</value></data>
