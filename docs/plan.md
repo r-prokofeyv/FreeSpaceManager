@@ -199,7 +199,7 @@ Why this stage: make what already works more convenient. No new features.
 The single list; the log and checklists only link here.
 | What | When |
 |---|---|
-| Confirm I3.2; manual list `checklists/deletion.md` (Windows confirmation turned on — item 2) | now |
+| Confirm I3.2; manual list `checklists/deletion.md` (item 2 passed 2026-12-05) | now |
 | Confirm I3.5; `checklists/deletion.md` items 9a–9e with a USB drive | now |
 | Confirm I4.1: "Large files" tab (right-click menu and double click — by hand) | now |
 | Confirm I4.3: "Extensions" tab (sorting, click → files, chip — by hand) | now |
