@@ -296,7 +296,10 @@ public sealed partial class ResultsViewModel : ObservableObject
             focusChain.Add(n);
         }
 
-        List<NodeId> recycled = [], destroyed = [], vanished = [], incomplete = [];
+        List<NodeId> recycled = [];
+        List<NodeId> destroyed = [];
+        List<NodeId> vanished = [];
+        List<NodeId> incomplete = [];
         int notDeleted = 0;
         for (int i = 0; i < targets.Count && i < result.Items.Count; i++)
         {

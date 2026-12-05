@@ -88,12 +88,12 @@ public static class WindowPlacement
             size.Height);
     }
 
-    private static PixelRect Scale(DipRect r, double scale) =>
+    private static PixelRect Scale(DipRect r, double factor) =>
         new(
-            (int)Math.Round(r.X * scale),
-            (int)Math.Round(r.Y * scale),
-            (int)Math.Round(r.Width * scale),
-            (int)Math.Round(r.Height * scale));
+            (int)Math.Round(r.X * factor),
+            (int)Math.Round(r.Y * factor),
+            (int)Math.Round(r.Width * factor),
+            (int)Math.Round(r.Height * factor));
 
     /// <summary>No less than the UX-02 minimum and no more than the monitor work area.</summary>
     private static PixelRect ClampSize(PixelRect r, MonitorArea monitor)

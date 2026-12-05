@@ -53,7 +53,7 @@ public sealed partial class VolumeWatch : ObservableObject, IDisposable
 
         if (active)
         {
-            _timer ??= _time.CreateTimer(_ => _dispatcher?.TryEnqueue(() => _ = EnsureAvailableAsync()), null, Interval, Interval);
+            _timer ??= _time.CreateTimer(state => _dispatcher?.TryEnqueue(() => _ = EnsureAvailableAsync()), null, Interval, Interval);
             _ = EnsureAvailableAsync();
         }
         else
