@@ -146,9 +146,20 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     public bool HasFilter => CategoryFilter is not null || ExtensionFilter is not null;
 
     /// <summary>Chip text: the category name or ".ext" ("" — no filter).</summary>
-    public string FilterText => CategoryFilter is { } c
-        ? CategoriesViewModel.DisplayName(c, _display)
-        : ExtensionFilter is { } e ? ExtensionsViewModel.DisplayName(_tree.GetExtensionAt(e), _display) : string.Empty;
+    public string FilterText
+    {
+        get
+        {
+            if (CategoryFilter is { } category)
+            {
+                return CategoriesViewModel.DisplayName(category, _display);
+            }
+
+            return ExtensionFilter is { } extension
+                ? ExtensionsViewModel.DisplayName(_tree.GetExtensionAt(extension), _display)
+                : string.Empty;
+        }
+    }
 
     string ITableSort.SortKey => SortColumn.ToString();
 
@@ -331,8 +342,9 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
             return;
         }
 
-        var cancel = new CancellationTokenSource(); // not disposed: the background build may still read the token
-        _cancelBuild = cancel.Cancel;
+        var cancel = new CancellationTokenSource();
+        Action cancelBuild = cancel.Cancel;
+        _cancelBuild = cancelBuild;
         var tree = _tree;
         var category = CategoryFilter;
         var extension = ExtensionFilter;
@@ -357,6 +369,13 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
             {
                 IsLoading = false;
             }
+
+            if (_cancelBuild == cancelBuild)
+            {
+                _cancelBuild = null;
+            }
+
+            cancel.Dispose();
         }
 
         if (request == _request && version == _tree.ModelVersion)
@@ -409,9 +428,13 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     private void ApplyView()
     {
         double megabytes = MinSizeMegabytes;
-        long min = double.IsNaN(megabytes) || megabytes <= 0
-            ? 0
-            : (long)Math.Min(long.MaxValue, Math.Ceiling(megabytes * (_display.Sizes.Units == SizeUnits.Binary ? 1024d * 1024 : 1_000_000d)));
+        long min = 0;
+        if (!double.IsNaN(megabytes) && megabytes > 0)
+        {
+            double bytesPerMegabyte = _display.Sizes.Units == SizeUnits.Binary ? 1024d * 1024 : 1_000_000d;
+            min = (long)Math.Min(long.MaxValue, Math.Ceiling(megabytes * bytesPerMegabyte));
+        }
+
         var rows = new List<LargeFileRowViewModel>(_all.Count);
         foreach (var row in _all)
         {

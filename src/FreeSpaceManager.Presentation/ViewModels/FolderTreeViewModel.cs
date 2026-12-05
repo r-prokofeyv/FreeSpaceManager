@@ -67,7 +67,18 @@ public sealed partial class TreeRowViewModel : ObservableObject
     public partial bool IsExpanded { get; internal set; }
 
     /// <summary>▸ / ▾ (ChevronRight E76C / ChevronDown E70D); empty if there is nothing to expand.</summary>
-    public string ChevronGlyph => !HasChildren ? string.Empty : IsExpanded ? "" : "";
+    public string ChevronGlyph
+    {
+        get
+        {
+            if (!HasChildren)
+            {
+                return string.Empty;
+            }
+
+            return IsExpanded ? "" : "";
+        }
+    }
 
     /// <summary>For <c>Click</c> via x:Bind.</summary>
     public void Toggle() => _owner?.Toggle(this);

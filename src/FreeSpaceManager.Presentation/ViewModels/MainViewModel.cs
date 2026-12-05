@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Paths;
@@ -265,6 +266,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>F5 — rescan the current root (FR-SCAN-11, full).</summary>
+    [RelayCommand]
     public async Task RescanAsync()
     {
         if (CanRescan)
@@ -274,6 +276,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Ctrl+O — "Analyze folder…" (FR-SCAN-02).</summary>
+    [RelayCommand]
     public async Task BrowseFolderAsync()
     {
         if (Screen == AppScreen.Scanning || IsDeleting)
@@ -289,6 +292,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Return to the start screen (new scan). The tree is discarded, memory is returned to the OS.</summary>
+    [RelayCommand]
     public async Task GoHomeAsync()
     {
         if (Screen != AppScreen.Results || IsDeleting)
@@ -302,13 +306,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ = Start.LoadVolumesAsync();
         await Task.Run(_compactor.Compact, CancellationToken.None);
     }
-
-    // Wrappers for x:Bind events (async void is allowed only here, at the UI boundary).
-    public async void Rescan() => await RescanAsync();
-
-    public async void BrowseFolder() => await BrowseFolderAsync();
-
-    public async void GoHome() => await GoHomeAsync();
 
     /// <summary>Dropped object (drop, FR-SCAN-02): folder — scan; not a folder (<see langword="null"/>) — notification.</summary>
     public async Task ScanDroppedAsync(string? folderPath)
