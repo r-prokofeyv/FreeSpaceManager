@@ -102,7 +102,10 @@ public sealed class ApiScanner : IScanner
             }
 
             bool cancelled;
-            using (var timer = _progress is null ? null : new Timer(_ => ReportProgress(), state: null, _options.ProgressInterval, _options.ProgressInterval))
+            // Without a progress sink the timer never fires. DisposeAsync waits for a running report to finish.
+            var interval = _progress is null ? Timeout.InfiniteTimeSpan : _options.ProgressInterval;
+            var timer = new Timer(_ => ReportProgress(), state: null, interval, interval);
+            await using (timer.ConfigureAwait(false))
             {
                 var cancelSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 await using (_cancellationToken.Register(() => cancelSignal.TrySetResult()).ConfigureAwait(false))
