@@ -251,6 +251,20 @@ public sealed class VolumeUnavailableTests
 
     [TestMethod]
     [TestProperty("Requirement", "NFR-REL-03")]
+    public async Task RecycleBinError_ShownWithoutVolumeProbe()
+    {
+        _volumes.ProbeDefault = Gone;
+        var r = await CreateAsync();
+        _fake.Shell.Outcome = ShellOutcome.Failure(3); // a "volume gone" code, but the Recycle Bin is not on the scanned volume
+
+        await r.Actions.OpenRecycleBinCommand.ExecuteAsync(null);
+
+        Assert.IsTrue(r.Actions.IsActionErrorOpen);
+        Assert.IsEmpty(_volumes.ProbedRoots);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-REL-03")]
     public async Task VolumeLost_OpenActionErrorClosed()
     {
         var r = Select(await CreateAsync(), "z.txt");

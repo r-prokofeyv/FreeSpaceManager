@@ -52,7 +52,7 @@ internal sealed class GcMemoryCompactor(ILogger<GcMemoryCompactor> logger) : IMe
     public void Compact()
     {
         var stopwatch = Stopwatch.StartNew();
-#pragma warning disable S1215 // I1 explicitly requires a full blocking collection that returns memory to the OS.
+#pragma warning disable S1215 // Intentional: without it Private Bytes grow from scan to scan (NFR-PERF-02, docs/perf.md).
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
 #pragma warning restore S1215
         GC.WaitForPendingFinalizers();
