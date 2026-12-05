@@ -14,7 +14,7 @@ public sealed class InteractionTests
     private static (MainViewModel Vm, FakeScanner Scanner) CreateMain()
     {
         var scanner = new FakeScanner();
-        return (new MainViewModel(scanner, new FakeVolumeService(), new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), new FakeActions().Services), scanner);
+        return (new MainViewModel(new ScanServices(scanner, new FakeVolumeService(), new FakeCompactor(), new FakeLog()), new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeActions().Services), scanner);
     }
 
     [TestMethod]

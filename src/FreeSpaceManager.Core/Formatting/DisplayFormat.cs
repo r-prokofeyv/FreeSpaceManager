@@ -66,16 +66,16 @@ public static class DisplayFormat
     }
 
     /// <summary>Duration "m:ss" or "h:mm:ss".</summary>
-    public static string Elapsed(TimeSpan elapsed, CultureInfo culture)
+    public static string Elapsed(TimeSpan duration, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
-        if (elapsed < TimeSpan.Zero)
+        if (duration < TimeSpan.Zero)
         {
-            elapsed = TimeSpan.Zero;
+            duration = TimeSpan.Zero;
         }
 
-        return elapsed.TotalHours >= 1
-            ? string.Format(culture, @"{0}:{1:mm\:ss}", (int)elapsed.TotalHours, elapsed)
-            : string.Format(culture, "{0}:{1:ss}", (int)elapsed.TotalMinutes, elapsed);
+        return duration.TotalHours >= 1
+            ? string.Format(culture, @"{0}:{1:mm\:ss}", (int)duration.TotalHours, duration)
+            : string.Format(culture, "{0}:{1:ss}", (int)duration.TotalMinutes, duration);
     }
 }

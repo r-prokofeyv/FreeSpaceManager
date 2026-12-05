@@ -59,6 +59,12 @@ The list's `ContextFlyout` marks `ContextRequested` handled before instance hand
 - **Placed in the Recycle Bin (not emptied, nothing restored):** spike run `FsmSpike-26f3fe9b-ecaf-4719-bef4-68fe6064b127-*` — 404 files (`-e1.txt`, `-e2.txt`, `-e3-long.txt`, `-e4-free.txt`, `-e5-000.bin`…`-e5-399.bin`, ≈ 100 MB); spike run `FsmSpike-f189f037-1daa-4110-972a-8f3afb2372fd-*` — 272 files (`-e4-free.txt`, 271 × `-e5-NNN.bin`, ≈ 68 MB); app check `FsmCheck-b963b3b2-b8f3-4780-9cc6-4a18cb286fb3-*`, `FsmCheck-db5cee74-202e-48b6-b80d-fda1bb699680-*`, `FsmCheck-d25ffd01-e17e-4706-a3f0-bd1336d4ee52-*` — each `-del.txt` and `-dir`.
 - Deleted permanently by the spike as the test of the "no confirmation" flag (inside its own temp folder): `FsmSpike-ee4a2ff6-…-e3u-unc.txt`, `FsmSpike-f189f037-…-e3u-unc.txt`.
 
+## Owner decision (2026-12-05): memory budget
+NFR-PERF-02 raised from 450 to 600 MB: a guard against leaks and bloat. `NodeTraits` is a plain `int` enum (ARC-05), a node grew from 88 to 96 bytes. Memory on `C:\` not re-measured.
+
+## Owner decision (2026-12-05): analyzers
+All `src` projects: .NET analysis level `10.0-all` (pinned), additional SonarAnalyzer rules (NFR-QA-02, `.editorconfig`); tests stay without SonarAnalyzer. Build SDK — .NET 11 (ARC-01), model limit ≤ 160 B/node (NFR-PERF-02); the post-deletion race is in the `plan.md` backlog.
+
 ## Current item: I3.5 Drive disconnected after the scan (2026-12-04) — awaiting owner confirmation
 
 ### Owner decisions (2026-12-04)
@@ -175,3 +181,11 @@ A `subst` drive reports the volume of its target (`Q:` → `C:\`), so the watch 
 - Code rules moved from AGENTS.md to the skill `.claude/skills/fsm-code/SKILL.md`.
 - Fixed: hard link accounting default in FR-SCAN-09 (off, ADR-007), WOF wording in FR-SCAN-06, test attribute name (`Requirement`), broken path to ScanBench.
 - Translated to English (owner's request, to cut agent token cost): all of `docs/`, AGENTS.md, the `fsm-code` skill. Keys, heading levels, tables and line counts unchanged; UI labels taken from `en-US/Resources.resw` where they exist; numbers in English format. Code comments translated too (comments only; Cyrillic test data and `ru-RU` strings unchanged); the skill now requires English comments.
+
+## Code cleanup — 2026-12-05 (at the owner's request, `/simplify` over the whole codebase)
+- Behavior unchanged. `TabBuild<T>` (Presentation) now holds the background build of "Large files", "Types" and "Extensions" (active/stale, cancel, ModelVersion gate, `IdleAsync` for ARC-04) instead of three copies; "Contents" keeps its own simpler build.
+- One HRESULT → Win32 helper (`ShellOutcome.ToWin32`, Core); `PathInputNormalizer.ToDisplayPath` replaces the scanner's copy; `StorageProbe` uses `DriveKind`; `VolumeService` timeout/slash helpers; `ResultsViewModel.ShowFocus`; category brushes cached; dead code removed (`Percent`, `DirectoryReader.Names` and others); shared test helpers moved to `Fakes.cs`.
+- "Contents" list capacity = number of children (was the recursive file count: ~8 MB wasted at `C:\`).
+- Checks: build 0 warnings; tests 550 passed, 9 skipped (UI tests and symlinks without privileges), 0 failed. App not run by the agent.
+- Not done (bigger or behavior-changing, for the owner): shared row selection and sort for "Contents"/"Large files", one `SizeMode` instead of `SizeModeSelector`, deletion outcome → Core, error message for HRESULT codes on deletion, `File.Exists` treating "access denied" as missing, `FileTree` removal and `GetFileTotals` performance.
+- Nothing created on disk, nothing in the Recycle Bin.

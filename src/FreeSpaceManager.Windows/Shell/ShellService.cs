@@ -55,9 +55,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     /// <inheritdoc/>
     public Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken) =>
-        cancellationToken.IsCancellationRequested
-            ? Task.FromCanceled<bool>(cancellationToken)
-            : _thread.InvokeAsync(ConfirmsRecycle).WaitAsync(cancellationToken);
+        RunAsync(ConfirmsRecycle, cancellationToken);
 
     /// <inheritdoc/>
     public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
@@ -84,13 +82,9 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     public void Dispose() => _thread.Dispose();
 
-    /// <summary>HRESULT → Win32 code (FACILITY_WIN32) or the HRESULT itself.</summary>
-    internal static int ToWin32(int hresult) =>
-        (hresult & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000) ? hresult & 0xFFFF : hresult;
-
-    private Task<ShellOutcome> RunAsync(Func<ShellOutcome> work, CancellationToken cancellationToken) =>
+    private Task<T> RunAsync<T>(Func<T> work, CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
-            ? Task.FromCanceled<ShellOutcome>(cancellationToken)
+            ? Task.FromCanceled<T>(cancellationToken)
             : _thread.InvokeAsync(work).WaitAsync(cancellationToken);
 
     /// <summary>The File Explorer setting "Display delete confirmation dialog" (read only, ADR-019).</summary>
@@ -121,50 +115,55 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     private static ShellOutcome ShowInExplorer(ExplorerSelection selection)
     {
-        var pidls = new List<nint>(selection.Items.Count);
+        // No folder — volume/share root: File Explorer opens the parent view with the root selected.
+        int hr = selection.Folder is null
+            ? SelectRoot(selection.Items[0])
+            : SelectItems(selection.Folder, selection.Items);
+        return hr >= 0 ? ShellOutcome.Success : ExplorerFallback(selection.Items[0], ShellOutcome.ToWin32(hr));
+    }
+
+    private static int SelectRoot(string root)
+    {
+        int hr = Parse(root, out var pidl);
+        if (hr < 0)
+        {
+            return hr;
+        }
+
+        try
+        {
+            return PInvoke.SHOpenFolderAndSelectItems(pidl, 0, null, 0).Value;
+        }
+        finally
+        {
+            PInvoke.ILFree(pidl);
+        }
+    }
+
+    private static int SelectItems(string folderPath, IReadOnlyList<string> items)
+    {
+        var pidls = new List<nint>(items.Count);
         ITEMIDLIST* folder = null;
         try
         {
-            int hr;
-            if (selection.Folder is null)
+            int hr = Parse(folderPath, out folder);
+            if (hr >= 0)
             {
-                // Volume/share root: File Explorer opens the parent view with the root selected.
-                hr = Parse(selection.Items[0], out folder);
-                if (hr >= 0)
-                {
-                    hr = PInvoke.SHOpenFolderAndSelectItems(folder, 0, null, 0).Value;
-                }
-            }
-            else
-            {
-                hr = Parse(selection.Folder, out folder);
-                foreach (string item in selection.Items)
-                {
-                    if (hr < 0)
-                    {
-                        break;
-                    }
-
-                    hr = Parse(item, out var pidl);
-                    if (hr >= 0)
-                    {
-                        pidls.Add((nint)pidl);
-                    }
-                }
-
-                if (hr >= 0)
-                {
-                    var children = stackalloc ITEMIDLIST*[pidls.Count];
-                    for (int i = 0; i < pidls.Count; i++)
-                    {
-                        children[i] = PInvoke.ILFindLastID((ITEMIDLIST*)pidls[i]);
-                    }
-
-                    hr = PInvoke.SHOpenFolderAndSelectItems(folder, (uint)pidls.Count, children, 0).Value;
-                }
+                hr = ParseAll(items, pidls);
             }
 
-            return hr >= 0 ? ShellOutcome.Success : ExplorerFallback(selection.Items[0], ToWin32(hr));
+            if (hr < 0)
+            {
+                return hr;
+            }
+
+            var children = stackalloc ITEMIDLIST*[pidls.Count];
+            for (int i = 0; i < pidls.Count; i++)
+            {
+                children[i] = PInvoke.ILFindLastID((ITEMIDLIST*)pidls[i]);
+            }
+
+            return PInvoke.SHOpenFolderAndSelectItems(folder, (uint)pidls.Count, children, 0).Value;
         }
         finally
         {
@@ -180,10 +179,32 @@ public sealed unsafe class ShellService : IShellService, IDisposable
         }
     }
 
-    private ShellOutcome ShowProperties(string path) =>
-        PInvoke.SHObjectProperties((HWND)OwnerWindow, SHOP_TYPE.SHOP_FILEPATH, path, null)
-            ? ShellOutcome.Success
-            : ShellOutcome.Failure(Marshal.GetLastPInvokeError() is var e and not 0 ? e : Win32Error.FileNotFound);
+    /// <summary>Parses the paths into <paramref name="pidls"/> and stops at the first failure; the caller frees them.</summary>
+    private static int ParseAll(IReadOnlyList<string> paths, List<nint> pidls)
+    {
+        int hr = 0;
+        for (int i = 0; i < paths.Count && hr >= 0; i++)
+        {
+            hr = Parse(paths[i], out var pidl);
+            if (hr >= 0)
+            {
+                pidls.Add((nint)pidl);
+            }
+        }
+
+        return hr;
+    }
+
+    private ShellOutcome ShowProperties(string path)
+    {
+        if (PInvoke.SHObjectProperties((HWND)OwnerWindow, SHOP_TYPE.SHOP_FILEPATH, path, null))
+        {
+            return ShellOutcome.Success;
+        }
+
+        int error = Marshal.GetLastPInvokeError();
+        return ShellOutcome.Failure(error != 0 ? error : Win32Error.FileNotFound);
+    }
 
     private static int Parse(string path, out ITEMIDLIST* pidl)
     {
@@ -197,7 +218,9 @@ public sealed unsafe class ShellService : IShellService, IDisposable
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });
+            // Full path: a file of the same name in the app or current folder must not be started instead.
+            string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            using var process = Process.Start(new ProcessStartInfo(explorer, $"/select,\"{path}\"") { UseShellExecute = false });
             return process is not null ? ShellOutcome.Success : ShellOutcome.Failure(error);
         }
         catch (Win32Exception)

@@ -20,8 +20,9 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
 /// <summary>Window rectangle in DIP (effective pixels).</summary>
 public readonly record struct DipRect(double X, double Y, double Width, double Height)
 {
-    public bool IsUsable =>
-        double.IsFinite(X) && double.IsFinite(Y) && double.IsFinite(Width) && double.IsFinite(Height) && Width > 0 && Height > 0;
+    public bool IsUsable => IsFinite && Width > 0 && Height > 0;
+
+    private bool IsFinite => double.IsFinite(X) && double.IsFinite(Y) && double.IsFinite(Width) && double.IsFinite(Height);
 }
 
 /// <summary>Monitor: work area (without the taskbar) and scale (1.0 = 96 DPI).</summary>
@@ -88,12 +89,12 @@ public static class WindowPlacement
             size.Height);
     }
 
-    private static PixelRect Scale(DipRect r, double scale) =>
+    private static PixelRect Scale(DipRect r, double factor) =>
         new(
-            (int)Math.Round(r.X * scale),
-            (int)Math.Round(r.Y * scale),
-            (int)Math.Round(r.Width * scale),
-            (int)Math.Round(r.Height * scale));
+            (int)Math.Round(r.X * factor),
+            (int)Math.Round(r.Y * factor),
+            (int)Math.Round(r.Width * factor),
+            (int)Math.Round(r.Height * factor));
 
     /// <summary>No less than the UX-02 minimum and no more than the monitor work area.</summary>
     private static PixelRect ClampSize(PixelRect r, MonitorArea monitor)

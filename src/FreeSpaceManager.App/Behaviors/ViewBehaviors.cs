@@ -350,31 +350,8 @@ public static class DetailsTabBehavior
             return;
         }
 
-        if (!(bool)bar.GetValue(HookedProperty))
-        {
-            bar.SetValue(HookedProperty, true);
-            bar.SelectionChanged += (s, _) =>
-            {
-                if (GetResults(s) is { } results && s.Items.IndexOf(s.SelectedItem) is >= 0 and var index)
-                {
-                    results.SelectedTab = (DetailsTab)index;
-                }
-            };
-        }
-
-        if (bar.GetValue(HandlerProperty) is not System.ComponentModel.PropertyChangedEventHandler handler)
-        {
-            handler = (sender, args) =>
-            {
-                if (args.PropertyName == nameof(ResultsViewModel.SelectedTab) && sender is ResultsViewModel r
-                    && (int)r.SelectedTab < bar.Items.Count && bar.SelectedItem != bar.Items[(int)r.SelectedTab])
-                {
-                    bar.SelectedItem = bar.Items[(int)r.SelectedTab];
-                }
-            };
-            bar.SetValue(HandlerProperty, handler);
-        }
-
+        HookSelection(bar);
+        var handler = GetTabHandler(bar);
         if (e.OldValue is ResultsViewModel old)
         {
             old.PropertyChanged -= handler;
@@ -386,6 +363,44 @@ public static class DetailsTabBehavior
             results.SelectedTab = (DetailsTab)Math.Max(0, bar.Items.IndexOf(bar.SelectedItem));
             results.PropertyChanged += handler;
         }
+    }
+
+    /// <summary>Bar → VM, subscribed once per bar.</summary>
+    private static void HookSelection(SelectorBar bar)
+    {
+        if ((bool)bar.GetValue(HookedProperty))
+        {
+            return;
+        }
+
+        bar.SetValue(HookedProperty, true);
+        bar.SelectionChanged += (s, _) =>
+        {
+            if (GetResults(s) is { } results && s.Items.IndexOf(s.SelectedItem) is >= 0 and var index)
+            {
+                results.SelectedTab = (DetailsTab)index;
+            }
+        };
+    }
+
+    /// <summary>The VM → bar handler of this bar, created on first use.</summary>
+    private static System.ComponentModel.PropertyChangedEventHandler GetTabHandler(SelectorBar bar)
+    {
+        if (bar.GetValue(HandlerProperty) is System.ComponentModel.PropertyChangedEventHandler existing)
+        {
+            return existing;
+        }
+
+        System.ComponentModel.PropertyChangedEventHandler handler = (sender, args) =>
+        {
+            if (args.PropertyName == nameof(ResultsViewModel.SelectedTab) && sender is ResultsViewModel r
+                && (int)r.SelectedTab < bar.Items.Count && bar.SelectedItem != bar.Items[(int)r.SelectedTab])
+            {
+                bar.SelectedItem = bar.Items[(int)r.SelectedTab];
+            }
+        };
+        bar.SetValue(HandlerProperty, handler);
+        return handler;
     }
 }
 

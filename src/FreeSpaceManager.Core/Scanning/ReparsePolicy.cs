@@ -62,7 +62,7 @@ public static class ReparsePolicy
         }
 
         bool isReparse = (attributes & FileAttributeBits.ReparsePoint) != 0;
-        if (isReparse && (!tagKnown || IsNameSurrogateDirectory(reparseTag)))
+        if (isReparse && (!tagKnown || ReparseTags.IsNameSurrogate(reparseTag)))
         {
             return EntryDisposition.LinkNotFollowed;
         }
@@ -132,6 +132,4 @@ public static class ReparsePolicy
         };
         return traits;
     }
-
-    private static bool IsNameSurrogateDirectory(uint tag) => ReparseTags.IsNameSurrogate(tag);
 }

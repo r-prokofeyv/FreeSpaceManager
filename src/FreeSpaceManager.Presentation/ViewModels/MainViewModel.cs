@@ -32,39 +32,35 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly FileActionServices _actions;
     private readonly FileCategoryClassifier _categories;
     private readonly DisplayContext _display;
+#pragma warning disable CA2213 // Not owned: TryScanAsync disposes it with "using"; Dispose only cancels.
     private CancellationTokenSource? _scanCts;
+#pragma warning restore CA2213
     private string? _lastScanPath;
     private bool _windowActive;
 
     public MainViewModel(
-        IScanner scanner,
-        IVolumeService volumes,
+        ScanServices scan,
         IUiDispatcher dispatcher,
         IStringProvider strings,
         IFolderPicker picker,
-        IMemoryCompactor compactor,
-        IScanLog log,
         FileActionServices actions,
         FileCategoryClassifier? categories = null)
     {
-        ArgumentNullException.ThrowIfNull(scanner);
-        ArgumentNullException.ThrowIfNull(volumes);
+        ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(strings);
         ArgumentNullException.ThrowIfNull(picker);
-        ArgumentNullException.ThrowIfNull(compactor);
-        ArgumentNullException.ThrowIfNull(log);
         ArgumentNullException.ThrowIfNull(actions);
         _actions = actions;
         _categories = categories ?? FileCategoryClassifier.Default;
-        _scanner = scanner;
-        _volumes = volumes;
+        _scanner = scan.Scanner;
+        _volumes = scan.Volumes;
         _dispatcher = dispatcher;
         _picker = picker;
-        _compactor = compactor;
-        _log = log;
+        _compactor = scan.Compactor;
+        _log = scan.Log;
         _display = new DisplayContext(strings);
-        Start = new StartViewModel(volumes, _display, ScanPathAsync);
+        Start = new StartViewModel(_volumes, _display, ScanPathAsync);
         Progress = new ScanProgressViewModel(_display);
     }
 
@@ -202,6 +198,44 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         bool isVolumeRoot = volumeRoot is not null && UnaccountedSpace.IsVolumeRoot(path, volumeRoot);
         _log.ScanStarted(path, isVolumeRoot);
 
+        var result = await TryScanAsync(path);
+        if (result is null)
+        {
+            return;
+        }
+
+        if (!result.RootAccessible)
+        {
+            await ShowRootErrorAsync(path, result);
+            return;
+        }
+
+        await FinishScanAsync(result, isVolumeRoot ? volumeRoot : null, previousTree);
+        ShowResults(result, WatchRoot(path, normalized.IsUnc, volumeRoot));
+    }
+
+    /// <param name="result">Successful or cancelled scan.</param>
+    /// <param name="scannedVolumeRoot">The volume root if the whole volume was the target, otherwise <see langword="null"/>.</param>
+    /// <param name="previousTree">The discarded tree, to log whether it was released.</param>
+    private async Task FinishScanAsync(ScanResult result, string? scannedVolumeRoot, WeakReference<Core.Model.FileTree>? previousTree)
+    {
+        Progress.MarkFinishing();
+        if (scannedVolumeRoot is not null && !result.Cancelled)
+        {
+            await ApplyUnaccountedAsync(result, scannedVolumeRoot);
+        }
+
+        // Full collection returning memory to the OS (I1: otherwise Private Bytes depend on scan history).
+        await Task.Run(_compactor.Compact, CancellationToken.None);
+        if (previousTree is not null)
+        {
+            _log.PreviousTreeReleased(!previousTree.TryGetTarget(out _));
+        }
+    }
+
+    /// <summary>Runs the scanner with progress and cancellation; <see langword="null"/> — it failed, the error is shown.</summary>
+    private async Task<ScanResult?> TryScanAsync(string path)
+    {
         using var cts = new CancellationTokenSource();
         _scanCts = cts;
         var progress = new LatestValueProgress<ScanProgress>(_dispatcher, Progress.Apply);
@@ -219,36 +253,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _log.ScanFailed(ex);
             Screen = AppScreen.Start;
             ShowStartError(_display.Strings.Format("ScanError_Failed", ex.Message));
-            return;
+            return null;
         }
 
         progress.Stop();
         _scanCts = null;
         _log.ScanCompleted(result);
+        return result;
+    }
 
-        if (!result.RootAccessible)
-        {
-            int code = result.Errors.Count > 0 ? result.Errors[0].Win32Error : 0;
-            Screen = AppScreen.Start;
-            ShowStartError(_display.Strings.Format("ScanError_RootFormat", path, ErrorMessages.ForWin32(code, _display.Strings)));
-            await Task.Run(_compactor.Compact, CancellationToken.None);
-            return;
-        }
-
-        Progress.MarkFinishing();
-        if (isVolumeRoot && !result.Cancelled)
-        {
-            await ApplyUnaccountedAsync(result, volumeRoot!);
-        }
-
-        // Full collection returning memory to the OS (I1: otherwise Private Bytes depend on scan history).
+    private async Task ShowRootErrorAsync(string path, ScanResult result)
+    {
+        int code = result.Errors.Count > 0 ? result.Errors[0].Win32Error : 0;
+        Screen = AppScreen.Start;
+        ShowStartError(_display.Strings.Format("ScanError_RootFormat", path, ErrorMessages.ForWin32(code, _display.Strings)));
         await Task.Run(_compactor.Compact, CancellationToken.None);
-        if (previousTree is not null)
-        {
-            _log.PreviousTreeReleased(!previousTree.TryGetTarget(out _));
-        }
+    }
 
-        var volume = new VolumeWatch(_volumes, WatchRoot(path, normalized.IsUnc, volumeRoot), TimeProvider, _dispatcher, _actions.Log);
+    private void ShowResults(ScanResult result, string? watchRoot)
+    {
+        var volume = new VolumeWatch(_volumes, watchRoot, TimeProvider, _dispatcher, _actions.Log);
         Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, volume, _categories);
         volume.SetWindowActive(_windowActive);
         Screen = AppScreen.Results;

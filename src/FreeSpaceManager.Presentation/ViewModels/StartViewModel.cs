@@ -52,7 +52,9 @@ public sealed partial class StartViewModel : ObservableObject
     /// </summary>
     public Task LoadVolumesAsync()
     {
+#pragma warning disable CA1849 // CancelAsync could yield before the volume rows appear (FR-SCAN-01).
         _loadCts?.Cancel();
+#pragma warning restore CA1849
         _loadCts?.Dispose();
         var cts = new CancellationTokenSource();
         _loadCts = cts;

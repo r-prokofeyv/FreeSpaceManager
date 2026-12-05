@@ -214,6 +214,14 @@ The single list; the log and checklists only link here.
 
 ---
 
+## Backlog
+Known work postponed by the owner, not yet assigned to an item.
+| What | Details |
+|---|---|
+| Race after deletion: a background list build may read the tree while `RemoveSubtrees` changes it (single writer, ARC-04) | Found by reading `ResultsViewModel.ApplyDeletionAsync`, not reproduced. It awaits only the builds that exist when the wait starts; navigation, sorting and tab switches do not check `IsDeleting`. Postponed 2026-12-05 |
+
+---
+
 ## Phase 2
 | # | Work | Requirements |
 |---|---|---|
@@ -239,4 +247,4 @@ Duplicates (size → partial hash → XxHash3, excluding cloud files and hard li
 | Windows destroys an item without asking (a case the S2 spike did not cover) | Low | Flags without `FOF_NOCONFIRMATION` (ADR-017); manual checklist; the `PreDeleteItem` veto is known from S2 if needed |
 | API scan speed below target | Low (≈ 10 s with a 30 s budget) | MFT in P2 |
 | Win2D performance | Low | Culling < 0.3 px, ring limit, cache |
-| Memory > budget | Low (335–436 MB at 450) | Monitor; struct-of-arrays, FileId only where needed |
+| Memory > budget | Low (335–436 MB at 600) | Monitor; struct-of-arrays, FileId only where needed |

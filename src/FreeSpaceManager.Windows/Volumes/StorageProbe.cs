@@ -1,4 +1,5 @@
 using FreeSpaceManager.Core.Scanning;
+using FreeSpaceManager.Core.Volumes;
 
 using Microsoft.Win32.SafeHandles;
 
@@ -14,10 +15,6 @@ namespace FreeSpaceManager.Windows.Volumes;
 /// </summary>
 internal static unsafe class StorageProbe
 {
-    private const uint DriveRemovable = 2;
-    private const uint DriveRemote = 4;
-    private const uint DriveCdRom = 5;
-
     public static StorageKind Detect(string displayPath)
     {
         if (displayPath.StartsWith(@"\\", StringComparison.Ordinal))
@@ -31,13 +28,13 @@ internal static unsafe class StorageProbe
             return StorageKind.Unknown;
         }
 
-        uint driveType = PInvoke.GetDriveType(volumeRoot);
-        if (driveType == DriveRemote)
+        var driveType = (DriveKind)PInvoke.GetDriveType(volumeRoot);
+        if (driveType == DriveKind.Network)
         {
             return StorageKind.Network;
         }
 
-        if (driveType == DriveCdRom)
+        if (driveType == DriveKind.CdRom)
         {
             return StorageKind.Hdd;
         }
@@ -46,8 +43,8 @@ internal static unsafe class StorageProbe
         return seekPenalty switch
         {
             true => StorageKind.Hdd,
-            false => driveType == DriveRemovable ? StorageKind.Removable : StorageKind.Ssd,
-            null => driveType == DriveRemovable ? StorageKind.Removable : StorageKind.Unknown,
+            false => driveType == DriveKind.Removable ? StorageKind.Removable : StorageKind.Ssd,
+            null => driveType == DriveKind.Removable ? StorageKind.Removable : StorageKind.Unknown,
         };
     }
 
