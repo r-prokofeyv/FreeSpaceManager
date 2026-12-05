@@ -113,6 +113,7 @@ public sealed class HardLinkTests
         tree.RemoveSubtree(inB2);
 
         Assert.AreEqual(8192, tree.GetInfo(tree.Root).Allocated);
+        Assert.AreEqual(4096 + 10, tree.GetInfo(tree.Root).Logical);
         Assert.AreEqual(3, tree.GetInfo(tree.Root).FileCount);
         Assert.IsFalse(IsDup(tree, inA));
     }
@@ -169,6 +170,34 @@ public sealed class HardLinkTests
         Assert.IsTrue(IsDup(tree, inB));
         Assert.AreEqual(4096, tree.GetInfo(dirA).Allocated);
         Assert.AreEqual(3 * 4096, tree.GetInfo(tree.Root).Allocated);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-SCAN-09")]
+    public void ReplaceSubtree_LinkAppearsAtEarlierPath_FormerOwnerBecomesDuplicate()
+    {
+        // C:\ ─ A\ (empty), Z\x.dll — the only link of the group, so its owner.
+        var tree = new FileTree(@"C:\");
+        var dirA = tree.AddChild(tree.Root, "A", NodeData.Directory());
+        var dirZ = tree.AddChild(tree.Root, "Z", NodeData.Directory());
+        var inZ = tree.AddChild(dirZ, "x.dll", Link(4096));
+        tree.RegisterHardLink(inZ);
+        tree.Complete(true);
+
+        // Rescan of C:\A finds another link of the same group: "C:\A\x.dll" < "C:\Z\x.dll".
+        var rescan = new FileTree(@"C:\A");
+        rescan.RegisterHardLink(rescan.AddChild(rescan.Root, "x.dll", Link(4096)));
+        rescan.Complete(true);
+
+        tree.ReplaceSubtree(dirA, rescan);
+
+        Assert.AreEqual(@"C:\A\x.dll", tree.GetFullPath(tree.GetHardLinkOwner(inZ)));
+        Assert.IsTrue(IsDup(tree, inZ));
+        Assert.AreEqual(4096, tree.GetInfo(dirA).Allocated);
+        Assert.AreEqual(0, tree.GetInfo(dirZ).Allocated);
+        Assert.AreEqual(0, tree.GetInfo(dirZ).Logical);
+        Assert.AreEqual(4096, tree.GetInfo(tree.Root).Allocated);
+        Assert.AreEqual(2, tree.GetInfo(tree.Root).FileCount);
     }
 
     [TestMethod]

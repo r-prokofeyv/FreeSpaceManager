@@ -327,6 +327,7 @@ public sealed class FileTreeTests
         Assert.AreEqual(3, root.FileCount);
         Assert.AreEqual(3, root.DirCount);
         AssertChildren(tree, docs, "a.txt", "new");
+        AssertChildren(tree, tree.FindDescendant(docs, "new"), "n1.dat");
         Assert.AreEqual(@"C:\Docs\new", tree.GetFullPath(tree.GetChildren(docs).GetEnumerator() is var e && e.MoveNext() && e.MoveNext() ? e.Current : NodeId.None));
         Assert.IsGreaterThan(version, tree.ModelVersion);
     }
@@ -383,5 +384,26 @@ public sealed class FileTreeTests
 
         Assert.AreEqual(NodeId.None, tree.UnaccountedNode);
         Assert.AreEqual(allocated - 1000, tree.GetInfo(tree.Root).Allocated);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-SCAN-10")]
+    public void SetUnaccounted_SortedBySize_FileCountUntouched_VersionGrows()
+    {
+        var tree = BuildSample(out _, out _, out _);
+        int files = tree.GetInfo(tree.Root).FileCount;
+        long version = tree.ModelVersion;
+
+        tree.SetUnaccounted(5000);
+
+        // Docs 16384, big.iso 12288, "?" 5000, Empty 0.
+        AssertChildren(tree, tree.Root, "Docs", "big.iso", "?", "Empty");
+        Assert.IsGreaterThan(version, tree.ModelVersion);
+
+        version = tree.ModelVersion;
+        tree.SetUnaccounted(0);
+
+        Assert.AreEqual(files, tree.GetInfo(tree.Root).FileCount);
+        Assert.IsGreaterThan(version, tree.ModelVersion);
     }
 }
