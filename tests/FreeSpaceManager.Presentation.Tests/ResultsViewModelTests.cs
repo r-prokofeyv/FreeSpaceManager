@@ -9,6 +9,8 @@ namespace FreeSpaceManager.Presentation.Tests;
 [TestClass]
 public sealed class ResultsViewModelTests
 {
+    public TestContext TestContext { get; set; } = null!;
+
     private static ResultsViewModel Create(FileTree? tree = null) =>
         new(Trees.Result(tree ?? Trees.Sample()), new DisplayContext(new FakeStrings()));
 
@@ -223,7 +225,7 @@ public sealed class ResultsViewModelTests
         // The row build asks for the focus size before it reads the children, so a closed gate holds it there.
         SizeModeSelector size = (in NodeInfo info) =>
         {
-            gate.Wait();
+            gate.Wait(TestContext.CancellationToken);
             return info.Allocated;
         };
         var content = new ContentListViewModel(tree, new DisplayContext(new FakeStrings()), size, _ => { });

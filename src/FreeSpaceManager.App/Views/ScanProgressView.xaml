@@ -54,6 +54,7 @@
 
             <Button
                 x:Uid="Progress_CancelButton"
+                AutomationProperties.AutomationId="CancelScanButton"
                 HorizontalAlignment="Center"
                 Click="{x:Bind Main.CancelScan}"
                 IsEnabled="{x:Bind ViewModel.CanCancel, Mode=OneWay}" />
