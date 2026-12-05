@@ -86,6 +86,8 @@ public sealed class ApiScannerTests
             Assert.AreEqual(expectedDirs, root.DirCount);
             Assert.AreEqual(expected.Sum(), root.Logical);
             Assert.IsTrue((root.Flags & NodeTraits.Incomplete) == 0);
+            Assert.AreEqual(expected.Count, result.Statistics.Files);
+            Assert.AreEqual(expectedDirs, result.Statistics.Directories);
         }
 
         Assert.AreEqual(8, multi.Statistics.Parallelism);
@@ -165,6 +167,7 @@ public sealed class ApiScannerTests
         Assert.AreEqual(0, result.Tree.GetChildCount(loop.Id));
         Assert.AreEqual(4000, result.Tree.GetInfo(result.Tree.Root).Logical); // no double counting
         Assert.AreEqual(2, result.Statistics.ReparseLinksNotFollowed);
+        Assert.AreEqual(4, result.Statistics.Directories); // a, b and both links: shown as folders, not entered
     }
 
     [TestMethod]
@@ -436,6 +439,11 @@ public sealed class ApiScannerTests
         var last = reports[^1];
         Assert.AreEqual(result.Statistics.Files, last.Files);
         Assert.AreEqual(result.Statistics.Directories, last.Directories);
+        var root = result.Tree.GetInfo(result.Tree.Root);
+        Assert.AreEqual(root.Logical, last.Logical);
+        // Progress sums directory entries; the tree may refine an allocation afterwards (WOF probe), so only a bound.
+        Assert.IsGreaterThan(0, last.Allocated);
+        Assert.IsLessThanOrEqualTo(root.Allocated, last.Allocated);
         double maxReports = (result.Elapsed.TotalMilliseconds / 100.0) + 2;
         Assert.IsLessThanOrEqualTo(maxReports, reports.Count, $"{reports.Count} reports in {result.Elapsed}");
     }
