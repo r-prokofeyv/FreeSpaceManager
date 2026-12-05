@@ -254,14 +254,15 @@ public sealed partial class FileTree
 #pragma warning restore CA1308
         // For a few characters (e.g. the Kelvin sign) the lower case is not OrdinalIgnoreCase-equal to the original,
         // so the value may already be there although the lookup above missed.
-        if (_extensionIndex.TryGetValue(value, out id))
+        if (!_extensionIndex.TryGetValue(value, out id))
         {
-            return id;
+            id = _extensions.Count;
+            _extensions.Add(value);
+            _extensionIndex.Add(value, id);
         }
 
-        id = _extensions.Count;
-        _extensions.Add(value);
-        _extensionIndex.Add(value, id);
+        // Such an original spelling becomes an alias, so its next files hit the lookup above; the index is lookup-only.
+        _extensionLookup.TryAdd(ext, id);
         return id;
     }
 

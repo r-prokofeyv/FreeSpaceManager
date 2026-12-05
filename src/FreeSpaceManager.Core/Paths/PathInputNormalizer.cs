@@ -140,7 +140,7 @@ public static class PathInputNormalizer
         return IsDriveRooted(s) || (s.Length == 2 && IsDriveLetter(s));
     }
 
-    /// <summary>Internal form for the Win32 API:<c>\\?\D:\…</c> or <c>\\?\UNC\server\share\…</c>.</summary>
+    /// <summary>Internal form for the Win32 API: <c>\\?\D:\…</c> or <c>\\?\UNC\server\share\…</c>.</summary>
     public static string ToExtendedPath(string displayPath)
     {
         ArgumentException.ThrowIfNullOrEmpty(displayPath);
