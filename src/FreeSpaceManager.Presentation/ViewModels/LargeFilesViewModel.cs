@@ -427,14 +427,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     /// <summary>Filter and sort of the built list (≤ <see cref="MaxFiles"/> rows — on the UI thread). The selection is reset.</summary>
     private void ApplyView()
     {
-        double megabytes = MinSizeMegabytes;
-        long min = 0;
-        if (!double.IsNaN(megabytes) && megabytes > 0)
-        {
-            double bytesPerMegabyte = _display.Sizes.Units == SizeUnits.Binary ? 1024d * 1024 : 1_000_000d;
-            min = (long)Math.Min(long.MaxValue, Math.Ceiling(megabytes * bytesPerMegabyte));
-        }
-
+        long min = MinSizeBytes();
         var rows = new List<LargeFileRowViewModel>(_all.Count);
         foreach (var row in _all)
         {
@@ -446,30 +439,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
 
         if (SortColumn != LargeFileSortColumn.Size || !SortDescending)
         {
-            var comparer = StringComparer.Create(_display.Culture, ignoreCase: true);
-            Comparison<LargeFileRowViewModel> primary = SortColumn switch
-            {
-                LargeFileSortColumn.Name => (a, b) => comparer.Compare(a.Name, b.Name),
-                LargeFileSortColumn.Path => (a, b) => comparer.Compare(a.Path, b.Path),
-                LargeFileSortColumn.Type => (a, b) => comparer.Compare(a.Type, b.Type),
-                LargeFileSortColumn.Modified => (a, b) => a.LastWrite.CompareTo(b.LastWrite),
-                _ => (a, b) => a.Size.CompareTo(b.Size),
-            };
-
-            // Stability: on ties — the built order (size ↓).
-            var indexed = rows.Select((row, index) => (row, index)).ToArray();
-            bool descending = SortDescending;
-            Array.Sort(indexed, (x, y) =>
-            {
-                int c = primary(x.row, y.row);
-                if (descending)
-                {
-                    c = -c;
-                }
-
-                return c != 0 ? c : x.index.CompareTo(y.index);
-            });
-            rows = [.. indexed.Select(p => p.row)];
+            rows = Sorted(rows);
         }
 
         for (int i = 0; i < rows.Count; i++)
@@ -482,6 +452,48 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
             ? string.Empty
             : _display.Strings.Format("LargeFiles_SummaryFormat", _display.Count(rows.Count), _display.Count(_focusFiles));
         ClearSelectedRows();
+    }
+
+    /// <summary><see cref="MinSizeMegabytes"/> in bytes of the current units; 0 — no filter.</summary>
+    private long MinSizeBytes()
+    {
+        double megabytes = MinSizeMegabytes;
+        if (double.IsNaN(megabytes) || megabytes <= 0)
+        {
+            return 0;
+        }
+
+        double bytesPerMegabyte = _display.Sizes.Units == SizeUnits.Binary ? 1024d * 1024 : 1_000_000d;
+        return (long)Math.Min(long.MaxValue, Math.Ceiling(megabytes * bytesPerMegabyte));
+    }
+
+    /// <summary>A copy of <paramref name="rows"/> ordered by <see cref="SortColumn"/> and <see cref="SortDescending"/>.</summary>
+    private List<LargeFileRowViewModel> Sorted(List<LargeFileRowViewModel> rows)
+    {
+        var comparer = StringComparer.Create(_display.Culture, ignoreCase: true);
+        Comparison<LargeFileRowViewModel> primary = SortColumn switch
+        {
+            LargeFileSortColumn.Name => (a, b) => comparer.Compare(a.Name, b.Name),
+            LargeFileSortColumn.Path => (a, b) => comparer.Compare(a.Path, b.Path),
+            LargeFileSortColumn.Type => (a, b) => comparer.Compare(a.Type, b.Type),
+            LargeFileSortColumn.Modified => (a, b) => a.LastWrite.CompareTo(b.LastWrite),
+            _ => (a, b) => a.Size.CompareTo(b.Size),
+        };
+
+        // Stability: on ties — the built order (size ↓).
+        var indexed = rows.Select((row, index) => (row, index)).ToArray();
+        bool descending = SortDescending;
+        Array.Sort(indexed, (x, y) =>
+        {
+            int c = primary(x.row, y.row);
+            if (descending)
+            {
+                c = -c;
+            }
+
+            return c != 0 ? c : x.index.CompareTo(y.index);
+        });
+        return [.. indexed.Select(p => p.row)];
     }
 
     private void CancelBuild()
