@@ -110,5 +110,8 @@ public interface IActionLog
     void VolumeUnavailable(Core.Volumes.VolumeStatus status, int win32Error);
 }
 
+/// <summary>Services of the "scan a target" scenario.</summary>
+public sealed record ScanServices(Core.Scanning.IScanner Scanner, Core.Volumes.IVolumeService Volumes, IMemoryCompactor Compactor, IScanLog Log);
+
 /// <summary>File action services for the results screen (I3).</summary>
 public sealed record FileActionServices(Core.Shell.IShellService Shell, IClipboard Clipboard, IDialogService Dialogs, IActionLog Log);

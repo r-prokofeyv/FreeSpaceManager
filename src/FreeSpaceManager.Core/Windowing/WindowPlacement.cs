@@ -20,8 +20,9 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
 /// <summary>Window rectangle in DIP (effective pixels).</summary>
 public readonly record struct DipRect(double X, double Y, double Width, double Height)
 {
-    public bool IsUsable =>
-        double.IsFinite(X) && double.IsFinite(Y) && double.IsFinite(Width) && double.IsFinite(Height) && Width > 0 && Height > 0;
+    public bool IsUsable => IsFinite && Width > 0 && Height > 0;
+
+    private bool IsFinite => double.IsFinite(X) && double.IsFinite(Y) && double.IsFinite(Width) && double.IsFinite(Height);
 }
 
 /// <summary>Monitor: work area (without the taskbar) and scale (1.0 = 96 DPI).</summary>

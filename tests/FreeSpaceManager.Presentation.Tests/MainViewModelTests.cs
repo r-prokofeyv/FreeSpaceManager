@@ -1,6 +1,7 @@
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Volumes;
+using FreeSpaceManager.Presentation.Services;
 using FreeSpaceManager.Presentation.ViewModels;
 
 namespace FreeSpaceManager.Presentation.Tests;
@@ -15,7 +16,7 @@ public sealed class MainViewModelTests
     private readonly FakeLog _log = new();
 
     private MainViewModel Create() =>
-        new(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), _picker, _compactor, _log, new FakeActions().Services);
+        new(new ScanServices(_scanner, _volumes, _compactor, _log), new InlineDispatcher(), new FakeStrings(), _picker, new FakeActions().Services);
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-02")]
@@ -324,7 +325,7 @@ public sealed class MainViewModelTests
         bool? finishingDuringCompact = null;
         MainViewModel? vm = null;
         var compactor = new CallbackCompactor(() => finishingDuringCompact = vm!.Progress.IsFinishing && vm.IsScanning);
-        vm = new MainViewModel(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), _picker, compactor, _log, new FakeActions().Services);
+        vm = new MainViewModel(new ScanServices(_scanner, _volumes, compactor, _log), new InlineDispatcher(), new FakeStrings(), _picker, new FakeActions().Services);
         await vm.ScanPathAsync(@"D:\Work");
         Assert.IsTrue(finishingDuringCompact);
         Assert.IsFalse(vm.Progress.CanCancel);

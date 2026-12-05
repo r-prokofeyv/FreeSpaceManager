@@ -476,6 +476,8 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         ShowOutcome(action, outcome, paths);
     }
 
+    private static readonly int[] VolumeGoneCodes = [3, 21, 53, 55, 67, 1231];
+
     /// <summary>
     /// PATH_NOT_FOUND, NOT_READY, BAD_NETPATH, DEV_NOT_EXIST, BAD_NET_NAME, NETWORK_UNREACHABLE — also as an HRESULT
     /// <c>0x8007xxxx</c> (exceptions).
@@ -487,7 +489,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             code &= 0xFFFF;
         }
 
-        return code is 3 or 21 or 53 or 55 or 67 or 1231;
+        return VolumeGoneCodes.Contains(code);
     }
 
     private void ShowError(string message)

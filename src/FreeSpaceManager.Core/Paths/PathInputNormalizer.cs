@@ -76,11 +76,12 @@ public static class PathInputNormalizer
             return Fail(PathInputError.Unsupported);
         }
 
-        if (s.StartsWith(@"\\", StringComparison.Ordinal))
-        {
-            return NormalizeUnc(s);
-        }
+        return s.StartsWith(@"\\", StringComparison.Ordinal) ? NormalizeUnc(s) : NormalizeDrivePath(s);
+    }
 
+    /// <summary>A bare drive letter or a path rooted on a drive; anything else is relative.</summary>
+    private static PathInputResult NormalizeDrivePath(string s)
+    {
         if (s.Length == 2 && IsDriveLetter(s))
         {
             return new PathInputResult(char.ToUpperInvariant(s[0]) + @":\", PathInputError.None, false);

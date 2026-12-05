@@ -397,7 +397,7 @@ dotnet_diagnostic.CA1861.severity = none
 # Sonar rules that are off by default in the package, enabled on purpose (warnings are errors).
 # Left off: noise or conflicts with the project style (license header, magic numbers, public const, optional parameters,
 # member visibility, base-type parameters etc.), S3257 (false positive: AddHandler takes object).
-# Not enabled yet: other complexity rules (S107, S1067, S1200, S1541).
+# Left off: S1200 (class coupling) — the DI composition root and the main view models exceed it by design.
 [src/**.cs]
 # Files should not have too many lines of code
 dotnet_diagnostic.S104.severity = warning
@@ -563,3 +563,9 @@ dotnet_diagnostic.S881.severity = warning
 dotnet_diagnostic.S134.severity = warning
 # Cognitive Complexity of methods should not be too high
 dotnet_diagnostic.S3776.severity = warning
+# Methods should not have too many parameters
+dotnet_diagnostic.S107.severity = warning
+# Expressions should not be too complex
+dotnet_diagnostic.S1067.severity = warning
+# Methods and properties should not be too complex
+dotnet_diagnostic.S1541.severity = warning
