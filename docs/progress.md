@@ -63,7 +63,7 @@ The list's `ContextFlyout` marks `ContextRequested` handled before instance hand
 NFR-PERF-02 raised from 450 to 600 MB: a guard against leaks and bloat. `NodeTraits` is a plain `int` enum (ARC-05), a node grew from 88 to 96 bytes. Memory on `C:\` not re-measured.
 
 ## Owner decision (2026-12-05): analyzers
-App, Core, Presentation: .NET analysis level `10.0-all` (pinned), additional SonarAnalyzer rules (NFR-QA-02, `.editorconfig`). The Windows project and tests are not covered yet.
+All `src` projects: .NET analysis level `10.0-all` (pinned), additional SonarAnalyzer rules (NFR-QA-02, `.editorconfig`); tests stay without SonarAnalyzer. Build SDK — .NET 11 (ARC-01), model limit ≤ 160 B/node (NFR-PERF-02); the post-deletion race is in the `plan.md` backlog.
 
 ## Current item: I3.5 Drive disconnected after the scan (2026-12-04) — awaiting owner confirmation
 

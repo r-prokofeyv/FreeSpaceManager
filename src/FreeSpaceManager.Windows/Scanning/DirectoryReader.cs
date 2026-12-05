@@ -52,18 +52,34 @@ internal sealed unsafe class DirectoryReader : IDisposable
     {
         ObjectDisposedException.ThrowIf(_buffer == null, this);
         Entries.Clear();
-        int namesUsed = 0;
 
+        var handle = OpenDirectory(extendedPath, followRootReparse);
+        if ((nint)handle.Value == -1)
+        {
+            return Marshal.GetLastPInvokeError();
+        }
+
+        try
+        {
+            return ReadBatches(handle, cancellationToken);
+        }
+        finally
+        {
+            PInvoke.CloseHandle(handle);
+        }
+    }
+
+    private static HANDLE OpenDirectory(string extendedPath, bool followRootReparse)
+    {
         var flags = FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_BACKUP_SEMANTICS;
         if (!followRootReparse)
         {
             flags |= FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_OPEN_REPARSE_POINT;
         }
 
-        HANDLE handle;
         fixed (char* path = extendedPath)
         {
-            handle = PInvoke.CreateFile(
+            return PInvoke.CreateFile(
                 path,
                 (uint)(FILE_ACCESS_RIGHTS.FILE_LIST_DIRECTORY | FILE_ACCESS_RIGHTS.SYNCHRONIZE),
                 FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE,
@@ -72,60 +88,50 @@ internal sealed unsafe class DirectoryReader : IDisposable
                 flags,
                 default);
         }
+    }
 
-        if ((nint)handle.Value == -1)
+    private int ReadBatches(HANDLE handle, CancellationToken cancellationToken)
+    {
+        int namesUsed = 0;
+        bool extended = _useExtended;
+        bool first = true;
+        while (true)
         {
-            return Marshal.GetLastPInvokeError();
-        }
-
-        try
-        {
-            bool extended = _useExtended;
-            bool first = true;
-            while (true)
+            if (cancellationToken.IsCancellationRequested)
             {
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    return Win32Error.Cancelled;
-                }
+                return Win32Error.Cancelled;
+            }
 
-                var infoClass = (extended, first) switch
-                {
-                    (true, true) => FILE_INFO_BY_HANDLE_CLASS.FileIdExtdDirectoryRestartInfo,
-                    (true, false) => FILE_INFO_BY_HANDLE_CLASS.FileIdExtdDirectoryInfo,
-                    (false, true) => FILE_INFO_BY_HANDLE_CLASS.FileIdBothDirectoryRestartInfo,
-                    _ => FILE_INFO_BY_HANDLE_CLASS.FileIdBothDirectoryInfo,
-                };
-
-                if (!PInvoke.GetFileInformationByHandleEx(handle, infoClass, _buffer, BufferSize))
-                {
-                    int error = Marshal.GetLastPInvokeError();
-                    if (error == Win32Error.NoMoreFiles)
-                    {
-                        break;
-                    }
-
-                    if (extended && first && Win32Error.IsUnsupportedClass(error))
-                    {
-                        _useExtended = extended = false;
-                        continue;
-                    }
-
-                    return error;
-                }
-
+            if (PInvoke.GetFileInformationByHandleEx(handle, InfoClass(extended, first), _buffer, BufferSize))
+            {
                 first = false;
                 TagsKnown = extended;
                 namesUsed = extended ? ParseExtended(namesUsed) : ParseBoth(namesUsed);
+                continue;
             }
-        }
-        finally
-        {
-            PInvoke.CloseHandle(handle);
-        }
 
-        return Win32Error.Success;
+            int error = Marshal.GetLastPInvokeError();
+            if (error == Win32Error.NoMoreFiles)
+            {
+                return Win32Error.Success;
+            }
+
+            if (!extended || !first || !Win32Error.IsUnsupportedClass(error))
+            {
+                return error;
+            }
+
+            _useExtended = extended = false;
+        }
     }
+
+    private static FILE_INFO_BY_HANDLE_CLASS InfoClass(bool extended, bool restart) => (extended, restart) switch
+    {
+        (true, true) => FILE_INFO_BY_HANDLE_CLASS.FileIdExtdDirectoryRestartInfo,
+        (true, false) => FILE_INFO_BY_HANDLE_CLASS.FileIdExtdDirectoryInfo,
+        (false, true) => FILE_INFO_BY_HANDLE_CLASS.FileIdBothDirectoryRestartInfo,
+        _ => FILE_INFO_BY_HANDLE_CLASS.FileIdBothDirectoryInfo,
+    };
 
     public void Dispose()
     {
@@ -137,7 +143,7 @@ internal sealed unsafe class DirectoryReader : IDisposable
     }
 
     private static bool IsDotEntry(char* name, int length) =>
-        (length == 1 && name[0] == '.') || (length == 2 && name[0] == '.' && name[1] == '.');
+        length is 1 or 2 && name[0] == '.' && name[length - 1] == '.';
 
     private int ParseExtended(int namesUsed)
     {
