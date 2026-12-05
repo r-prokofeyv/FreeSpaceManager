@@ -49,10 +49,13 @@ public sealed class ExplorerSelectionTests
     [TestProperty("Requirement", "FR-ACT-02")]
     public void ParentsDifferingInCase_Grouped()
     {
-        var groups = ExplorerSelection.Group([@"C:\Work\a", @"c:\work\b"]);
+        // Another folder in between: the case-insensitive match joins non-adjacent paths.
+        var groups = ExplorerSelection.Group([@"C:\Work\a", @"D:\x", @"c:\work\b"]);
 
-        Assert.HasCount(1, groups);
-        Assert.HasCount(2, groups[0].Items);
+        Assert.HasCount(2, groups);
+        Assert.AreEqual(@"C:\Work", groups[0].Folder, "the first spelling of the folder is kept");
+        CollectionAssert.AreEqual(new[] { @"C:\Work\a", @"c:\work\b" }, groups[0].Items.ToArray(), "paths keep their own spelling");
+        Assert.AreEqual(@"D:\", groups[1].Folder);
     }
 
     [TestMethod]
