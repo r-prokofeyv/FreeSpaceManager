@@ -3,8 +3,6 @@
   <PropertyGroup>
     <!-- Pinned: "latest" would follow the installed SDK and could break the build. -->
     <AnalysisLevel>10.0-all</AnalysisLevel>
-    <!-- CA5392 comes only from a source file of the Windows App SDK package; .editorconfig cannot reach it. -->
-    <NoWarn>$(NoWarn);CA5392</NoWarn>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
@@ -44,4 +42,23 @@
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
   </ItemGroup>
+
+  <!--
+    CA5392 fires in a source file the Windows App SDK package adds from the NuGet cache, where .editorconfig cannot reach.
+    A global config generated with that file's path turns the rule off for it alone; our own P/Invokes stay checked.
+  -->
+  <Target Name="FsmSuppressWindowsAppSdkCA5392" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_FsmWasdkSource Include="@(Compile)" Condition="'%(Filename)%(Extension)' == 'UndockedRegFreeWinRT-AutoInitializer.cs'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_FsmWasdkConfig>$(IntermediateOutputPath)FsmWindowsAppSdk.globalconfig</_FsmWasdkConfig>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'@(_FsmWasdkSource)' != ''" File="$(_FsmWasdkConfig)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="is_global = true;@(_FsmWasdkSource->'[%(FullPath)]'->Replace('\', '/'));dotnet_diagnostic.CA5392.severity = none" />
+    <ItemGroup Condition="'@(_FsmWasdkSource)' != ''">
+      <EditorConfigFiles Include="$(_FsmWasdkConfig)" />
+      <FileWrites Include="$(_FsmWasdkConfig)" />
+    </ItemGroup>
+  </Target>
 </Project>
