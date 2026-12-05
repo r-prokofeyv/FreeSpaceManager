@@ -13,11 +13,24 @@ public sealed class DeleteTests
 {
     private readonly FakeActions _fake = new();
 
-    private async Task<ResultsViewModel> CreateAsync()
+    private async Task<ResultsViewModel> CreateAsync(FileTree? tree = null)
     {
-        var r = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services);
+        var r = new ResultsViewModel(Trees.Result(tree ?? Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services);
         await r.ContentLoad;
         return r;
+    }
+
+    /// <summary>Root with files f1…f<paramref name="count"/>, file i of i×10 bytes.</summary>
+    private static FileTree Flat(int count)
+    {
+        var tree = new FileTree(@"D:\Flat", NodeData.Directory());
+        for (int i = 1; i <= count; i++)
+        {
+            tree.AddChild(tree.Root, $"f{i}", NodeData.File(i * 10, i * 10));
+        }
+
+        tree.Complete(attributeHardLinks: false);
+        return tree;
     }
 
     private static DeleteResult Outcomes(IReadOnlyList<string> paths, params DeleteOutcome[] outcomes) =>
@@ -342,6 +355,43 @@ public sealed class DeleteTests
         await r.Actions.DeleteAsync();
 
         StringAssert.StartsWith(_fake.Dialogs.Requests.Single().Content, "DeleteConfirm_FolderFormat(big|");
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    [DataRow(5, 150, false)]
+    [DataRow(7, 280, true)]
+    public async Task WindowsDoesNotAsk_Many_DialogShowsTotalAndFirstFivePaths(int count, int total, bool more)
+    {
+        _fake.Shell.TurnWindowsConfirmationOff();
+        var r = Select(await CreateAsync(Flat(count)), [.. Enumerable.Range(1, count).Select(i => $"f{i}")]);
+
+        await r.Actions.DeleteAsync();
+
+        // Total of all selected, not the largest; at most five paths, then "and N more".
+        string[] lines = _fake.Dialogs.Requests.Single().Content.Split(Environment.NewLine);
+        Assert.AreEqual($"DeleteConfirm_ManyFormat({count}|{total} B)", lines[0]);
+        Assert.AreEqual(2 + 5 + (more ? 1 : 0), lines.Length);
+        Assert.IsTrue(lines.Skip(2).Take(5).All(l => l.StartsWith(@"D:\Flat\f", StringComparison.Ordinal)));
+        if (more)
+        {
+            Assert.AreEqual($"DeleteConfirm_MoreFormat({count - 5})", lines[^1]);
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-SCAN-10")]
+    public async Task SelectionWithUnaccountedNode_CannotBeDeleted()
+    {
+        var tree = Trees.Sample();
+        tree.SetUnaccounted(5000);
+        var r = Select(await CreateAsync(tree), "z.txt", "Node_Unaccounted");
+
+        // Every selected object must be actionable: one real file is not enough.
+        Assert.IsFalse(r.Actions.DeleteCommand.CanExecute(null));
+        await r.Actions.DeleteAsync();
+        Assert.IsEmpty(_fake.Shell.Deletes);
+        Assert.IsEmpty(_fake.Dialogs.Requests);
     }
 
     [TestMethod]
