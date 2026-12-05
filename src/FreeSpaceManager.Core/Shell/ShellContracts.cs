@@ -31,6 +31,12 @@ public interface IShellService
     Task<ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Whether the user has the Windows confirmation of moving to the Recycle Bin turned on (read now, not cached).
+    /// When it is off, the app asks itself (ADR-019).
+    /// </summary>
+    Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Delete to the Recycle Bin as in File Explorer (FR-ACT-06, ADR-017): confirmation, progress, "file in use" and
     /// "Delete permanently?" are Windows windows. Cancellation is checked only before the operation starts.
     /// </summary>

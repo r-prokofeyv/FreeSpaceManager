@@ -259,4 +259,75 @@ public sealed class DeleteTests
         Assert.AreEqual(1, _fake.Shell.RecycleBinOpened);
         Assert.AreEqual(FileAction.OpenRecycleBin, _fake.Log.Entries.Single().Action);
     }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    public async Task WindowsAsks_AppDoesNot()
+    {
+        var r = Select(await CreateAsync(), "z.txt");
+
+        await r.Actions.DeleteAsync();
+
+        Assert.IsEmpty(_fake.Dialogs.Requests);
+        Assert.HasCount(1, _fake.Shell.Deletes);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    public async Task WindowsDoesNotAsk_Cancel_NothingDeleted()
+    {
+        _fake.Shell.TurnWindowsConfirmationOff();
+        var r = Select(await CreateAsync(), "z.txt");
+
+        await r.Actions.DeleteAsync();
+
+        var dialog = _fake.Dialogs.Requests.Single();
+        Assert.AreEqual(DialogChoice.Close, dialog.DefaultChoice);
+        StringAssert.StartsWith(dialog.Content, "DeleteConfirm_FileFormat(z.txt|250 B)");
+        StringAssert.EndsWith(dialog.Content, @"D:\Work\z.txt");
+        Assert.IsEmpty(_fake.Shell.Deletes);
+        Assert.IsFalse(r.Actions.IsDeleting);
+        Assert.HasCount(1, r.Actions.Selection);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    public async Task WindowsDoesNotAsk_Confirmed_Deletes()
+    {
+        _fake.Shell.TurnWindowsConfirmationOff();
+        _fake.Dialogs.Answer = DialogChoice.Primary;
+        var r = Select(await CreateAsync(), "z.txt", "big");
+
+        await r.Actions.DeleteAsync();
+
+        var dialog = _fake.Dialogs.Requests.Single();
+        StringAssert.StartsWith(dialog.Content, "DeleteConfirm_ManyFormat(2|");
+        StringAssert.Contains(dialog.Content, @"D:\Work\big");
+        Assert.HasCount(1, _fake.Shell.Deletes);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    public async Task WindowsDoesNotAsk_Folder_DialogSaysWithContents()
+    {
+        _fake.Shell.TurnWindowsConfirmationOff();
+        var r = Select(await CreateAsync(), "big");
+
+        await r.Actions.DeleteAsync();
+
+        StringAssert.StartsWith(_fake.Dialogs.Requests.Single().Content, "DeleteConfirm_FolderFormat(big|");
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-ACT-06")]
+    public async Task SettingUnreadable_AppAsks()
+    {
+        _fake.Shell.ConfirmsRecycleHandler = () => Task.FromException<bool>(new InvalidOperationException("COM"));
+        var r = Select(await CreateAsync(), "z.txt");
+
+        await r.Actions.DeleteAsync();
+
+        Assert.HasCount(1, _fake.Dialogs.Requests);
+        Assert.IsEmpty(_fake.Shell.Deletes);
+    }
 }

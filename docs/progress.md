@@ -16,6 +16,12 @@
 
 ## Current item: I3.2 Deletion to the Recycle Bin — as in File Explorer (2026-12-04) — awaiting owner confirmation
 
+### Change (2026-12-05): the app confirms when Windows does not (ADR-019, owner)
+`IShellService.ConfirmsRecycleAsync` + dialog in `SelectionActionsViewModel`; ru/en strings; ViewModel tests and a UI test (Del → dialog → "Cancel" keeps the file). 550 tests green with UI tests skipped, UI tests 8/8, 0 warnings. Windows asking in the app with its setting on — checked by the owner (2026-12-05, checklist `deletion.md` item 2).
+
+### Fix (2026-12-05): a right click did not select the row (FR-VIZ-08)
+The list's `ContextFlyout` marks `ContextRequested` handled before instance handlers, so "select the row under the pointer" never ran: the context menu "Delete" applied to the previous selection, with none — to the open folder (found by the owner on Downloads). Fixed with `AddHandler(..., handledEventsToo: true)`. New opt-in UI tests `tests/FreeSpaceManager.App.UiTests` (`FSM_UI_TESTS=1`, nothing is deleted through the app): 7/7; all other tests green, 0 warnings. Noticed, not changed: "Large files" rows are named "Row N" for UI Automation (NFR-A11Y-01).
+
 ### Owner decisions (2026-12-04)
 1. Deletion works as in File Explorer, Windows decides: no own confirmation dialog, progress or error summary; confirmation by the user's Explorer setting, "File in use" and "Delete permanently?" are Windows windows (ADR-017).
 2. No own list of protected folders: Windows permissions protect the system, the program runs without administrator rights. I3.3 and I3.4 are excluded (FR-ACT-08, ARC-12 too).
@@ -42,7 +48,7 @@
 | Coverage | Core 94.6%, Presentation 95.7%; `FileOperationRunner` — real operations show Windows windows, checked by the spike and manually |
 | Agent check in the app (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ file + folder → Recycle Bin, numbers dropped without a rescan, message and "Open Recycle Bin" shown |
 | NFR-PERF-04 after deletion (5-object folder, UI Automation attached) | ⚠ stalls 70–140 ms right after deletion (Debug and Release), the same order as the startup stalls of the results screen; within the 250 ms accepted in I2, above 50 ms — I7.5 |
-| Manual list `checklists/deletion.md` | ☐ owner (item 2 needs the Windows confirmation setting turned on) |
+| Manual list `checklists/deletion.md` | ☐ owner (item 2 ✅ 2026-12-05) |
 
 ### Clarifications (requirement meaning unchanged)
 1. Objects that vanished from disk without a Windows report are removed from the model silently (`Missing`).

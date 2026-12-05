@@ -70,7 +70,15 @@ public sealed class SizeFormatter
         return value.ToString(format, _culture) + " " + _suffixes[unit];
     }
 
-    private static string SignificantFormat(double value) => value >= 100 ? "F0" : value >= 10 ? "F1" : "F2";
+    private static string SignificantFormat(double value)
+    {
+        if (value >= 100)
+        {
+            return "F0";
+        }
+
+        return value >= 10 ? "F1" : "F2";
+    }
 
     private static int Decimals(string format) => format[1] - '0';
 }

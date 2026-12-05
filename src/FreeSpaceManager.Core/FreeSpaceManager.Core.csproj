@@ -10,4 +10,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="FreeSpaceManager.Core.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

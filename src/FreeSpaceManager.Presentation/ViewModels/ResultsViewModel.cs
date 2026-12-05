@@ -93,7 +93,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     public FileTree Tree => _tree;
 
     /// <summary>Last "Contents" load (for tests and diagnostics).</summary>
-    internal Task ContentLoad { get; private set; } = Task.CompletedTask;
+    internal Task ContentLoad { get; private set; }
 
     public string RootPath => Tree.RootPath;
 
@@ -160,7 +160,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     }
 
     /// <summary>Last "Types" load (for tests and diagnostics).</summary>
-    internal Task CategoriesLoad { get; private set; } = Task.CompletedTask;
+    internal Task CategoriesLoad { get; private set; }
 
     /// <summary>Click in "Types": "Large files" with only the files of <paramref name="category"/> (FR-LIST-03).</summary>
     private void ShowCategoryFiles(FileCategory category)
@@ -170,7 +170,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     }
 
     /// <summary>Last "Extensions" load (for tests and diagnostics).</summary>
-    internal Task ExtensionsLoad { get; private set; } = Task.CompletedTask;
+    internal Task ExtensionsLoad { get; private set; }
 
     /// <summary>Click in "Extensions": "Large files" with only the files of extension id <paramref name="extensionId"/> (FR-LIST-04).</summary>
     private void ShowExtensionFiles(int extensionId)
@@ -180,7 +180,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     }
 
     /// <summary>Last "Large files" load (for tests and diagnostics).</summary>
-    internal Task LargeFilesLoad { get; private set; } = Task.CompletedTask;
+    internal Task LargeFilesLoad { get; private set; }
 
     /// <summary>A pane received input focus (behavior in App).</summary>
     public void ActivatePane(ActivePane pane)
@@ -478,6 +478,8 @@ internal sealed class InertActions : Core.Shell.IShellService, IClipboard, IDial
     public Task<Core.Shell.ShellOutcome> ShowInExplorerAsync(Core.Shell.ExplorerSelection selection, CancellationToken cancellationToken) => NotSupported;
 
     public Task<Core.Shell.ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken) => NotSupported;
+
+    public Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken) => Task.FromResult(true);
 
     public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken) =>
         Task.FromResult(new DeleteResult([.. paths.Select(p => new DeleteItemResult(p, DeleteOutcome.NotDeleted, []))]));

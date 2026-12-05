@@ -54,6 +54,12 @@ public sealed unsafe class ShellService : IShellService, IDisposable
     }
 
     /// <inheritdoc/>
+    public Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken) =>
+        cancellationToken.IsCancellationRequested
+            ? Task.FromCanceled<bool>(cancellationToken)
+            : _thread.InvokeAsync(ConfirmsRecycle).WaitAsync(cancellationToken);
+
+    /// <inheritdoc/>
     public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(paths);
@@ -86,6 +92,14 @@ public sealed unsafe class ShellService : IShellService, IDisposable
         cancellationToken.IsCancellationRequested
             ? Task.FromCanceled<ShellOutcome>(cancellationToken)
             : _thread.InvokeAsync(work).WaitAsync(cancellationToken);
+
+    /// <summary>The File Explorer setting "Display delete confirmation dialog" (read only, ADR-019).</summary>
+    private static bool ConfirmsRecycle()
+    {
+        SHELLSTATEA state = default;
+        PInvoke.SHGetSetSettings(&state, SSF_MASK.SSF_NOCONFIRMRECYCLE, false);
+        return !state.fNoConfirmRecycle;
+    }
 
     private ShellOutcome Open(string path)
     {

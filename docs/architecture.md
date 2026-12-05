@@ -31,7 +31,7 @@
 - `src/FreeSpaceManager.Windows` (CsWin32) — scanners, volumes, shell operations, registry.
 - `src/FreeSpaceManager.Presentation` (`net10.0`) — ViewModels without WinUI types; UI thread, strings, picker, memory compaction — via interfaces (`IUiDispatcher`, `IStringProvider`, `IFolderPicker`, `IMemoryCompactor`), implementations — in App.
 - `src/FreeSpaceManager.App` — WinUI 3: Views, UI service adapters, Win2D renderers, DI.
-- `tests/*.Tests` — Core, Presentation (on service fakes), Windows (integration, only in temp folders).
+- `tests/*.Tests` — Core, Presentation (on service fakes), Windows (integration, only in temp folders). `tests/FreeSpaceManager.App.UiTests` — the running app via UI Automation and real mouse input, only in temp folders, opt-in (`FSM_UI_TESTS=1`).
 - `tools/ScanBench` — scanner and model benchmark; `spikes/` — I0 spikes.
 
 Dependencies: `App → Presentation → Core`, `App → Windows → Core`. Win2D — only in App.
@@ -143,7 +143,7 @@ All calls — on a dedicated STA thread with a message queue (`StaThread`).
 | Native menu (P2) | `SHBindToParent` → `IShellFolder.GetUIObjectOf(IContextMenu)` → `TrackPopupMenuEx`; WndProc subclassing for `IContextMenu2/3` |
 
 **Deletion pipeline (FR-ACT-06, ADR-017) — source of truth:**
-1. **Command:** `SelectionActionsViewModel.DeleteCommand` — the selection is actionable and is not the scan root, no other deletion is running. A snapshot NodeId → full path is taken.
+1. **Command:** `SelectionActionsViewModel.DeleteCommand` — the selection is actionable and is not the scan root, no other deletion is running. A snapshot NodeId → full path is taken. `ShellService.ConfirmsRecycleAsync` (`SHGetSetSettings`, read only): if the Windows confirmation is off or unreadable, the view model asks (ADR-019), then checks the volume and the result again.
 2. **Operation:** `ShellService.DeleteAsync` → `FileOperationRunner` on the STA thread: `IFileOperation` (CLSID_FileOperation), `SetOwnerWindow(main window)`, flags `FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING` only — never `FOF_NOCONFIRMATION` (S2: with it an object without a Recycle Bin is destroyed silently), `FOF_SILENT`, `FOF_NOERRORUI`, `FOFX_ADDUNDORECORD` (P3). `Microsoft.VisualBasic.FileIO` and `SHFileOperation` are not used. Windows shows its windows; once started, the operation is not cancelled by the app.
 3. **Result** — `IFileOperationProgressSink.PostDeleteItem` → `DeleteReportCollector` (Core): the item is matched to a requested object by `IShellItem::Compare` (long paths come back as 8.3); `DeleteClassifier`: `S_OK`/`0x00270008` + new item → Recycled, without it → Destroyed, any other code (including `0x0027000B` pending, `0x00270005` skipped) → NotDeleted; the last report wins. Reports for items inside a requested folder → its `Nested` list (relative paths); unmatched → `Unattributed`. `PerformOperations` HRESULT is not used.
 4. **Disk check:** after the operation each requested path is checked (`File/Directory.Exists` on `\\?\`, attributes only): still on disk → NotDeleted regardless of reports; gone without a report → Missing.
