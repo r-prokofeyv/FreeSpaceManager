@@ -36,7 +36,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
-        Volume = volume ?? VolumeWatch.None;
+        Volume = volume ?? VolumeWatch.CreateNone();
         Actions = new SelectionActionsViewModel(() => _tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
@@ -107,7 +107,10 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// <summary>"Selected" card and actions on the selection (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
 
-    /// <summary>Availability of the scanned volume and the "Volume unavailable" InfoBar (NFR-REL-03, UX-05).</summary>
+    /// <summary>
+    /// Availability of the scanned volume and the "Volume unavailable" InfoBar (NFR-REL-03, UX-05). Not owned: whoever
+    /// created the watch disposes it (<see cref="MainViewModel"/>).
+    /// </summary>
     public VolumeWatch Volume { get; }
 
     /// <summary>The pane where the user last made a selection: the selection depends on it (UX-08).</summary>
@@ -354,7 +357,6 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// </summary>
     internal void Detach()
     {
-        Volume.Dispose();
         FolderTree.Detach();
         Content.Detach();
         LargeFiles.Detach();

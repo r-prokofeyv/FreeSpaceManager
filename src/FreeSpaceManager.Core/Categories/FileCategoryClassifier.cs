@@ -124,7 +124,9 @@ public sealed class FileCategoryClassifier
             int version = root.GetProperty("version").GetInt32();
             var extensions = new Dictionary<string, FileCategory>(StringComparer.OrdinalIgnoreCase);
             var colors = new uint[Enum.GetValues<FileCategory>().Length];
-            foreach (var item in root.GetProperty("categories").EnumerateArray())
+            // "using": foreach disposes the copy GetEnumerator() returns, not the ArrayEnumerator itself.
+            using var categories = root.GetProperty("categories").EnumerateArray();
+            foreach (var item in categories)
             {
                 string id = item.GetProperty("id").GetString() ?? string.Empty;
                 if (!Enum.TryParse<FileCategory>(id, ignoreCase: false, out var category) || !Enum.IsDefined(category))
@@ -133,7 +135,8 @@ public sealed class FileCategoryClassifier
                 }
 
                 colors[(int)category] = ParseColor(item.GetProperty("color").GetString());
-                foreach (var ext in item.GetProperty("extensions").EnumerateArray())
+                using var extensionList = item.GetProperty("extensions").EnumerateArray();
+                foreach (var ext in extensionList)
                 {
                     string value = ext.GetString() ?? string.Empty;
                     if (value.Length == 0 || value[0] == '.' || !extensions.TryAdd(value, category))

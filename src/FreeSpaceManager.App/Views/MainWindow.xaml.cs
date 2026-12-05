@@ -46,32 +46,38 @@ internal sealed partial class MainWindow : Window
     public XamlRoot? DialogRoot() => RootGrid.XamlRoot;
 
     /// <summary>Shows the unhandled error dialog (ARC-15). Safe to call from any thread.</summary>
-    public void ShowErrorDialog(Exception exception)
-    {
-        DispatcherQueue.TryEnqueue(async () =>
-        {
-            if (_errorDialogOpen || RootGrid.XamlRoot is null)
-            {
-                return;
-            }
+    public void ShowErrorDialog(Exception exception) =>
+        DispatcherQueue.TryEnqueue(() => _ = ShowErrorDialogCoreAsync(exception));
 
-            _errorDialogOpen = true;
-            try
+    private async Task ShowErrorDialogCoreAsync(Exception exception)
+    {
+        if (_errorDialogOpen || RootGrid.XamlRoot is null)
+        {
+            return;
+        }
+
+        _errorDialogOpen = true;
+        try
+        {
+            var dialog = new ContentDialog
             {
-                var dialog = new ContentDialog
-                {
-                    XamlRoot = RootGrid.XamlRoot,
-                    Title = Strings.Get("ErrorDialogTitle"),
-                    Content = Strings.Format("ErrorDialogContentFormat", exception.Message, AppHost.LogDirectory),
-                    CloseButtonText = Strings.Get("ErrorDialogClose"),
-                };
-                await dialog.ShowAsync();
-            }
-            finally
-            {
-                _errorDialogOpen = false;
-            }
-        });
+                XamlRoot = RootGrid.XamlRoot,
+                Title = Strings.Get("ErrorDialogTitle"),
+                Content = Strings.Format("ErrorDialogContentFormat", exception.Message, AppHost.LogDirectory),
+                CloseButtonText = Strings.Get("ErrorDialogClose"),
+            };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            // Another ContentDialog is open (only one at a time in WinUI): the error is already logged, do not loop
+            // back into the unhandled-exception handler (ARC-15).
+            LogMessages.ErrorDialogNotShown(_logger, ex);
+        }
+        finally
+        {
+            _errorDialogOpen = false;
+        }
     }
 
     private void OnRootLoaded(object sender, RoutedEventArgs e)

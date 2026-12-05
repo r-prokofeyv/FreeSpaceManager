@@ -41,7 +41,9 @@ public static class FolderDropBehavior
         element.Drop += OnDrop;
     }
 
+#pragma warning disable VSTHRD100 // An event handler must return void; exceptions reach UnhandledException (ARC-15).
     private static async void OnDrop(object sender, DragEventArgs args)
+#pragma warning restore VSTHRD100
     {
         var vm = GetTarget((DependencyObject)sender);
         if (vm is null || !args.DataView.Contains(StandardDataFormats.StorageItems))

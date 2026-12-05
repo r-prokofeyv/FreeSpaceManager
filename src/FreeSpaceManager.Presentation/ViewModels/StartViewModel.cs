@@ -9,7 +9,7 @@ using FreeSpaceManager.Presentation.Services;
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>Start screen (UX-03): volumes, "Folder…", drop, path box (FR-SCAN-01/02).</summary>
-public sealed partial class StartViewModel : ObservableObject
+public sealed partial class StartViewModel : ObservableObject, IDisposable
 {
     private readonly IVolumeService _volumes;
     private readonly DisplayContext _display;
@@ -84,7 +84,13 @@ public sealed partial class StartViewModel : ObservableObject
 
     internal void ClearError() => ErrorMessage = string.Empty;
 
-    internal void CancelLoading() => _loadCts?.Cancel();
+    /// <summary>Cancels the volume details still loading and releases their cancellation source.</summary>
+    public void Dispose()
+    {
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = null;
+    }
 
     private async Task LoadInfoAsync(VolumeItemViewModel item, CancellationToken cancellationToken)
     {

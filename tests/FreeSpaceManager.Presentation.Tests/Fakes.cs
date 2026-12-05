@@ -436,6 +436,10 @@ internal sealed class FakeActionLog : IActionLog
 
     public void DeleteCompleted(FreeSpaceManager.Core.Shell.DeleteResult result) => Deletes.Add(result);
 
+    public List<(FileAction Action, string Operation, Exception Exception)> Failures { get; } = [];
+
+    public void ActionFailed(FileAction action, string operation, Exception exception) => Failures.Add((action, operation, exception));
+
     public List<(VolumeStatus Status, int Error)> VolumeLost { get; } = [];
 
     public void VolumeUnavailable(VolumeStatus status, int win32Error) => VolumeLost.Add((status, win32Error));
