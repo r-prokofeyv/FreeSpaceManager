@@ -6,6 +6,14 @@ namespace FreeSpaceManager.Core.Tests;
 public sealed class ErrorBoundaryTests
 {
     [TestMethod]
+    public async Task NullWork_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => ErrorBoundary.Run(null!));
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => ErrorBoundary.RunAsync((Func<Task<int>>)null!));
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => ErrorBoundary.RunAsync((Func<Task>)null!));
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "NFR-REL-02")]
     public void Run_Success_ReturnsNull()
     {

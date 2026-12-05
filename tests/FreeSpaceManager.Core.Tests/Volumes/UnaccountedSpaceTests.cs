@@ -23,6 +23,16 @@ public sealed class UnaccountedSpaceTests
     }
 
     [TestMethod]
+    public void NullArguments_Throw()
+    {
+        var tree = Tree(1);
+        Assert.ThrowsExactly<ArgumentNullException>(() => UnaccountedSpace.Apply(null!, Volume(10, 5)));
+        Assert.ThrowsExactly<ArgumentNullException>(() => UnaccountedSpace.Apply(tree, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => UnaccountedSpace.IsVolumeRoot(null!, @"C:\"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => UnaccountedSpace.IsVolumeRoot(@"C:\", null!));
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-10")]
     [DataRow(1000L, 600L, 400L, true)]
     [DataRow(1000L, 1000L, 0L, false)]
