@@ -1,6 +1,9 @@
+using System.Runtime.InteropServices;
+
 namespace FreeSpaceManager.Windows.Scanning;
 
 /// <summary>A directory entry read in a batch (the name: <see cref="DirectoryReader.NameOf"/>).</summary>
+[StructLayout(LayoutKind.Sequential)]
 internal struct RawEntry
 {
     public int NameStart;

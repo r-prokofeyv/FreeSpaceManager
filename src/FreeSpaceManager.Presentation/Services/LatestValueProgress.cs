@@ -4,19 +4,13 @@ namespace FreeSpaceManager.Presentation.Services;
 /// Progress from worker threads → UI thread: only the latest value is kept, at most one task in the UI queue
 /// (the UI does not choke even if the source reports more often than the UI can render).
 /// </summary>
-internal sealed class LatestValueProgress<T> : IProgress<T>
+internal sealed class LatestValueProgress<T>(IUiDispatcher dispatcher, Action<T> apply) : IProgress<T>
     where T : class
 {
-    private readonly IUiDispatcher _dispatcher;
-    private readonly Action<T> _apply;
+    private readonly IUiDispatcher _dispatcher = dispatcher;
+    private readonly Action<T> _apply = apply;
     private T? _latest;
     private int _scheduled;
-
-    public LatestValueProgress(IUiDispatcher dispatcher, Action<T> apply)
-    {
-        _dispatcher = dispatcher;
-        _apply = apply;
-    }
 
     /// <summary>After <see cref="Stop"/> values are no longer applied.</summary>
     public bool Stopped { get; private set; }
@@ -36,7 +30,7 @@ internal sealed class LatestValueProgress<T> : IProgress<T>
     private void Flush()
     {
         Volatile.Write(ref _scheduled, 0);
-        var value = Interlocked.Exchange(ref _latest, null);
+        var value = Interlocked.Exchange(ref _latest, value: null);
         if (value is not null && !Stopped)
         {
             _apply(value);

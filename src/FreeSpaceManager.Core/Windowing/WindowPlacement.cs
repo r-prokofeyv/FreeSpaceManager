@@ -63,10 +63,10 @@ public static class WindowPlacement
 
     private static PixelRect Scale(DipRect r, double factor) =>
         new(
-            (int)Math.Round(r.X * factor),
-            (int)Math.Round(r.Y * factor),
-            (int)Math.Round(r.Width * factor),
-            (int)Math.Round(r.Height * factor));
+            (int)Math.Round(r.X * factor, MidpointRounding.AwayFromZero),
+            (int)Math.Round(r.Y * factor, MidpointRounding.AwayFromZero),
+            (int)Math.Round(r.Width * factor, MidpointRounding.AwayFromZero),
+            (int)Math.Round(r.Height * factor, MidpointRounding.AwayFromZero));
 
     /// <summary>No less than the UX-02 minimum and no more than the monitor work area.</summary>
     private static PixelRect ClampSize(PixelRect r, MonitorArea monitor)
@@ -80,7 +80,7 @@ public static class WindowPlacement
     /// <summary>The title bar strip is visible on the monitor enough to drag the window, and does not go above the work area.</summary>
     private static bool TitleVisibleOn(PixelRect window, MonitorArea monitor)
     {
-        var strip = new PixelRect(window.X, window.Y, window.Width, Math.Max(1, (int)Math.Round(TitleStrip * monitor.Scale)));
+        var strip = new PixelRect(window.X, window.Y, window.Width, Math.Max(1, (int)Math.Round(TitleStrip * monitor.Scale, MidpointRounding.AwayFromZero)));
         var visible = strip.Intersect(monitor.WorkArea);
         double needed = Math.Min(window.Width, MinVisibleTitleWidth * monitor.Scale);
         return visible.Width >= needed && visible.Height > 0 && window.Y >= monitor.WorkArea.Y;

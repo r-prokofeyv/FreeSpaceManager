@@ -14,7 +14,7 @@ namespace FreeSpaceManager.App.Behaviors;
 public static class FolderDropBehavior
 {
     public static readonly DependencyProperty TargetProperty = DependencyProperty.RegisterAttached(
-        "Target", typeof(MainViewModel), typeof(FolderDropBehavior), new PropertyMetadata(null, OnChanged));
+        "Target", typeof(MainViewModel), typeof(FolderDropBehavior), new PropertyMetadata(defaultValue: null, OnChanged));
 
     public static MainViewModel? GetTarget(DependencyObject o) => (MainViewModel?)o?.GetValue(TargetProperty);
 
@@ -41,7 +41,9 @@ public static class FolderDropBehavior
         element.Drop += OnDrop;
     }
 
+#pragma warning disable VSTHRD100 // An event handler must return void; exceptions reach UnhandledException (ARC-15).
     private static async void OnDrop(object sender, DragEventArgs args)
+#pragma warning restore VSTHRD100
     {
         var vm = GetTarget((DependencyObject)sender);
         if (vm is null || !args.DataView.Contains(StandardDataFormats.StorageItems))

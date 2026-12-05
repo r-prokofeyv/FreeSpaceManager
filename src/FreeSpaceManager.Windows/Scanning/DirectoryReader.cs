@@ -22,7 +22,7 @@ internal sealed unsafe class DirectoryReader : IDisposable
     private bool _useExtended = true;
     private char[] _names = new char[16 * 1024];
 
-    public List<RawEntry> Entries { get; } = new(256);
+    public List<RawEntry> Entries { get; } = [with(256)];
 
     /// <summary>Reparse tags are known (the last read used FileIdExtdDirectoryInfo).</summary>
     public bool TagsKnown { get; private set; } = true;
@@ -67,7 +67,7 @@ internal sealed unsafe class DirectoryReader : IDisposable
                 path,
                 (uint)(FILE_ACCESS_RIGHTS.FILE_LIST_DIRECTORY | FILE_ACCESS_RIGHTS.SYNCHRONIZE),
                 FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE,
-                null,
+lpSecurityAttributes: null,
                 FILE_CREATION_DISPOSITION.OPEN_EXISTING,
                 flags,
                 default);

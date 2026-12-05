@@ -100,6 +100,39 @@ public sealed class DeleteTests
     }
 
     [TestMethod]
+    [TestProperty("Requirement", "NFR-LOG-01")]
+    public async Task DeleteThrows_ExceptionLogged_ModelUnchanged()
+    {
+        var failure = new InvalidOperationException("boom");
+        _fake.Shell.DeleteHandler = _ => Task.FromException<DeleteResult>(failure);
+        var r = Select(await CreateAsync(), "z.txt");
+        long version = r.Tree.ModelVersion;
+
+        await r.Actions.DeleteAsync();
+
+        var logged = Assert.ContainsSingle(_fake.Log.Failures);
+        Assert.AreEqual((FileAction.Delete, "DeleteAsync", (Exception)failure), logged);
+        Assert.AreEqual(version, r.Tree.ModelVersion);
+        Assert.IsTrue(r.Actions.IsActionErrorOpen);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-LOG-01")]
+    public async Task ConfirmationSettingUnreadable_ExceptionLogged_AppAsks()
+    {
+        var failure = new InvalidOperationException("boom");
+        _fake.Shell.ConfirmsRecycleHandler = () => Task.FromException<bool>(failure);
+        var r = Select(await CreateAsync(), "z.txt");
+
+        await r.Actions.DeleteAsync();
+
+        var logged = Assert.ContainsSingle(_fake.Log.Failures);
+        Assert.AreEqual((FileAction.Delete, "ConfirmsRecycleAsync", (Exception)failure), logged);
+        Assert.HasCount(1, _fake.Dialogs.Requests);
+        Assert.IsEmpty(_fake.Shell.Deletes);
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FR-ACT-09")]
     public async Task Missing_RemovedSilently()
     {

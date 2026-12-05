@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>Node data produced by the scanner (input of <see cref="FileTree.AddChild"/>).</summary>
@@ -8,6 +10,8 @@ namespace FreeSpaceManager.Core.Model;
 /// <param name="LastWrite">FILETIME of the last write.</param>
 /// <param name="FileId">128-bit FileId.</param>
 /// <param name="Flags">Model flags.</param>
+
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct NodeData(
     long Logical,
     long Allocated,

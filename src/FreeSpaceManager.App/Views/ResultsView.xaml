@@ -110,8 +110,8 @@
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="vm:ScanErrorItem">
                                             <StackPanel Padding="0,4">
-                                                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Path}" TextWrapping="Wrap" />
-                                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Message}" />
+                                                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Path, Mode=OneTime}" TextWrapping="Wrap" />
+                                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Message, Mode=OneTime}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
@@ -145,7 +145,7 @@
                 b:SelectionBehaviors.Pane="Tree"
                 b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
                 ItemsSource="{x:Bind ViewModel.FolderTree.Rows, Mode=OneWay, FallbackValue={x:Null}}"
-                SelectedItem="{x:Bind ViewModel.FolderTree.SelectedRow, Mode=TwoWay}"
+                SelectedItem="{x:Bind ViewModel.FolderTree.SelectedRow, Mode=TwoWay, FallbackValue={x:Null}}"
                 SelectionMode="Single">
                 <ListView.ContextFlyout>
                     <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Rescan is I7.3. -->
@@ -187,7 +187,7 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:TreeRowViewModel">
-                        <Grid ToolTipService.ToolTip="{x:Bind ToolTip}">
+                        <Grid ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneTime}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="24" />
@@ -199,7 +199,7 @@
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border Width="{x:Bind Indent}" />
+                            <Border Width="{x:Bind Indent, Mode=OneTime}" />
                             <!-- Chevron: Border with Tapped instead of Button (a button in every row is costly in layout, NFR-PERF-04). Keyboard: ←/→. -->
                             <Border
                                 Grid.Column="1"
@@ -207,22 +207,22 @@
                                 Height="24"
                                 Background="Transparent"
                                 Tapped="{x:Bind Toggle}"
-                                Visibility="{x:Bind HasChildren}">
+                                Visibility="{x:Bind HasChildren, Mode=OneTime}">
                                 <FontIcon FontSize="10" Glyph="{x:Bind ChevronGlyph, Mode=OneWay}" />
                             </Border>
-                            <FontIcon Grid.Column="2" Margin="2,0,6,0" FontSize="14" Glyph="{x:Bind Glyph}" />
-                            <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                            <FontIcon Grid.Column="2" Margin="2,0,6,0" FontSize="14" Glyph="{x:Bind Glyph, Mode=OneTime}" />
+                            <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
                             <TextBlock
                                 Grid.Column="4"
                                 Margin="8,0,0,0"
                                 VerticalAlignment="Center"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="{x:Bind SizeText}" />
+                                Text="{x:Bind SizeText, Mode=OneTime}" />
                             <!-- Share bar: a lightweight scaled Rectangle instead of ProgressBar (NFR-PERF-04: the ProgressBar template is costly in every row). -->
                             <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
                             <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource AccentFillColorDefaultBrush}">
                                 <Rectangle.RenderTransform>
-                                    <ScaleTransform ScaleX="{x:Bind Fraction}" />
+                                    <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
                                 </Rectangle.RenderTransform>
                             </Rectangle>
                         </Grid>
@@ -389,28 +389,28 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{x:Bind ViewModel.Content.SortByNameCommand}" Style="{StaticResource SubtleButtonStyle}">
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.AutomationId="ContentSortByName" Command="{x:Bind ViewModel.Content.SortByNameCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock x:Uid="Content_NameHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.NameSortGlyph, Mode=OneWay}" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.NameSortGlyph, Mode=OneWay, FallbackValue=''}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="1" Command="{x:Bind ViewModel.Content.SortBySizeCommand}" Style="{StaticResource SubtleButtonStyle}">
+                    <Button Grid.Column="1" AutomationProperties.AutomationId="ContentSortBySize" Command="{x:Bind ViewModel.Content.SortBySizeCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock x:Uid="Content_SizeHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SizeSortGlyph, Mode=OneWay}" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SizeSortGlyph, Mode=OneWay, FallbackValue=''}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="2" Command="{x:Bind ViewModel.Content.SortByFilesCommand}" Style="{StaticResource SubtleButtonStyle}">
+                    <Button Grid.Column="2" AutomationProperties.AutomationId="ContentSortByFiles" Command="{x:Bind ViewModel.Content.SortByFilesCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock x:Uid="Content_FilesHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.FilesSortGlyph, Mode=OneWay}" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.FilesSortGlyph, Mode=OneWay, FallbackValue=''}" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="3" Command="{x:Bind ViewModel.Content.SortByModifiedCommand}" Style="{StaticResource SubtleButtonStyle}">
+                    <Button Grid.Column="3" AutomationProperties.AutomationId="ContentSortByModified" Command="{x:Bind ViewModel.Content.SortByModifiedCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <TextBlock x:Uid="Content_ModifiedHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.ModifiedSortGlyph, Mode=OneWay}" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.ModifiedSortGlyph, Mode=OneWay, FallbackValue=''}" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -424,7 +424,7 @@
                     b:SelectionBehaviors.Pane="Content"
                     b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
                     ItemsSource="{x:Bind ViewModel.Content.Items, Mode=OneWay, FallbackValue={x:Null}}"
-                    SelectedItem="{x:Bind ViewModel.Content.SelectedItem, Mode=TwoWay}"
+                    SelectedItem="{x:Bind ViewModel.Content.SelectedItem, Mode=TwoWay, FallbackValue={x:Null}}"
                     SelectionMode="Extended">
                     <ListView.ContextFlyout>
                         <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
@@ -465,7 +465,7 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ContentRowViewModel">
-                            <Grid ColumnSpacing="8" ToolTipService.ToolTip="{x:Bind ToolTip}">
+                            <Grid ColumnSpacing="8" ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneTime}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="20" />
                                     <ColumnDefinition Width="*" />
@@ -477,19 +477,19 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <FontIcon FontSize="14" Glyph="{x:Bind Glyph}" />
-                                <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
-                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
+                                <FontIcon FontSize="14" Glyph="{x:Bind Glyph, Mode=OneTime}" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
+                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText, Mode=OneTime}" />
                                 <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
                                 <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource AccentFillColorDefaultBrush}">
                                     <Rectangle.RenderTransform>
-                                        <ScaleTransform ScaleX="{x:Bind Fraction}" />
+                                        <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
                                     </Rectangle.RenderTransform>
                                 </Rectangle>
                                 <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="12">
-                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText}" />
-                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ModifiedText}" />
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText, Mode=OneTime}" />
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ModifiedText, Mode=OneTime}" />
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>
@@ -523,17 +523,17 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" Fill="{x:Bind b:Visuals.Brush(Color)}" />
-                                <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
-                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
+                                <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" Fill="{x:Bind b:Visuals.Brush(Color), Mode=OneTime}" />
+                                <TextBlock Grid.Column="1" Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
+                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText, Mode=OneTime}" />
                                 <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
-                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{x:Bind b:Visuals.Brush(Color)}">
+                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{x:Bind b:Visuals.Brush(Color), Mode=OneTime}">
                                     <Rectangle.RenderTransform>
-                                        <ScaleTransform ScaleX="{x:Bind Fraction}" />
+                                        <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
                                     </Rectangle.RenderTransform>
                                 </Rectangle>
-                                <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText}" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText, Mode=OneTime}" />
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -559,7 +559,7 @@
                         <tv:TableViewTemplateColumn x:Uid="Extensions_ExtensionColumn" CanSort="True" Width="*" SortMemberPath="Extension" Tag="Extension" MinWidth="60">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock Text="{x:Bind Extension}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Extension}" />
+                                    <TextBlock Text="{x:Bind Extension, Mode=OneTime}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Extension, Mode=OneTime}" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
@@ -567,8 +567,8 @@
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:ExtensionRowViewModel">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Rectangle Width="10" Height="10" VerticalAlignment="Center" RadiusX="2" RadiusY="2" Fill="{x:Bind b:Visuals.Brush(Color)}" />
-                                        <TextBlock Text="{x:Bind CategoryName}" TextTrimming="CharacterEllipsis" />
+                                        <Rectangle Width="10" Height="10" VerticalAlignment="Center" RadiusX="2" RadiusY="2" Fill="{x:Bind b:Visuals.Brush(Color), Mode=OneTime}" />
+                                        <TextBlock Text="{x:Bind CategoryName, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
@@ -576,21 +576,21 @@
                         <tv:TableViewTemplateColumn x:Uid="Extensions_SizeColumn" CanSort="True" Width="76" SortMemberPath="Size" Tag="Size">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
                         <tv:TableViewTemplateColumn x:Uid="Extensions_CountColumn" CanSort="True" Width="64" SortMemberPath="Count" Tag="Count">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind CountText}" />
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind CountText, Mode=OneTime}" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
                         <tv:TableViewTemplateColumn x:Uid="Extensions_AverageColumn" CanSort="True" Width="76" SortMemberPath="Average" Tag="Average">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind AverageText}" />
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind AverageText, Mode=OneTime}" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
@@ -622,8 +622,8 @@
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:LargeFileRowViewModel">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon FontSize="14" Glyph="{x:Bind Glyph}" />
-                                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+                                        <FontIcon FontSize="14" Glyph="{x:Bind Glyph, Mode=OneTime}" />
+                                        <TextBlock Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name, Mode=OneTime}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
@@ -631,28 +631,28 @@
                         <tv:TableViewTemplateColumn x:Uid="LargeFiles_SizeColumn" CanSort="True" Width="76" SortMemberPath="Size" Tag="Size">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText}" />
+                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
                         <tv:TableViewTemplateColumn x:Uid="LargeFiles_PathColumn" CanSort="True" Width="*" MinWidth="60" SortMemberPath="Path" Tag="Path">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Path}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
+                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Path, Mode=OneTime}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path, Mode=OneTime}" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
                         <tv:TableViewTemplateColumn x:Uid="LargeFiles_TypeColumn" CanSort="True" Width="60" SortMemberPath="Type" Tag="Type">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock Text="{x:Bind Type}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind Type, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
                         <tv:TableViewTemplateColumn x:Uid="LargeFiles_ModifiedColumn" CanSort="True" Width="84" SortMemberPath="LastWrite" Tag="Modified">
                             <tv:TableViewTemplateColumn.CellTemplate>
                                 <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock Text="{x:Bind ModifiedText}" />
+                                    <TextBlock Text="{x:Bind ModifiedText, Mode=OneTime}" />
                                 </DataTemplate>
                             </tv:TableViewTemplateColumn.CellTemplate>
                         </tv:TableViewTemplateColumn>
@@ -722,8 +722,8 @@
                                 <ListView.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ScanErrorItem">
                                         <StackPanel Padding="0,4">
-                                            <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Path}" TextWrapping="Wrap" />
-                                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Message}" />
+                                            <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Path, Mode=OneTime}" TextWrapping="Wrap" />
+                                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Message, Mode=OneTime}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListView.ItemTemplate>

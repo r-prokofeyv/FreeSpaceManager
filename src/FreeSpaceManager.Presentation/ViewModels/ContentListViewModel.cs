@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Presentation.Services;
 
@@ -169,7 +170,7 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
 
     /// <summary>Double-click, Enter — activates the selected row (command for the list behavior in App).</summary>
     [RelayCommand]
-    public void ActivateSelected() => Activate(null);
+    public void ActivateSelected() => Activate(row: null);
 
     /// <summary>Discarding the result: pending computations are ignored, rows are released.</summary>
     internal void Detach()

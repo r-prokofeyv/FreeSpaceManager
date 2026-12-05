@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 
+using FreeSpaceManager.Core;
+
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -17,7 +19,7 @@ internal sealed unsafe class StaThread : IDisposable
     private const uint WaitObject0 = 0;
 
     private readonly ConcurrentQueue<(Action Run, Action Cancel)> _queue = new();
-    private readonly AutoResetEvent _signal = new(false);
+    private readonly AutoResetEvent _signal = new(initialState: false);
     private readonly Thread _thread;
     private volatile bool _disposed;
 
@@ -39,15 +41,10 @@ internal sealed unsafe class StaThread : IDisposable
         _queue.Enqueue((
             () =>
             {
-                try
+                // Every exception goes to the caller's task: one escaping this thread would end the process.
+                if (ErrorBoundary.Run(() => completion.SetResult(work())) is { } error)
                 {
-                    completion.SetResult(work());
-                }
-#pragma warning disable CA1031 // Every exception goes to the caller's task: one escaping this thread would end the process and leave the task pending.
-                catch (Exception ex)
-#pragma warning restore CA1031
-                {
-                    completion.SetException(ex);
+                    completion.SetException(error);
                 }
             },
             () => completion.TrySetCanceled()));

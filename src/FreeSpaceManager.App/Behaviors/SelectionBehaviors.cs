@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+
 using Windows.Foundation;
 
 namespace FreeSpaceManager.App.Behaviors;
@@ -16,18 +17,18 @@ public static class SelectionBehaviors
 {
     /// <summary>A result list: selected ranges are passed to <see cref="IRowSelection.SetSelectedRanges"/>.</summary>
     public static readonly DependencyProperty RowsTargetProperty = DependencyProperty.RegisterAttached(
-        "RowsTarget", typeof(IRowSelection), typeof(SelectionBehaviors), new PropertyMetadata(null, OnRowsTargetChanged));
+        "RowsTarget", typeof(IRowSelection), typeof(SelectionBehaviors), new PropertyMetadata(defaultValue: null, OnRowsTargetChanged));
 
     /// <summary>Result screen that is notified when the list receives focus.</summary>
     public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
-        "Results", typeof(ResultsViewModel), typeof(SelectionBehaviors), new PropertyMetadata(null, OnResultsChanged));
+        "Results", typeof(ResultsViewModel), typeof(SelectionBehaviors), new PropertyMetadata(defaultValue: null, OnResultsChanged));
 
     /// <summary>Which pane this is.</summary>
     public static readonly DependencyProperty PaneProperty = DependencyProperty.RegisterAttached(
         "Pane", typeof(ActivePane), typeof(SelectionBehaviors), new PropertyMetadata(ActivePane.Tree));
 
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
-        "Hooked", typeof(bool), typeof(SelectionBehaviors), new PropertyMetadata(false));
+        "Hooked", typeof(bool), typeof(SelectionBehaviors), new PropertyMetadata(defaultValue: false));
 
     public static IRowSelection? GetRowsTarget(DependencyObject o) => (IRowSelection?)o?.GetValue(RowsTargetProperty);
 
@@ -45,7 +46,7 @@ public static class SelectionBehaviors
     {
         if (d is ListViewBase list && e.OldValue is null && e.NewValue is not null && !(bool)list.GetValue(HookedProperty))
         {
-            list.SetValue(HookedProperty, true);
+            list.SetValue(HookedProperty, value: true);
             list.SelectionChanged += (_, _) =>
                 GetRowsTarget(list)?.SetSelectedRanges(list.SelectedRanges.Select(r => (r.FirstIndex, r.LastIndex)));
         }
@@ -60,7 +61,7 @@ public static class SelectionBehaviors
 
         list.GotFocus += (_, _) => GetResults(list)?.ActivatePane(GetPane(list));
         // handledEventsToo: the list's ContextFlyout marks the event handled first, so "+=" would never be called.
-        list.AddHandler(UIElement.ContextRequestedEvent, new TypedEventHandler<UIElement, ContextRequestedEventArgs>(OnContextRequested), true);
+        list.AddHandler(UIElement.ContextRequestedEvent, new TypedEventHandler<UIElement, ContextRequestedEventArgs>(OnContextRequested), handledEventsToo: true);
     }
 
     /// <summary>Right click, Menu, Shift+F10: the menu applies to the row under the pointer (as in File Explorer).</summary>

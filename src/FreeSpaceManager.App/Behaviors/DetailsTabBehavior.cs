@@ -12,14 +12,14 @@ namespace FreeSpaceManager.App.Behaviors;
 public static class DetailsTabBehavior
 {
     public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
-        "Results", typeof(ResultsViewModel), typeof(DetailsTabBehavior), new PropertyMetadata(null, OnChanged));
+        "Results", typeof(ResultsViewModel), typeof(DetailsTabBehavior), new PropertyMetadata(defaultValue: null, OnChanged));
 
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
-        "Hooked", typeof(bool), typeof(DetailsTabBehavior), new PropertyMetadata(false));
+        "Hooked", typeof(bool), typeof(DetailsTabBehavior), new PropertyMetadata(defaultValue: false));
 
     /// <summary>VM → bar handler of this bar (one instance, so it can be unsubscribed from the previous result screen).</summary>
     private static readonly DependencyProperty HandlerProperty = DependencyProperty.RegisterAttached(
-        "Handler", typeof(object), typeof(DetailsTabBehavior), new PropertyMetadata(null));
+        "Handler", typeof(object), typeof(DetailsTabBehavior), new PropertyMetadata(defaultValue: null));
 
     public static ResultsViewModel? GetResults(DependencyObject o) => (ResultsViewModel?)o?.GetValue(ResultsProperty);
 
@@ -55,7 +55,7 @@ public static class DetailsTabBehavior
             return;
         }
 
-        bar.SetValue(HookedProperty, true);
+        bar.SetValue(HookedProperty, value: true);
         bar.SelectionChanged += (s, _) =>
         {
             if (GetResults(s) is { } results && s.Items.IndexOf(s.SelectedItem) is >= 0 and var index)

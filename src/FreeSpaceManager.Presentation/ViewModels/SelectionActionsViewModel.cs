@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using FreeSpaceManager.Core;
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Shell;
@@ -130,18 +131,15 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
                 return;
             }
 
-            DeleteResult result;
-            try
+            var deletion = await ErrorBoundary.RunAsync(() => _services.Shell.DeleteAsync(paths, CancellationToken.None));
+            if (deletion.Failed)
             {
-                result = await _services.Shell.DeleteAsync(paths, CancellationToken.None);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                _services.Log.ActionFailed(FileAction.Delete, nameof(Core.Shell.IShellService.DeleteAsync), ex);
-                await ReportVolumeActionAsync(FileAction.Delete, ShellOutcome.Failure(ex.HResult), paths);
+                _services.Log.ActionFailed(FileAction.Delete, nameof(Core.Shell.IShellService.DeleteAsync), deletion.Error);
+                await ReportVolumeActionAsync(FileAction.Delete, ShellOutcome.Failure(deletion.Error.HResult), paths);
                 return;
             }
 
+            var result = deletion.Value;
             _services.Log.DeleteCompleted(result);
             // The volume vanished during the operation: only what Windows reported leaves the model.
             bool volumeAvailable = await Volume.EnsureAvailableAsync();
@@ -163,18 +161,12 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     /// </summary>
     private async Task<bool> IsConfirmedAsync(FileTree tree, List<DeleteTarget> targets)
     {
-        bool windowsAsks;
-        try
+        var setting = await ErrorBoundary.RunAsync(() => _services.Shell.ConfirmsRecycleAsync(CancellationToken.None));
+        if (setting.Failed)
         {
-            windowsAsks = await _services.Shell.ConfirmsRecycleAsync(CancellationToken.None);
+            _services.Log.ActionFailed(FileAction.Delete, nameof(Core.Shell.IShellService.ConfirmsRecycleAsync), setting.Error);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _services.Log.ActionFailed(FileAction.Delete, nameof(Core.Shell.IShellService.ConfirmsRecycleAsync), ex);
-            windowsAsks = false;
-        }
-
-        if (windowsAsks)
+        else if (setting.Value)
         {
             return true;
         }
@@ -400,7 +392,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             parts.Add(strings.Format("Delete_NotDeletedFormat", _display.Count(summary.NotDeleted)));
         }
 
-        DeleteMessage = string.Join(" ", parts);
+        DeleteMessage = string.Join(' ', parts);
         CanOpenRecycleBin = summary.Recycled > 0;
         IsDeleteMessageOpen = true;
     }
@@ -409,7 +401,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     private bool IsActionable(NodeId id)
     {
         var tree = Tree;
-        return tree.IsValid(id) && (tree.GetInfo(id).Flags & NodeTraits.Virtual) == NodeTraits.None;
+        return tree.IsValid(id) && !tree.GetInfo(id).Flags.HasFlag(NodeTraits.Virtual);
     }
 
     private List<string> ActionablePaths()

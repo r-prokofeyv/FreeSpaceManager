@@ -24,5 +24,5 @@ public sealed record VolumeInfo(
     public long UsedBytes => TotalBytes - FreeBytes;
 
     public static VolumeInfo Unavailable(string rootPath, VolumeStatus status, int win32Error, DriveKind driveKind = DriveKind.Unknown) =>
-        new(rootPath, status, win32Error, driveKind, StorageKind.Unknown, null, null, 0, 0, 0, 0, 0);
+        new(rootPath, status, win32Error, driveKind, StorageKind.Unknown, Label: null, FileSystem: null, 0, 0, 0, 0, 0);
 }

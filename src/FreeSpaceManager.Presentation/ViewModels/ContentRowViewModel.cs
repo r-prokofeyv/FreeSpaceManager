@@ -9,10 +9,6 @@ public sealed class ContentRowViewModel
 {
     private readonly DisplayContext _display;
     private readonly long _focusSize;
-    private string? _sizeText;
-    private string? _percentText;
-    private string? _filesText;
-    private string? _modifiedText;
 
     internal ContentRowViewModel(FileTree tree, NodeId id, long focusSize, DisplayContext display, SizeModeSelector size)
     {
@@ -36,7 +32,7 @@ public sealed class ContentRowViewModel
 
     public NodeTraits Flags { get; }
 
-    public bool IsDirectory => (Flags & NodeTraits.Directory) != NodeTraits.None;
+    public bool IsDirectory => Flags.HasFlag(NodeTraits.Directory);
 
     public string Name { get; }
 
@@ -56,13 +52,13 @@ public sealed class ContentRowViewModel
     /// <summary>Share of the focus for the bar, 0…1.</summary>
     public double Fraction => DisplayFormat.Fraction(Size, _focusSize);
 
-    public string SizeText => _sizeText ??= _display.Size(Size);
+    public string SizeText => field ??= _display.Size(Size);
 
-    public string PercentText => _percentText ??= DisplayFormat.Percent(Size, _focusSize, _display.Culture);
+    public string PercentText => field ??= DisplayFormat.Percent(Size, _focusSize, _display.Culture);
 
-    public string FilesText => _filesText ??= FileCount < 0 ? string.Empty : _display.Strings.Format("Focus_FilesFormat", _display.Count(FileCount));
+    public string FilesText => field ??= FileCount < 0 ? string.Empty : _display.Strings.Format("Focus_FilesFormat", _display.Count(FileCount));
 
-    public string ModifiedText => _modifiedText ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
+    public string ModifiedText => field ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
 
     /// <summary>Element name for UI Automation and Narrator (NFR-A11Y-01): "name, size, %".</summary>
     public override string ToString() => Name + ", " + SizeText + ", " + PercentText;
