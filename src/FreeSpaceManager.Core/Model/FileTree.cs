@@ -249,7 +249,9 @@ public sealed partial class FileTree
             return id;
         }
 
+#pragma warning disable CA1308 // Extensions are shown and matched in lower case (ARC-10).
         string value = ext.ToString().ToLowerInvariant();
+#pragma warning restore CA1308
         id = _extensions.Count;
         _extensions.Add(value);
         _extensionIndex.Add(value, id);

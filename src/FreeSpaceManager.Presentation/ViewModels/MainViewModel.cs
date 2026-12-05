@@ -32,7 +32,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly FileActionServices _actions;
     private readonly FileCategoryClassifier _categories;
     private readonly DisplayContext _display;
+#pragma warning disable CA2213 // Not owned: TryScanAsync disposes it with "using"; Dispose only cancels.
     private CancellationTokenSource? _scanCts;
+#pragma warning restore CA2213
     private string? _lastScanPath;
     private bool _windowActive;
 

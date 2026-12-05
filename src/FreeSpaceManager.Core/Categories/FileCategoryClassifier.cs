@@ -67,7 +67,7 @@ public sealed class FileCategoryClassifier
             return category;
         }
 
-        return _cache.GetOrAdd(extension, static (ext, hint) => hint?.GetCategory(ext.ToLowerInvariant()) ?? FileCategory.Other, _hint);
+        return _cache.GetOrAdd(extension, static (ext, hint) => hint?.GetCategory(ext) ?? FileCategory.Other, _hint);
     }
 
     /// <summary>
