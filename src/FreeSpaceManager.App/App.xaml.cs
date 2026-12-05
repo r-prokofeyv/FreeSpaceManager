@@ -7,7 +7,6 @@ using FreeSpaceManager.Presentation;
 using FreeSpaceManager.Presentation.ViewModels;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -16,39 +15,41 @@ namespace FreeSpaceManager.App;
 
 public partial class App : Application
 {
-    private readonly IHost _host;
+    private readonly IServiceProvider _services;
     private readonly ILogger<App> _logger;
     private MainWindow? _window;
     private UiLagProbe? _lagProbe;
 
-    public App()
+    /// <param name="services">The DI container of the host that <see cref="Program"/> owns and disposes.</param>
+    public App(IServiceProvider services)
     {
         InitializeComponent();
 
-        _host = AppHost.Build(DispatcherQueue.GetForCurrentThread());
-        _logger = _host.Services.GetRequiredService<ILogger<App>>();
+        _services = services;
+        _logger = _services.GetRequiredService<ILogger<App>>();
 
         UnhandledException += OnXamlUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
     }
 
+#pragma warning disable VSTHRD100 // A WinUI override: the signature is fixed; exceptions reach UnhandledException (ARC-15).
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
+#pragma warning restore VSTHRD100
     {
         LogMessages.AppStarting(_logger, Core.AppInfo.Version, Environment.ProcessId);
         _lagProbe = UiLagProbe.StartIfRequested(DispatcherQueue.GetForCurrentThread(), _logger);
 
-        var viewModel = _host.Services.GetRequiredService<MainViewModel>();
-        var placement = _host.Services.GetRequiredService<WindowPlacementService>();
-        _window = _host.Services.GetRequiredService<MainWindow>();
-        _host.Services.GetRequiredService<FolderPickerService>().Owner = _window.AppWindow.Id;
-        _host.Services.GetRequiredService<FreeSpaceManager.Windows.Shell.ShellService>().OwnerWindow = WinRT.Interop.WindowNative.GetWindowHandle(_window);
-        _host.Services.GetRequiredService<DialogService>().Root = _window.DialogRoot;
+        var viewModel = _services.GetRequiredService<MainViewModel>();
+        var placement = _services.GetRequiredService<WindowPlacementService>();
+        _window = _services.GetRequiredService<MainWindow>();
+        _services.GetRequiredService<FolderPickerService>().Owner = _window.AppWindow.Id;
+        _services.GetRequiredService<FreeSpaceManager.Windows.Shell.ShellService>().OwnerWindow = WinRT.Interop.WindowNative.GetWindowHandle(_window);
+        _services.GetRequiredService<DialogService>().Root = _window.DialogRoot;
         _window.Closed += (_, _) =>
         {
             _lagProbe?.Stop();
             viewModel.Dispose();
-            _host.Dispose();
         };
 
         if (placement.LoadStatus == SettingsLoadStatus.CorruptReset)
@@ -62,7 +63,7 @@ public partial class App : Application
         }
 
         // Volumes and the command-line path (FR-INT-01) before the first frame: volume letters are visible at once (FR-SCAN-01 AC1).
-        var commandLine = CommandLine.Parse(Environment.GetCommandLineArgs().Skip(1).ToArray());
+        var commandLine = CommandLine.Parse(Environment.GetCommandLineArgs()[1..]);
         var initialization = viewModel.InitializeAsync(commandLine);
 
         _window.Activate();

@@ -127,14 +127,14 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     /// Shows only the files of <paramref name="category"/> (<see langword="null"/> — all). The list is rebuilt: the largest files of
     /// a category are not necessarily among the overall largest.
     /// </summary>
-    public Task SetCategoryFilterAsync(FileCategory? category) => SetFilterAsync(category, null);
+    public Task SetCategoryFilterAsync(FileCategory? category) => SetFilterAsync(category, extension: null);
 
     /// <summary>Shows only the files with extension id <paramref name="extensionId"/> (<see langword="null"/> — all), FR-LIST-04.</summary>
-    public Task SetExtensionFilterAsync(int? extensionId) => SetFilterAsync(null, extensionId);
+    public Task SetExtensionFilterAsync(int? extensionId) => SetFilterAsync(category: null, extensionId);
 
     /// <summary>"×" on the filter chip: back to all files.</summary>
     [RelayCommand]
-    public Task ClearFilterAsync() => SetFilterAsync(null, null);
+    public Task ClearFilterAsync() => SetFilterAsync(category: null, extension: null);
 
     void ITableSort.SortBy(string tag)
     {
@@ -207,7 +207,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
 
     /// <summary>Double-click, Enter — opens the first selected row (command for the list behavior in App).</summary>
     [RelayCommand]
-    public void ActivateSelected() => Activate(null);
+    public void ActivateSelected() => Activate(row: null);
 
     /// <summary>Completes when no background build reads the tree (ARC-04, single writer). Cancelled builds are awaited too.</summary>
     internal Task IdleAsync() => _build.IdleAsync();

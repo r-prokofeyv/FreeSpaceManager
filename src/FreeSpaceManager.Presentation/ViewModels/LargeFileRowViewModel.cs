@@ -12,8 +12,6 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 public sealed class LargeFileRowViewModel
 {
     private readonly DisplayContext _display;
-    private string? _sizeText;
-    private string? _modifiedText;
 
     internal LargeFileRowViewModel(FileTree tree, NodeId id, NodeId focus, SizeMode mode, DisplayContext display, FileCategory[] categories)
     {
@@ -53,9 +51,9 @@ public sealed class LargeFileRowViewModel
 
     public long LastWrite { get; }
 
-    public string SizeText => _sizeText ??= _display.Size(Size);
+    public string SizeText => field ??= _display.Size(Size);
 
-    public string ModifiedText => _modifiedText ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
+    public string ModifiedText => field ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
 
     /// <summary>Element name for UI Automation and Narrator (NFR-A11Y-01): "name, size, folder".</summary>
     public override string ToString() => Path.Length == 0 ? Name + ", " + SizeText : Name + ", " + SizeText + ", " + Path;

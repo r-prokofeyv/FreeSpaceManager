@@ -20,7 +20,7 @@ public sealed partial class FileTree
     private readonly ChunkedList<Node> _nodes = new();
     private readonly NameArena _names = new();
     private readonly List<string> _extensions = [string.Empty];
-    private readonly Dictionary<string, int> _extensionIndex = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _extensionIndex = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, int>.AlternateLookup<ReadOnlySpan<char>> _extensionLookup;
     private readonly bool _rootEndsWithSeparator;
     private long _modelVersion;
@@ -64,7 +64,7 @@ public sealed partial class FileTree
     public NodeId AddChild(NodeId parent, ReadOnlySpan<char> name, in NodeData data)
     {
         int p = Resolve(parent);
-        if ((_nodes[p].Flags & NodeTraits.Directory) == NodeTraits.None)
+        if (!_nodes[p].Flags.HasFlag(NodeTraits.Directory))
         {
             throw new InvalidOperationException("Parent is not a directory.");
         }
@@ -118,7 +118,7 @@ public sealed partial class FileTree
     public bool IsValid(NodeId id) =>
         id.Index >= 0 && id.Index < _nodes.Count
         && _nodes[id.Index].Generation == id.Generation
-        && (_nodes[id.Index].Flags & NodeTraits.Removed) == NodeTraits.None;
+        && !_nodes[id.Index].Flags.HasFlag(NodeTraits.Removed);
 
     /// <summary>Node by slot index, or <see cref="NodeId.None"/> if the slot is freed.</summary>
     public NodeId GetIdAt(int index)
@@ -126,7 +126,7 @@ public sealed partial class FileTree
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _nodes.Count);
         ref Node n = ref _nodes[index];
-        return (n.Flags & NodeTraits.Removed) != NodeTraits.None ? NodeId.None : new NodeId(index, n.Generation);
+        return n.Flags.HasFlag(NodeTraits.Removed) ? NodeId.None : new NodeId(index, n.Generation);
     }
 
     public NodeInfo GetInfo(NodeId id)
@@ -200,7 +200,7 @@ public sealed partial class FileTree
             throw new ArgumentException("Name is too long.", nameof(name));
         }
 
-        bool isDir = (data.Flags & NodeTraits.Directory) != NodeTraits.None;
+        bool isDir = data.Flags.HasFlag(NodeTraits.Directory);
         return new Node
         {
             Parent = parent,
@@ -316,7 +316,7 @@ public sealed partial class FileTree
         for (int i = 0; i < count; i++)
         {
             ref Node n = ref _nodes[i];
-            if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
+            if (n.Flags.HasFlag(NodeTraits.Directory))
             {
                 n.Logical = 0;
                 n.Allocated = 0;
@@ -328,13 +328,13 @@ public sealed partial class FileTree
         for (int i = count - 1; i > RootIndex; i--)
         {
             ref Node n = ref _nodes[i];
-            if ((n.Flags & NodeTraits.Removed) != NodeTraits.None)
+            if (n.Flags.HasFlag(NodeTraits.Removed))
             {
                 continue;
             }
 
             ref Node p = ref _nodes[n.Parent];
-            if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
+            if (n.Flags.HasFlag(NodeTraits.Directory))
             {
                 p.Logical += n.Logical;
                 p.Allocated += n.Allocated;
@@ -349,7 +349,7 @@ public sealed partial class FileTree
                     p.Allocated += n.Allocated;
                 }
 
-                if ((n.Flags & NodeTraits.Virtual) == NodeTraits.None)
+                if (!n.Flags.HasFlag(NodeTraits.Virtual))
                 {
                     p.FileCount++;
                 }
@@ -409,7 +409,7 @@ public sealed partial class FileTree
     {
         for (int c = _nodes[index].FirstChild; c >= 0; c = _nodes[c].NextSibling)
         {
-            if ((_nodes[c].Flags & NodeTraits.Directory) != NodeTraits.None)
+            if (_nodes[c].Flags.HasFlag(NodeTraits.Directory))
             {
                 stack.Push(c);
             }

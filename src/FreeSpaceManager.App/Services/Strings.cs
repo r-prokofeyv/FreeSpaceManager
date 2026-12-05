@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+
 using Microsoft.Windows.ApplicationModel.Resources;
 
 namespace FreeSpaceManager.App.Services;

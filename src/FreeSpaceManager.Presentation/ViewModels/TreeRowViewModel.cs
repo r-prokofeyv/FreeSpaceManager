@@ -14,7 +14,6 @@ public sealed partial class TreeRowViewModel : ObservableObject
 
     private readonly DisplayContext _display;
     private FolderTreeViewModel? _owner;
-    private string? _sizeText;
 
     internal TreeRowViewModel(FolderTreeViewModel owner, FileTree tree, NodeId id, int depth, long parentSize, DisplayContext display, SizeModeSelector size)
     {
@@ -49,7 +48,7 @@ public sealed partial class TreeRowViewModel : ObservableObject
 
     public long Size { get; }
 
-    public string SizeText => _sizeText ??= _display.Size(Size);
+    public string SizeText => field ??= _display.Size(Size);
 
     /// <summary>Share of the parent's size, 0…1.</summary>
     public double Fraction { get; }

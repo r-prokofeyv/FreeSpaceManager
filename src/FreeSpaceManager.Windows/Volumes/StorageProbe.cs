@@ -72,10 +72,10 @@ internal static unsafe class StorageProbe
             device,
             0,
             FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE,
-            null,
+lpSecurityAttributes: null,
             FILE_CREATION_DISPOSITION.OPEN_EXISTING,
             (FILE_FLAGS_AND_ATTRIBUTES)0,
-            null);
+hTemplateFile: null);
         if (handle.IsInvalid)
         {
             return null;
@@ -93,7 +93,7 @@ internal static unsafe class StorageProbe
             new ReadOnlySpan<byte>(&query, sizeof(STORAGE_PROPERTY_QUERY)),
             new Span<byte>(&descriptor, sizeof(DEVICE_SEEK_PENALTY_DESCRIPTOR)),
             out uint returned,
-            null);
+lpOverlapped: null);
         return ok && returned >= sizeof(DEVICE_SEEK_PENALTY_DESCRIPTOR) ? descriptor.IncursSeekPenalty : null;
     }
 

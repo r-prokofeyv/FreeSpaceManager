@@ -1,6 +1,9 @@
+using System.Runtime.InteropServices;
+
 namespace FreeSpaceManager.Core.Windowing;
 
 /// <summary>Rectangle in physical desktop pixels.</summary>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct PixelRect(int X, int Y, int Width, int Height)
 {
     public int Right => X + Width;

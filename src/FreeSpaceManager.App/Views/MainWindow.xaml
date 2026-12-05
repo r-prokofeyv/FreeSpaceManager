@@ -10,7 +10,7 @@
     </Window.SystemBackdrop>
 
     <!-- Folder drag and drop covers the whole window (FR-SCAN-02). -->
-    <Grid x:Name="RootGrid" b:FolderDropBehavior.Target="{x:Bind ViewModel}" Loaded="OnRootLoaded">
+    <Grid x:Name="RootGrid" b:FolderDropBehavior.Target="{x:Bind ViewModel, Mode=OneTime}" Loaded="OnRootLoaded">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -20,7 +20,7 @@
         <TitleBar
             x:Name="AppTitleBar"
             x:Uid="AppTitleBar"
-            Subtitle="{x:Bind ViewModel.Version}">
+            Subtitle="{x:Bind ViewModel.Version, Mode=OneTime}">
             <TitleBar.IconSource>
                 <FontIconSource Glyph="&#xEDA2;" />
             </TitleBar.IconSource>
@@ -35,18 +35,18 @@
 
         <views:StartView
             Grid.Row="2"
-            Main="{x:Bind ViewModel}"
-            ViewModel="{x:Bind ViewModel.Start}"
+            Main="{x:Bind ViewModel, Mode=OneTime}"
+            ViewModel="{x:Bind ViewModel.Start, Mode=OneTime}"
             Visibility="{x:Bind ViewModel.IsStart, Mode=OneWay}" />
         <views:ScanProgressView
             Grid.Row="2"
-            Main="{x:Bind ViewModel}"
-            ViewModel="{x:Bind ViewModel.Progress}"
+            Main="{x:Bind ViewModel, Mode=OneTime}"
+            ViewModel="{x:Bind ViewModel.Progress, Mode=OneTime}"
             Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
         <views:ResultsView
             x:Name="Results"
             Grid.Row="2"
-            Main="{x:Bind ViewModel}"
+            Main="{x:Bind ViewModel, Mode=OneTime}"
             ViewModel="{x:Bind ViewModel.Results, Mode=OneWay}"
             Visibility="{x:Bind ViewModel.IsResults, Mode=OneWay}" />
     </Grid>

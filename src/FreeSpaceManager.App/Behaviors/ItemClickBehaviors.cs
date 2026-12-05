@@ -9,10 +9,10 @@ namespace FreeSpaceManager.App.Behaviors;
 public static class ItemClickBehaviors
 {
     public static readonly DependencyProperty CommandProperty = DependencyProperty.RegisterAttached(
-        "Command", typeof(ICommand), typeof(ItemClickBehaviors), new PropertyMetadata(null, OnChanged));
+        "Command", typeof(ICommand), typeof(ItemClickBehaviors), new PropertyMetadata(defaultValue: null, OnChanged));
 
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
-        "Hooked", typeof(bool), typeof(ItemClickBehaviors), new PropertyMetadata(false));
+        "Hooked", typeof(bool), typeof(ItemClickBehaviors), new PropertyMetadata(defaultValue: false));
 
     public static ICommand? GetCommand(DependencyObject o) => (ICommand?)o?.GetValue(CommandProperty);
 
@@ -22,7 +22,7 @@ public static class ItemClickBehaviors
     {
         if (d is ListViewBase list && !(bool)list.GetValue(HookedProperty))
         {
-            list.SetValue(HookedProperty, true);
+            list.SetValue(HookedProperty, value: true);
             list.IsItemClickEnabled = true;
             list.ItemClick += (s, args) =>
             {

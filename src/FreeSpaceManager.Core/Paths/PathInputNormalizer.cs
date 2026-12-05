@@ -48,7 +48,7 @@ public static class PathInputNormalizer
     {
         if (s.Length == 2 && IsDriveLetter(s))
         {
-            return new PathInputResult(char.ToUpperInvariant(s[0]) + @":\", PathInputError.None, false);
+            return new PathInputResult(char.ToUpperInvariant(s[0]) + @":\", PathInputError.None, IsUnc: false);
         }
 
         if (!IsDriveRooted(s))
@@ -64,7 +64,7 @@ public static class PathInputNormalizer
         }
 
         string drive = char.ToUpperInvariant(s[0]) + @":\";
-        return new PathInputResult(drive + string.Join('\\', segments), PathInputError.None, false);
+        return new PathInputResult(drive + string.Join('\\', segments), PathInputError.None, IsUnc: false);
     }
 
     /// <summary>Input that is not a file system path: a shell namespace, a <c>file:</c> URI or another URI scheme.</summary>
@@ -177,7 +177,7 @@ public static class PathInputNormalizer
             sb.Append('\\').Append(segment);
         }
 
-        return new PathInputResult(sb.ToString(), PathInputError.None, true);
+        return new PathInputResult(sb.ToString(), PathInputError.None, IsUnc: true);
     }
 
     private static PathInputError AppendSegments(ReadOnlySpan<char> rest, List<string> segments, bool allowDotSegments = true)
@@ -212,12 +212,12 @@ public static class PathInputNormalizer
         var result = new List<string>(segments.Count);
         foreach (var segment in segments)
         {
-            if (segment == ".")
+            if (string.Equals(segment, ".", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            if (segment == "..")
+            if (string.Equals(segment, "..", StringComparison.OrdinalIgnoreCase))
             {
                 if (result.Count > 0)
                 {
@@ -259,5 +259,5 @@ public static class PathInputNormalizer
         return true;
     }
 
-    private static PathInputResult Fail(PathInputError error) => new(null, error, false);
+    private static PathInputResult Fail(PathInputError error) => new(Path: null, error, IsUnc: false);
 }

@@ -1,9 +1,12 @@
+using System.Runtime.InteropServices;
+
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>
 /// Model slot (ARC-05). FileId is stored as two <c>ulong</c> so the alignment is 8 bytes (UInt128 aligns to 16).
 /// Size is 96 bytes.
 /// </summary>
+[StructLayout(LayoutKind.Sequential)]
 internal struct Node
 {
     public ulong FileIdLow;

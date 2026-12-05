@@ -8,38 +8,30 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 /// is applied only if no newer request was made and the model version did not change (FR-MODEL-01). UI thread only.
 /// </summary>
 /// <typeparam name="TResult">What one build produces.</typeparam>
-internal sealed class TabBuild<TResult>
+/// <param name="tree">The tab's current tree (the scan tree, or the placeholder after detaching).</param>
+/// <param name="start">
+/// Runs on the UI thread: captures what the build needs (filters and the like) and returns the work run in the background.
+/// </param>
+/// <param name="apply">Shows a current result.</param>
+/// <param name="clear">Shows nothing: the focus is not in the tree.</param>
+/// <param name="setLoading">The tab's busy indicator.</param>
+internal sealed class TabBuild<TResult>(
+    Func<FileTree> tree,
+    Func<FileTree, NodeId, Func<CancellationToken, TResult>> start,
+    Action<TResult> apply,
+    Action clear,
+    Action<bool> setLoading)
 {
-    private readonly Func<FileTree> _tree;
-    private readonly Func<FileTree, NodeId, Func<CancellationToken, TResult>> _start;
-    private readonly Action<TResult> _apply;
-    private readonly Action _clear;
-    private readonly Action<bool> _setLoading;
+    private readonly Func<FileTree> _tree = tree;
+    private readonly Func<FileTree, NodeId, Func<CancellationToken, TResult>> _start = start;
+    private readonly Action<TResult> _apply = apply;
+    private readonly Action _clear = clear;
+    private readonly Action<bool> _setLoading = setLoading;
     private int _request;
     private bool _stale;
     private Action? _cancelBuild;
     private Task _builds = Task.CompletedTask;
 
-    /// <param name="tree">The tab's current tree (the scan tree, or the placeholder after detaching).</param>
-    /// <param name="start">
-    /// Runs on the UI thread: captures what the build needs (filters and the like) and returns the work run in the background.
-    /// </param>
-    /// <param name="apply">Shows a current result.</param>
-    /// <param name="clear">Shows nothing: the focus is not in the tree.</param>
-    /// <param name="setLoading">The tab's busy indicator.</param>
-    public TabBuild(
-        Func<FileTree> tree,
-        Func<FileTree, NodeId, Func<CancellationToken, TResult>> start,
-        Action<TResult> apply,
-        Action clear,
-        Action<bool> setLoading)
-    {
-        _tree = tree;
-        _start = start;
-        _apply = apply;
-        _clear = clear;
-        _setLoading = setLoading;
-    }
 
     public NodeId Focus { get; private set; } = NodeId.None;
 
@@ -98,10 +90,10 @@ internal sealed class TabBuild<TResult>
         _stale = false;
         int request = ++_request;
         CancelBuild();
-        var tree = _tree();
+        var current = _tree();
         var focus = Focus;
-        long version = tree.ModelVersion;
-        if (!tree.IsValid(focus))
+        long version = current.ModelVersion;
+        if (!current.IsValid(focus))
         {
             _clear();
             return;
@@ -111,7 +103,7 @@ internal sealed class TabBuild<TResult>
         var cancel = new CancellationTokenSource();
         Action cancelBuild = cancel.Cancel;
         _cancelBuild = cancelBuild;
-        var work = _start(tree, focus);
+        var work = _start(current, focus);
         var build = Task.Run(() => work(cancel.Token), cancel.Token);
         // Readers are awaited, not their outcome: a cancelled build must not fail IdleAsync.
         var settled = build.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);

@@ -23,6 +23,10 @@
     <SelfContained>true</SelfContained>
     <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
     <PublishSingleFile>false</PublishSingleFile>
+    <!-- Program.cs is the entry point: it owns the DI host for the whole run. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- CsWinRT1030: WinRT interop code for generic interfaces needs unsafe under trimming/AOT; harmless otherwise. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

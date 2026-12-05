@@ -13,10 +13,10 @@ namespace FreeSpaceManager.App.Behaviors;
 public static class TableSortBehavior
 {
     public static readonly DependencyProperty TargetProperty = DependencyProperty.RegisterAttached(
-        "Target", typeof(ITableSort), typeof(TableSortBehavior), new PropertyMetadata(null, OnChanged));
+        "Target", typeof(ITableSort), typeof(TableSortBehavior), new PropertyMetadata(defaultValue: null, OnChanged));
 
     private static readonly DependencyProperty HookedProperty = DependencyProperty.RegisterAttached(
-        "Hooked", typeof(bool), typeof(TableSortBehavior), new PropertyMetadata(false));
+        "Hooked", typeof(bool), typeof(TableSortBehavior), new PropertyMetadata(defaultValue: false));
 
     public static ITableSort? GetTarget(DependencyObject o) => (ITableSort?)o?.GetValue(TargetProperty);
 
@@ -31,7 +31,7 @@ public static class TableSortBehavior
 
         if (!(bool)table.GetValue(HookedProperty))
         {
-            table.SetValue(HookedProperty, true);
+            table.SetValue(HookedProperty, value: true);
             table.Sorting += (s, args) =>
             {
                 args.Handled = true;

@@ -1,6 +1,9 @@
+using System.Runtime.InteropServices;
+
 namespace FreeSpaceManager.Core.Model;
 
 /// <summary>Read-only node snapshot.</summary>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct NodeInfo(
     NodeId Id,
     NodeId Parent,
@@ -14,7 +17,7 @@ public readonly record struct NodeInfo(
     UInt128 FileId,
     NodeTraits Flags)
 {
-    public bool IsDirectory => (Flags & NodeTraits.Directory) != NodeTraits.None;
+    public bool IsDirectory => Flags.HasFlag(NodeTraits.Directory);
 
     public long Size(SizeMode mode) => mode == SizeMode.Logical ? Logical : Allocated;
 }
