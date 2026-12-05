@@ -83,7 +83,9 @@ internal sealed partial class MainWindow : Window
 
         _firstLoadedLogged = true;
         using var process = Process.GetCurrentProcess();
+#pragma warning disable S6561 // This startup metric is intentionally measured from the process start time.
         long elapsed = (long)(DateTime.Now - process.StartTime).TotalMilliseconds;
+#pragma warning restore S6561
         LogMessages.FirstLoaded(_logger, elapsed);
         LogMessages.VolumesShown(_logger, ViewModel.Start.Volumes.Count, elapsed);
     }

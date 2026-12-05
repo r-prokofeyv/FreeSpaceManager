@@ -205,13 +205,17 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         return RefreshAsync();
     }
 
-    public async void SortBySize() => await SortByAsync(ContentSortColumn.Size);
+    [RelayCommand]
+    public Task SortBySizeAsync() => SortByAsync(ContentSortColumn.Size);
 
-    public async void SortByName() => await SortByAsync(ContentSortColumn.Name);
+    [RelayCommand]
+    public Task SortByNameAsync() => SortByAsync(ContentSortColumn.Name);
 
-    public async void SortByFiles() => await SortByAsync(ContentSortColumn.Files);
+    [RelayCommand]
+    public Task SortByFilesAsync() => SortByAsync(ContentSortColumn.Files);
 
-    public async void SortByModified() => await SortByAsync(ContentSortColumn.Modified);
+    [RelayCommand]
+    public Task SortByModifiedAsync() => SortByAsync(ContentSortColumn.Modified);
 
     /// <summary>Double-click / Enter (UX-09): folder → focus; file → "Open" (FR-ACT-01).</summary>
     public void Activate(ContentRowViewModel? row)
@@ -341,6 +345,13 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         }
     }
 
-    private string GlyphFor(ContentSortColumn column) =>
-        column != SortColumn ? string.Empty : SortDescending ? "" : "";
+    private string GlyphFor(ContentSortColumn column)
+    {
+        if (column != SortColumn)
+        {
+            return string.Empty;
+        }
+
+        return SortDescending ? "" : "";
+    }
 }

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Scanning;
@@ -91,13 +92,8 @@ public sealed partial class VolumeItemViewModel : ObservableObject
     };
 
     /// <summary>Clicking a volume starts a scan of its root (FR-SCAN-01 AC2).</summary>
+    [RelayCommand]
     public Task ScanAsync() => _scan(Root);
-
-    /// <summary>For binding the <c>Click</c> event via x:Bind.</summary>
-    public async void Scan()
-    {
-        await ScanAsync();
-    }
 
     internal void Apply(VolumeInfo info)
     {

@@ -155,8 +155,9 @@ public sealed partial class CategoriesViewModel : ObservableObject
             return;
         }
 
-        var cancel = new CancellationTokenSource(); // not disposed: the background build may still read the token
-        _cancelBuild = cancel.Cancel;
+        var cancel = new CancellationTokenSource();
+        Action cancelBuild = cancel.Cancel;
+        _cancelBuild = cancelBuild;
         var tree = _tree;
         var build = Task.Run(() => Build(tree, focus, cancel.Token), cancel.Token);
         var settled = build.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
@@ -177,6 +178,13 @@ public sealed partial class CategoriesViewModel : ObservableObject
             {
                 IsLoading = false;
             }
+
+            if (_cancelBuild == cancelBuild)
+            {
+                _cancelBuild = null;
+            }
+
+            cancel.Dispose();
         }
 
         if (request == _request && version == _tree.ModelVersion)
@@ -191,15 +199,11 @@ public sealed partial class CategoriesViewModel : ObservableObject
         var totals = new CategoryTotals(tree.GetFileTotals(focus, _mode, cancellationToken), map);
         long total = totals.TotalSize;
         var categories = Enum.GetValues<FileCategory>();
-        var rows = new List<CategoryRowViewModel>(categories.Length);
-        foreach (var category in categories)
-        {
-            if (totals.Count(category) > 0)
-            {
-                rows.Add(new CategoryRowViewModel(
-                    category, DisplayName(category, _display), _classifier.GetColor(category), totals.Size(category), totals.Count(category), total, _display));
-            }
-        }
+        var rows = categories
+            .Where(category => totals.Count(category) > 0)
+            .Select(category => new CategoryRowViewModel(
+                category, DisplayName(category, _display), _classifier.GetColor(category), totals.Size(category), totals.Count(category), total, _display))
+            .ToList();
 
         rows.Sort(static (a, b) => b.Size != a.Size ? b.Size.CompareTo(a.Size) : a.Category.CompareTo(b.Category));
         return rows;

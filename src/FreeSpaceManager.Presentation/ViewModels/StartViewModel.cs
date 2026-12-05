@@ -78,12 +78,6 @@ public sealed partial class StartViewModel : ObservableObject
     [RelayCommand]
     public Task SubmitPathAsync() => _scan(PathText);
 
-    /// <summary>For binding events via x:Bind ("Analyze" button, Enter in the box).</summary>
-    public async void SubmitPath()
-    {
-        await SubmitPathAsync();
-    }
-
     internal void ShowError(string message) => ErrorMessage = message;
 
     internal void ClearError() => ErrorMessage = string.Empty;

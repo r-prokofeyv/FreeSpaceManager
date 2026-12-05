@@ -456,9 +456,16 @@ public static class TableSortBehavior
     {
         foreach (var column in table.Columns)
         {
-            column.SortDirection = column.Tag as string == vm.SortKey
-                ? vm.SortDescending ? WinUI.TableView.SortDirection.Descending : WinUI.TableView.SortDirection.Ascending
-                : null;
+            if (column.Tag as string != vm.SortKey)
+            {
+                column.SortDirection = null;
+            }
+            else
+            {
+                column.SortDirection = vm.SortDescending
+                    ? WinUI.TableView.SortDirection.Descending
+                    : WinUI.TableView.SortDirection.Ascending;
+            }
         }
     }
 }

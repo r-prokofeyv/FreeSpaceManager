@@ -213,8 +213,9 @@ public sealed partial class ExtensionsViewModel : ObservableObject, ITableSort
             return;
         }
 
-        var cancel = new CancellationTokenSource(); // not disposed: the background build may still read the token
-        _cancelBuild = cancel.Cancel;
+        var cancel = new CancellationTokenSource();
+        Action cancelBuild = cancel.Cancel;
+        _cancelBuild = cancelBuild;
         var tree = _tree;
         var build = Task.Run(() => Build(tree, focus, cancel.Token), cancel.Token);
         var settled = build.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
@@ -235,6 +236,13 @@ public sealed partial class ExtensionsViewModel : ObservableObject, ITableSort
             {
                 IsLoading = false;
             }
+
+            if (_cancelBuild == cancelBuild)
+            {
+                _cancelBuild = null;
+            }
+
+            cancel.Dispose();
         }
 
         if (request == _request && version == _tree.ModelVersion)

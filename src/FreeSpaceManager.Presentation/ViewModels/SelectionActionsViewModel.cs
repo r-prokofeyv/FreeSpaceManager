@@ -174,7 +174,9 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     public async Task OpenRecycleBinAsync()
     {
         var outcome = await RunShellAsync(() => _services.Shell.OpenRecycleBinAsync(CancellationToken.None));
-        Report(FileAction.OpenRecycleBin, outcome, []); // not on the scanned volume: no volume check
+#pragma warning disable S6966 // Opening the Recycle Bin must not probe availability of the scanned volume.
+        Report(FileAction.OpenRecycleBin, outcome, []);
+#pragma warning restore S6966
     }
 
     /// <summary>Open (Enter, double-click, menu; FR-ACT-01, ADR-018): as in File Explorer; a cloud one — with a warning.</summary>
