@@ -5,7 +5,7 @@ All objects live in the temp folder `%TEMP%\FsmCheck-<GUID>`; only `Fsm*-<GUID>`
 | # | Scenario | Expected | Result |
 |---|---|---|---|
 | 1 | A file and a folder → "Delete" / Del | Both in the Recycle Bin; the numbers decreased without a rescan; message "Moved X to the Recycle Bin…" with "Open Recycle Bin" | ☐ |
-| 2 | Windows confirmation turned on (Recycle Bin → Properties → "Display delete confirmation dialog") / turned off | On: Windows asks; "No" → nothing deleted, no message. Off: deleted at once, as in File Explorer | ☐ |
+| 2 | Windows confirmation turned on (Recycle Bin → Properties → "Display delete confirmation dialog") / turned off | On: only Windows asks (no app dialog); "No" → nothing deleted, no message. Off: only the app asks (ADR-019); "Cancel" / Enter → nothing deleted; "Delete" → deleted | ☐ (off, "Cancel" — UI test ✅; on — owner) |
 | 3 | File locked by another process + another file | Windows "File In Use" window; "Skip" → the other one deleted, the locked one stays in the list, numbers correct | ☐ |
 | 4 | Object without a Recycle Bin (`\\localhost\C$\…\FsmCheck-<GUID>` scanned via UNC) | Windows asks "Delete permanently?"; "No" → the file stays | ☐ |
 | 5 | The current folder deleted (tree pane active) | Focus moves to the nearest existing ancestor | ☐ |

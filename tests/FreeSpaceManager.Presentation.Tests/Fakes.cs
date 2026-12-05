@@ -355,6 +355,11 @@ internal sealed class FakeShell : FreeSpaceManager.Core.Shell.IShellService
     public static FreeSpaceManager.Core.Shell.DeleteResult Uniform(IReadOnlyList<string> paths, FreeSpaceManager.Core.Shell.DeleteOutcome outcome) =>
         new([.. paths.Select(p => new FreeSpaceManager.Core.Shell.DeleteItemResult(p, outcome, []))]);
 
+    /// <summary>The Windows confirmation setting; on by default, so the app does not ask itself.</summary>
+    public Func<Task<bool>> ConfirmsRecycleHandler { get; set; } = () => Task.FromResult(true);
+
+    public Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken) => ConfirmsRecycleHandler();
+
     public Task<FreeSpaceManager.Core.Shell.DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
         Deletes.Add(paths);
@@ -397,6 +402,12 @@ internal sealed class FakeDialogs : IDialogService
         Requests.Add(request);
         return Task.FromResult(Answer);
     }
+}
+
+/// <summary>Windows confirmation turned off: the app asks (ADR-019).</summary>
+internal static class FakeShellSettings
+{
+    public static void TurnWindowsConfirmationOff(this FakeShell shell) => shell.ConfirmsRecycleHandler = () => Task.FromResult(false);
 }
 
 internal sealed class FakeActionLog : IActionLog

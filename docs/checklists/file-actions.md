@@ -28,5 +28,9 @@ Then "Analyze folder…" (Ctrl+O) → pick this folder. After the check the fold
 | 10 | Narrator: menu and card buttons | Action names are announced | ☐ |
 | 11 | *OneDrive (owner):* online-only file → "Open" | Warning "The file will be downloaded from the cloud" with size; Enter = "Cancel", cloud icon remains | ☐ awaiting owner |
 
+Selection on a right click is also covered by `tests/FreeSpaceManager.App.UiTests` (opt-in: build, then set `FSM_UI_TESTS=1`; they open the app on a temp folder and move the mouse).
+
 ## Result
+2026-12-05, agent: the "row under the pointer becomes selected" part of item 1 failed (the handler never ran, so "Delete" could apply to the open folder); fixed, UI tests 7/7 (right click, Shift+F10, "Contents", "Large files", tree).
+
 2026-12-04, agent (commit `a602fb3`, UI Automation, English UI): items 4, 6, 7 and the "Open" button from item 2 — ✅; Shift+F10 menu from item 1 — ✅ (with 31,410 rows selected "Open" and "Properties" are disabled, "In Explorer" and "Copy path" are enabled). The File Explorer, Notepad and Properties windows opened during the check were closed. The rest — owner.

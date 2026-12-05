@@ -479,6 +479,8 @@ internal sealed class InertActions : Core.Shell.IShellService, IClipboard, IDial
 
     public Task<Core.Shell.ShellOutcome> ShowPropertiesAsync(string path, CancellationToken cancellationToken) => NotSupported;
 
+    public Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+
     public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken) =>
         Task.FromResult(new DeleteResult([.. paths.Select(p => new DeleteItemResult(p, DeleteOutcome.NotDeleted, []))]));
 

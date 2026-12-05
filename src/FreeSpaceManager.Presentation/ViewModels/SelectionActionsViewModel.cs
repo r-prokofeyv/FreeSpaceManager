@@ -80,7 +80,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsActionErrorOpen { get; set; }
 
-    /// <summary>A deletion is running (Windows windows may be open): actions and F5 are unavailable.</summary>
+    /// <summary>A deletion is being confirmed or is running (Windows windows may be open): actions and F5 are unavailable.</summary>
     [ObservableProperty]
     public partial bool IsDeleting { get; private set; }
 
@@ -124,8 +124,8 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
     /// <summary>
     /// Del, button, menu (FR-ACT-06, ADR-017): to the Recycle Bin as in File Explorer — Windows asks for confirmation if the
-    /// user turned it on, shows progress and errors, and asks before a permanent deletion. The model then drops exactly
-    /// what is gone from disk (FR-ACT-09).
+    /// user turned it on, shows progress and errors, and asks before a permanent deletion; with the Windows confirmation off
+    /// the app asks instead (ADR-019). The model then drops exactly what is gone from disk (FR-ACT-09).
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanDelete))]
     public async Task DeleteAsync()
@@ -144,6 +144,11 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         IsDeleteMessageOpen = false;
         try
         {
+            if (!await IsConfirmedAsync(tree, targets))
+            {
+                return;
+            }
+
             DeleteResult result;
             try
             {
@@ -167,6 +172,69 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         {
             IsDeleting = false;
         }
+    }
+
+    /// <summary>
+    /// Exactly one question per deletion (ADR-019): Windows asks if its confirmation is on; otherwise the app does, and
+    /// "Cancel" is the default. If the setting cannot be read, the app asks. While the dialog is open the volume can vanish
+    /// or the result can be replaced, so both are checked again.
+    /// </summary>
+    private async Task<bool> IsConfirmedAsync(FileTree tree, List<DeleteTarget> targets)
+    {
+        bool windowsAsks;
+        try
+        {
+            windowsAsks = await _services.Shell.ConfirmsRecycleAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            windowsAsks = false;
+        }
+
+        if (windowsAsks)
+        {
+            return true;
+        }
+
+        var strings = _display.Strings;
+        var choice = await _services.Dialogs.ShowAsync(new DialogRequest(
+            strings.GetString("DeleteConfirm_Title"),
+            DescribeForDeletion(tree, targets),
+            strings.GetString("DeleteConfirm_Delete"),
+            strings.GetString("Dialog_Cancel"),
+            DialogChoice.Close));
+        return choice == DialogChoice.Primary && await Volume.EnsureAvailableAsync() && ReferenceEquals(tree, Tree);
+    }
+
+    /// <summary>What is about to be deleted: a file or a folder with its size and path; several — count, size, first paths.</summary>
+    private string DescribeForDeletion(FileTree tree, List<DeleteTarget> targets)
+    {
+        var strings = _display.Strings;
+        if (targets.Count == 1)
+        {
+            var id = targets[0].Id;
+            var info = tree.GetInfo(id);
+            string name = tree.GetName(id).ToString();
+            string what = info.IsDirectory
+                ? strings.Format("DeleteConfirm_FolderFormat", name, _display.Count(info.FileCount), _display.Size(_size(info)))
+                : strings.Format("DeleteConfirm_FileFormat", name, _display.Size(_size(info)));
+            return what + Environment.NewLine + Environment.NewLine + targets[0].Path;
+        }
+
+        const int Shown = 5;
+        long total = targets.Sum(t => _size(tree.GetInfo(t.Id)));
+        var lines = new List<string>
+        {
+            strings.Format("DeleteConfirm_ManyFormat", _display.Count(targets.Count), _display.Size(total)),
+            string.Empty,
+        };
+        lines.AddRange(targets.Take(Shown).Select(t => t.Path));
+        if (targets.Count > Shown)
+        {
+            lines.Add(strings.Format("DeleteConfirm_MoreFormat", _display.Count(targets.Count - Shown)));
+        }
+
+        return string.Join(Environment.NewLine, lines);
     }
 
     /// <summary>"Open Recycle Bin" in the deletion message (ADR-010).</summary>

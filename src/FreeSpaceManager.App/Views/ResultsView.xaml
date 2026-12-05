@@ -137,6 +137,7 @@
             <ListView
                 x:Name="TreeList"
                 x:Uid="Results_Tree"
+                AutomationProperties.AutomationId="FolderTree"
                 b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.FolderTree.ExpandSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
                 b:ListBehaviors.AutoScrollToSelection="True"
                 b:ListBehaviors.LeftCommand="{x:Bind ViewModel.FolderTree.CollapseSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
@@ -165,7 +166,7 @@
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                         <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Uid="Menu_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                        <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="TreeMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
                             <MenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE74D;" />
                             </MenuFlyoutItem.Icon>
@@ -282,6 +283,7 @@
                                 Glyph="{x:Bind ViewModel.Actions.Glyph, Mode=OneWay, FallbackValue=''}" />
                             <StackPanel Grid.Column="1">
                                 <TextBlock
+                                    AutomationProperties.AutomationId="SelectionTitle"
                                     Style="{StaticResource BodyStrongTextBlockStyle}"
                                     Text="{x:Bind ViewModel.Actions.Title, Mode=OneWay, FallbackValue=''}"
                                     TextTrimming="CharacterEllipsis"
@@ -335,7 +337,7 @@
                 </Border>
                 <SelectorBar Grid.Row="1" b:DetailsTabBehavior.Results="{x:Bind ViewModel, Mode=OneWay}">
                     <SelectorBarItem x:Uid="Results_ContentTab" IsSelected="True" />
-                    <SelectorBarItem x:Uid="Results_LargeFilesTab" />
+                    <SelectorBarItem x:Uid="Results_LargeFilesTab" AutomationProperties.AutomationId="LargeFilesTab" />
                     <SelectorBarItem x:Uid="Results_CategoriesTab" />
                     <SelectorBarItem x:Uid="Results_ExtensionsTab" />
                 </SelectorBar>
@@ -415,6 +417,7 @@
                 <ListView
                     x:Uid="Results_ContentList"
                     Grid.Row="3"
+                    AutomationProperties.AutomationId="ContentList"
                     Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}"
                     b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.Content.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
                     b:SelectionBehaviors.RowsTarget="{x:Bind ViewModel.Content, Mode=OneWay, FallbackValue={x:Null}}"
@@ -442,7 +445,7 @@
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="ContentMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE74D;" />
                                 </MenuFlyoutItem.Icon>
@@ -596,6 +599,7 @@
                 <!-- "Large files" (FR-LIST-02, UX-07): sorting and filter live in the view model; the table's own are off. -->
                 <tv:TableView
                     x:Uid="Results_LargeFilesList"
+                    AutomationProperties.AutomationId="LargeFilesList"
                     Grid.Row="3"
                     AutoGenerateColumns="False"
                     CanFilterColumns="False"
@@ -672,7 +676,7 @@
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Delete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="LargeFilesMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE74D;" />
                                 </MenuFlyoutItem.Icon>

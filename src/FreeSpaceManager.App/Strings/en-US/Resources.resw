@@ -158,6 +158,12 @@ Details are written to the log: {1}</value></data>
   <data name="Delete_DestroyedFormat" xml:space="preserve"><value>Deleted permanently: {0}.</value></data>
   <data name="Delete_NotDeletedFormat" xml:space="preserve"><value>Not deleted: {0} items.</value></data>
   <data name="Delete_RootHint" xml:space="preserve"><value>The scanned folder itself cannot be deleted here: analyze its parent folder.</value></data>
+  <data name="DeleteConfirm_Title" xml:space="preserve"><value>Delete?</value></data>
+  <data name="DeleteConfirm_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="DeleteConfirm_FileFormat" xml:space="preserve"><value>File "{0}" ({1}).</value></data>
+  <data name="DeleteConfirm_FolderFormat" xml:space="preserve"><value>Folder "{0}" with everything in it (files: {1}, {2}).</value></data>
+  <data name="DeleteConfirm_ManyFormat" xml:space="preserve"><value>Selected items: {0}, {1}.</value></data>
+  <data name="DeleteConfirm_MoreFormat" xml:space="preserve"><value>…and {0} more</value></data>
   <data name="Results_ExtensionsTab.Text" xml:space="preserve"><value>Extensions</value></data>
   <data name="Results_ExtensionsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File extensions</value></data>
   <data name="Extensions_ExtensionColumn.Header" xml:space="preserve"><value>Extension</value></data>

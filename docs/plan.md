@@ -24,7 +24,7 @@ Why this stage: finding the "heavy" stuff is not enough — you need to be able 
 - Where to look: FR-ACT-01, FR-ACT-02, FR-ACT-03, FR-ACT-04, FR-VIZ-08 (menu contents); ARC-11 (shell operations table); UX-02 ("Selection" card in the layout), UX-09 (Enter, Ctrl+E, Ctrl+Shift+C, Alt+Enter, Menu/Shift+F10); ADR-008, ADR-018 ("Open" as in File Explorer).
 
 #### 🔄 I3.2 Deletion to the Recycle Bin — as in File Explorer
-- What: the "Delete" button, the menu item and Del send the selected items to the Windows Recycle Bin exactly as File Explorer does: Windows asks for confirmation if the user has it turned on, shows progress, "File in use — Try again / Skip", and asks "Delete permanently?" when an item cannot go to the Recycle Bin (owner decision 2026-12-04).
+- What: the "Delete" button, the menu item and Del send the selected items to the Windows Recycle Bin exactly as File Explorer does: Windows asks for confirmation if the user has it turned on (otherwise the app asks, ADR-019), shows progress, "File in use — Try again / Skip", and asks "Delete permanently?" when an item cannot go to the Recycle Bin (owner decision 2026-12-04).
 - Why: free up space simply and reversibly, with the familiar Windows behavior.
 - Done when:
   - Del and the button delete as File Explorer does; nothing is deleted without an explicit user command; Windows windows are not hidden;
