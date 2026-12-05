@@ -583,6 +583,10 @@ dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1812.severity = none
 dotnet_diagnostic.CA1724.severity = none
 
+# Win32/COM interop is the purpose of this project (ADR-008): "unsafe" is expected in it.
+[src/FreeSpaceManager.Windows/**.cs]
+dotnet_diagnostic.S6640.severity = none
+
 # The allocation-free child enumerator: nested on purpose, never compared.
 [src/FreeSpaceManager.Core/Model/FileTree.cs]
 dotnet_diagnostic.CA1034.severity = none

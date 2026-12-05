@@ -214,6 +214,14 @@ The single list; the log and checklists only link here.
 
 ---
 
+## Backlog
+Known work postponed by the owner, not yet assigned to an item.
+| What | Details |
+|---|---|
+| Race after deletion: a background list build may read the tree while `RemoveSubtrees` changes it (single writer, ARC-04) | Found by reading `ResultsViewModel.ApplyDeletionAsync`, not reproduced. It awaits only the builds that exist when the wait starts; navigation, sorting and tab switches do not check `IsDeleting`. Postponed 2026-12-05 |
+
+---
+
 ## Phase 2
 | # | Work | Requirements |
 |---|---|---|

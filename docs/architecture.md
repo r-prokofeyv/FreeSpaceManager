@@ -3,7 +3,7 @@
 > How it is built: platform, projects, components, Windows APIs. Behavior — requirements.md, why — decisions.md. Package versions — only `Directory.Packages.props`.
 
 ## ARC-01 Platform
-- **.NET 10 (LTS)**, `global.json` with `rollForward: latestPatch`. Do not use .NET 11 (STS).
+- **.NET 10 (LTS)** runtime and target framework, built with the .NET 11 SDK: `global.json` pins `11.0.100` with `rollForward: latestPatch`. Do not target .NET 11 (STS).
 - **WinUI 3, Windows App SDK 2.x** (ADR-001). TFM `net10.0-windows10.0.26100.0`, `TargetPlatformMinVersion` `10.0.22621.0` (ADR-002).
 - `win-x64` — primary; `win-arm64` builds, not tested.
 - **Unpackaged, self-contained** (ADR-003): `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `SelfContained=true`, `EnableMsixTooling=true` (without it the PRI does not get into publish → `XamlParseException`). Published as a folder, `PublishReadyToRun=true`; Native AOT — P2 experiment.

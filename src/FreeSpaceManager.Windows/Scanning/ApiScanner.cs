@@ -132,7 +132,8 @@ public sealed class ApiScanner : IScanner
             }
 
             var completeStarted = _stopwatch.Elapsed;
-            await Task.Run(() => _tree.Complete(_options.CountHardLinks, _options.SortMode)).ConfigureAwait(false);
+            // No token: a cancelled scan still returns a completed partial tree.
+            await Task.Run(() => _tree.Complete(_options.CountHardLinks, _options.SortMode), CancellationToken.None).ConfigureAwait(false);
             var completeElapsed = _stopwatch.Elapsed - completeStarted;
             _stopwatch.Stop();
             ReportProgress();
@@ -164,10 +165,15 @@ public sealed class ApiScanner : IScanner
                 _stopwatch.Elapsed));
         }
 
-        private static string ToDisplay(string extendedPath) =>
-            extendedPath.StartsWith(@"\\?\UNC\", StringComparison.Ordinal) ? @"\\" + extendedPath[8..]
-            : extendedPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? extendedPath[4..]
-            : extendedPath;
+        private static string ToDisplay(string extendedPath)
+        {
+            if (extendedPath.StartsWith(@"\\?\UNC\", StringComparison.Ordinal))
+            {
+                return @"\\" + extendedPath[8..];
+            }
+
+            return extendedPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? extendedPath[4..] : extendedPath;
+        }
 
         private void Worker(int id)
         {
@@ -178,20 +184,20 @@ public sealed class ApiScanner : IScanner
                 var spin = default(SpinWait);
                 while (!_cancellationToken.IsCancellationRequested && !Volatile.Read(ref _closed))
                 {
-                    if (!TryTake(id, out var item))
+                    if (TryTake(id, out var item))
                     {
-                        if (Volatile.Read(ref _pending) == 0)
-                        {
-                            break;
-                        }
-
-                        spin.SpinOnce(sleep1Threshold: 20);
-                        continue;
+                        spin.Reset();
+                        Process(id, item, reader, context);
+                        Interlocked.Decrement(ref _pending);
                     }
-
-                    spin.Reset();
-                    Process(id, item, reader, context);
-                    Interlocked.Decrement(ref _pending);
+                    else if (Volatile.Read(ref _pending) == 0)
+                    {
+                        break;
+                    }
+                    else
+                    {
+                        spin.SpinOnce(sleep1Threshold: 20);
+                    }
                 }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -232,12 +238,10 @@ public sealed class ApiScanner : IScanner
             public List<(NodeId Id, int Entry)> NewDirectories { get; } = [];
         }
 
-        private unsafe void Process(int workerId, WorkItem item, DirectoryReader reader, WorkerContext context)
+        private void Process(int workerId, WorkItem item, DirectoryReader reader, WorkerContext context)
         {
             Volatile.Write(ref _currentPath, item.Path);
             int error = reader.Read(item.Path, followRootReparse: item.IsRoot, _cancellationToken);
-            var entries = reader.Entries;
-            bool tagsKnown = reader.TagsKnown;
             bool separator = !item.Path.EndsWith('\\');
 
             ProbeFiles(item.Path, separator, reader, context);
@@ -250,69 +254,94 @@ public sealed class ApiScanner : IScanner
                     return;
                 }
 
-                for (int i = 0; i < entries.Count; i++)
+                for (int i = 0; i < reader.Entries.Count; i++)
                 {
-                    var e = entries[i];
-                    var disposition = ReparsePolicy.Classify(e.Attributes, e.ReparseTag, tagsKnown, _options.DoNotExpandNotLoadedCloudFolders);
-                    var traits = ReparsePolicy.TraitsFor(e.Attributes, e.ReparseTag, disposition);
-                    if (disposition == EntryDisposition.Traverse)
-                    {
-                        traits |= NodeTraits.Incomplete;
-                    }
-
-                    var data = new NodeData(e.EndOfFile, e.AllocationSize, e.Attributes, e.ReparseTag, e.LastWrite, e.FileId, traits);
-                    var child = _tree.AddChild(item.Node, reader.NameOf(e), data);
-                    switch (disposition)
-                    {
-                        case EntryDisposition.Traverse:
-                            context.NewDirectories.Add((child, i));
-                            _directories++;
-                            break;
-                        case EntryDisposition.LinkNotFollowed:
-                            _linksNotFollowed++;
-                            _directories++;
-                            break;
-                        case EntryDisposition.CloudNotLoaded:
-                            _directories++;
-                            break;
-                        default:
-                            _files++;
-                            _logical += e.EndOfFile;
-                            _allocated += e.AllocationSize;
-                            if ((traits & NodeTraits.Cloud) != 0)
-                            {
-                                _cloudFiles++;
-                            }
-
-                            if (e.LinkCount > 1)
-                            {
-                                _tree.RegisterHardLink(child);
-                                _hardLinked++;
-                            }
-
-                            break;
-                    }
+                    AddEntry(item.Node, i, reader, context);
                 }
 
-                if (error == Win32Error.Success)
-                {
-                    _tree.RemoveFlags(item.Node, NodeTraits.Incomplete);
-                }
-                else if (error != Win32Error.Cancelled)
-                {
-                    _errorCount++;
-                    if (item.IsRoot)
-                    {
-                        _rootAccessible = false;
-                    }
-
-                    if (_errors.Count < _options.MaxStoredErrors)
-                    {
-                        _errors.Add(new ScanError(_tree.GetFullPath(item.Node), error));
-                    }
-                }
+                RecordOutcome(item, error);
             }
 
+            QueueDirectories(workerId, item.Path, separator, reader, context);
+        }
+
+        /// <summary>Adds one entry to the model; called under <see cref="_lock"/>.</summary>
+        private void AddEntry(NodeId parent, int index, DirectoryReader reader, WorkerContext context)
+        {
+            var e = reader.Entries[index];
+            var disposition = ReparsePolicy.Classify(e.Attributes, e.ReparseTag, reader.TagsKnown, _options.DoNotExpandNotLoadedCloudFolders);
+            var traits = ReparsePolicy.TraitsFor(e.Attributes, e.ReparseTag, disposition);
+            if (disposition == EntryDisposition.Traverse)
+            {
+                traits |= NodeTraits.Incomplete;
+            }
+
+            var data = new NodeData(e.EndOfFile, e.AllocationSize, e.Attributes, e.ReparseTag, e.LastWrite, e.FileId, traits);
+            var child = _tree.AddChild(parent, reader.NameOf(e), data);
+            switch (disposition)
+            {
+                case EntryDisposition.Traverse:
+                    context.NewDirectories.Add((child, index));
+                    _directories++;
+                    break;
+                case EntryDisposition.LinkNotFollowed:
+                    _linksNotFollowed++;
+                    _directories++;
+                    break;
+                case EntryDisposition.CloudNotLoaded:
+                    _directories++;
+                    break;
+                default:
+                    CountFile(child, e, traits);
+                    break;
+            }
+        }
+
+        private void CountFile(NodeId file, in RawEntry e, NodeTraits traits)
+        {
+            _files++;
+            _logical += e.EndOfFile;
+            _allocated += e.AllocationSize;
+            if ((traits & NodeTraits.Cloud) != 0)
+            {
+                _cloudFiles++;
+            }
+
+            if (e.LinkCount > 1)
+            {
+                _tree.RegisterHardLink(file);
+                _hardLinked++;
+            }
+        }
+
+        /// <summary>Marks the directory complete or stores its read error; called under <see cref="_lock"/>.</summary>
+        private void RecordOutcome(WorkItem item, int error)
+        {
+            if (error == Win32Error.Success)
+            {
+                _tree.RemoveFlags(item.Node, NodeTraits.Incomplete);
+                return;
+            }
+
+            if (error == Win32Error.Cancelled)
+            {
+                return;
+            }
+
+            _errorCount++;
+            if (item.IsRoot)
+            {
+                _rootAccessible = false;
+            }
+
+            if (_errors.Count < _options.MaxStoredErrors)
+            {
+                _errors.Add(new ScanError(_tree.GetFullPath(item.Node), error));
+            }
+        }
+
+        private void QueueDirectories(int workerId, string path, bool separator, DirectoryReader reader, WorkerContext context)
+        {
             if (context.NewDirectories.Count == 0)
             {
                 return;
@@ -322,8 +351,8 @@ public sealed class ApiScanner : IScanner
             var queue = _queues[workerId];
             foreach (var (id, index) in context.NewDirectories)
             {
-                var name = reader.NameOf(entries[index]);
-                string childPath = separator ? string.Concat(item.Path, "\\", name) : string.Concat(item.Path, name);
+                var name = reader.NameOf(reader.Entries[index]);
+                string childPath = separator ? string.Concat(path, "\\", name) : string.Concat(path, name);
                 queue.PushBottom(new WorkItem(id, childPath, IsRoot: false));
             }
         }
@@ -333,7 +362,7 @@ public sealed class ApiScanner : IScanner
         /// Link count if link accounting is on (FR-SCAN-09); size on disk if the directory entry gave
         /// a suspicious 0 (<see cref="ReparsePolicy.NeedsAllocationProbe"/>, WOF).
         /// </summary>
-        private unsafe void ProbeFiles(string directory, bool separator, DirectoryReader reader, WorkerContext context)
+        private void ProbeFiles(string directory, bool separator, DirectoryReader reader, WorkerContext context)
         {
             var entries = reader.Entries;
             for (int i = 0; i < entries.Count; i++)
@@ -350,54 +379,61 @@ public sealed class ApiScanner : IScanner
                     continue;
                 }
 
-                var name = reader.NameOf(e);
-                int length = directory.Length + (separator ? 1 : 0) + name.Length + 1;
-                if (context.PathBuffer.Length < length)
-                {
-                    context.PathBuffer = new char[Math.Max(length, context.PathBuffer.Length * 2)];
-                }
-
-                var buffer = context.PathBuffer.AsSpan();
-                directory.CopyTo(buffer);
-                int pos = directory.Length;
-                if (separator)
-                {
-                    buffer[pos++] = '\\';
-                }
-
-                name.CopyTo(buffer[pos..]);
-                buffer[pos + name.Length] = '\0';
-
-                int error;
-                FileStat stat;
-                var method = _probeMethod;
-                fixed (char* path = buffer)
-                {
-                    error = FileStatProbe.Query(path, ref method, out stat);
-                }
-
-                if (method != _probeMethod)
-                {
-                    _probeMethod = method;
-                }
-
-                if (_countLinks)
-                {
-                    Interlocked.Increment(ref _linkProbes);
-                    e.LinkCount = stat.Links;
-                }
-                else
-                {
-                    Interlocked.Increment(ref _allocationProbes);
-                }
-
-                if (refine && error == Win32Error.Success && stat.Allocation > 0)
-                {
-                    Interlocked.Increment(ref _allocationRefined);
-                    e.AllocationSize = stat.Allocation;
-                }
-
+                BuildProbePath(directory, separator, reader.NameOf(e), context);
+                ProbeFile(context.PathBuffer, refine, ref e);
                 entries[i] = e;
+            }
+        }
+
+        /// <summary>Writes the null-terminated path of a file into the worker's buffer.</summary>
+        private static void BuildProbePath(string directory, bool separator, ReadOnlySpan<char> name, WorkerContext context)
+        {
+            int length = directory.Length + (separator ? 1 : 0) + name.Length + 1;
+            if (context.PathBuffer.Length < length)
+            {
+                context.PathBuffer = new char[Math.Max(length, context.PathBuffer.Length * 2)];
+            }
+
+            var buffer = context.PathBuffer.AsSpan();
+            directory.CopyTo(buffer);
+            int pos = directory.Length;
+            if (separator)
+            {
+                buffer[pos++] = '\\';
+            }
+
+            name.CopyTo(buffer[pos..]);
+            buffer[pos + name.Length] = '\0';
+        }
+
+        private unsafe void ProbeFile(char[] nullTerminatedPath, bool refine, ref RawEntry e)
+        {
+            int error;
+            FileStat stat;
+            var previous = _probeMethod;
+            var method = previous;
+            fixed (char* path = nullTerminatedPath)
+            {
+                error = FileStatProbe.Query(path, ref method, out stat);
+            }
+
+            // Compare-exchange: a worker still holding the old method must not undo another one's fallback.
+            Interlocked.CompareExchange(ref _probeMethod, method, previous);
+
+            if (_countLinks)
+            {
+                Interlocked.Increment(ref _linkProbes);
+                e.LinkCount = stat.Links;
+            }
+            else
+            {
+                Interlocked.Increment(ref _allocationProbes);
+            }
+
+            if (refine && error == Win32Error.Success && stat.Allocation > 0)
+            {
+                Interlocked.Increment(ref _allocationRefined);
+                e.AllocationSize = stat.Allocation;
             }
         }
     }

@@ -4,7 +4,7 @@
 
 ### ADR-001 WinUI 3 + Windows App SDK 2.x + .NET 10 LTS — Accepted
 **Context:** owner requirement — WinUI 3. WinAppSDK 1.8 is out of servicing, 2.x is supported until 2027-04-29; .NET 10 is LTS until 2028-11-14.
-**Decision:** WinAppSDK 2.x, `net10.0-windows10.0.26100.0`. Updates within 2.x need no ADR.
+**Decision:** WinAppSDK 2.x, `net10.0-windows10.0.26100.0`. Updates within 2.x need no ADR. Built with the .NET 11 SDK (ARC-01); the target stays .NET 10.
 
 ### ADR-002 Windows 11 only (22H2+) — Accepted
 **Decision:** `TargetPlatformMinVersion=10.0.22621.0`. Newer APIs (`GetFileInformationByName`) — with an availability check and fallback.

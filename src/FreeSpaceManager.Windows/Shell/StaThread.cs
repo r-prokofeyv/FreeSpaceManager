@@ -43,7 +43,7 @@ internal sealed unsafe class StaThread : IDisposable
                 {
                     completion.SetResult(work());
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
                     completion.SetException(ex);
                 }
@@ -72,7 +72,9 @@ internal sealed unsafe class StaThread : IDisposable
 
     private void Run()
     {
+#pragma warning disable S3869 // MsgWaitForMultipleObjectsEx takes an array of raw handles; the event outlives the loop.
         var handle = (HANDLE)_signal.SafeWaitHandle.DangerousGetHandle();
+#pragma warning restore S3869
         while (!_disposed)
         {
             while (!_disposed && _queue.TryDequeue(out var item))
