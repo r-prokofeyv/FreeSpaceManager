@@ -1,0 +1,5 @@
+root = false
+
+# MA0004 (ConfigureAwait(false)) is off for the UI project: its continuations update XAML state and must run on the UI thread.
+[*.cs]
+dotnet_diagnostic.MA0004.severity = none

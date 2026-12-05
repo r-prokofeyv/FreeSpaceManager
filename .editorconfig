@@ -587,6 +587,17 @@ dotnet_diagnostic.CA1724.severity = none
 [src/FreeSpaceManager.Windows/**.cs]
 dotnet_diagnostic.S6640.severity = none
 
+# if/return and if/assignment stay explicit: a conditional expression would nest ternaries (S3358), e.g. in the
+# deletion classification. A lambda held in a delegate variable is intended.
+[*.cs]
+dotnet_diagnostic.IDE0039.severity = silent
+dotnet_diagnostic.IDE0045.severity = silent
+dotnet_diagnostic.IDE0046.severity = silent
+
+# The platform attribute comes from the "-windows" target framework; the tests run on Windows only.
+[tests/**.cs]
+dotnet_diagnostic.MSTEST0084.severity = none
+
 # The allocation-free child enumerator: nested on purpose, never compared.
 [src/FreeSpaceManager.Core/Model/FileTree.cs]
 dotnet_diagnostic.CA1034.severity = none

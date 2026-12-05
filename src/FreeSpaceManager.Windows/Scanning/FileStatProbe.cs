@@ -10,9 +10,6 @@ using Windows.Win32.System.SystemServices;
 
 namespace FreeSpaceManager.Windows.Scanning;
 
-/// <summary>File info from a separate query: hard link count and size on disk.</summary>
-internal readonly record struct FileStat(uint Links, long Allocation);
-
 /// <summary>
 /// Separate file info query (FR-SCAN-09; refining the size of WOF files). The caller must pass
 /// only regular files (<see cref="ReparsePolicy.MayQueryLinkCount"/>): not reparse and not cloud. Data is not read.

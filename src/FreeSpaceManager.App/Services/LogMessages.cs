@@ -85,4 +85,10 @@ internal static partial class LogMessages
 
     [LoggerMessage(EventId = 44, Level = LogLevel.Warning, Message = "Volume unavailable after scan: {Status}, error {Win32Error}; file actions disabled")]
     public static partial void VolumeUnavailable(ILogger logger, string status, int win32Error);
+
+    [LoggerMessage(EventId = 45, Level = LogLevel.Warning, Message = "Action {Action}: {Operation} threw {ExceptionType}, HResult 0x{HResult:X8}")]
+    public static partial void ActionFailed(ILogger logger, string action, string operation, string exceptionType, int hResult);
+
+    [LoggerMessage(EventId = 46, Level = LogLevel.Debug, Message = "Action {Action}: {Operation} exception")]
+    public static partial void ActionException(ILogger logger, string action, string operation, Exception exception);
 }

@@ -64,7 +64,7 @@ public sealed partial class FileTree
     public NodeId AddChild(NodeId parent, ReadOnlySpan<char> name, in NodeData data)
     {
         int p = Resolve(parent);
-        if ((_nodes[p].Flags & NodeTraits.Directory) == 0)
+        if ((_nodes[p].Flags & NodeTraits.Directory) == NodeTraits.None)
         {
             throw new InvalidOperationException("Parent is not a directory.");
         }
@@ -118,7 +118,7 @@ public sealed partial class FileTree
     public bool IsValid(NodeId id) =>
         id.Index >= 0 && id.Index < _nodes.Count
         && _nodes[id.Index].Generation == id.Generation
-        && (_nodes[id.Index].Flags & NodeTraits.Removed) == 0;
+        && (_nodes[id.Index].Flags & NodeTraits.Removed) == NodeTraits.None;
 
     /// <summary>Node by slot index, or <see cref="NodeId.None"/> if the slot is freed.</summary>
     public NodeId GetIdAt(int index)
@@ -126,7 +126,7 @@ public sealed partial class FileTree
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _nodes.Count);
         ref Node n = ref _nodes[index];
-        return (n.Flags & NodeTraits.Removed) != 0 ? NodeId.None : new NodeId(index, n.Generation);
+        return (n.Flags & NodeTraits.Removed) != NodeTraits.None ? NodeId.None : new NodeId(index, n.Generation);
     }
 
     public NodeInfo GetInfo(NodeId id)
@@ -200,7 +200,7 @@ public sealed partial class FileTree
             throw new ArgumentException("Name is too long.", nameof(name));
         }
 
-        bool isDir = (data.Flags & NodeTraits.Directory) != 0;
+        bool isDir = (data.Flags & NodeTraits.Directory) != NodeTraits.None;
         return new Node
         {
             Parent = parent,
@@ -307,7 +307,7 @@ public sealed partial class FileTree
         });
     }
 
-    private static bool IsCounted(in Node n) => (n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Removed)) == 0;
+    private static bool IsCounted(in Node n) => (n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Removed)) == NodeTraits.None;
 
     /// <summary>Full bottom-up aggregation: O(n), relies on the "child after parent" invariant.</summary>
     private void Aggregate()
@@ -316,7 +316,7 @@ public sealed partial class FileTree
         for (int i = 0; i < count; i++)
         {
             ref Node n = ref _nodes[i];
-            if ((n.Flags & NodeTraits.Directory) != 0)
+            if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
             {
                 n.Logical = 0;
                 n.Allocated = 0;
@@ -328,13 +328,13 @@ public sealed partial class FileTree
         for (int i = count - 1; i > RootIndex; i--)
         {
             ref Node n = ref _nodes[i];
-            if ((n.Flags & NodeTraits.Removed) != 0)
+            if ((n.Flags & NodeTraits.Removed) != NodeTraits.None)
             {
                 continue;
             }
 
             ref Node p = ref _nodes[n.Parent];
-            if ((n.Flags & NodeTraits.Directory) != 0)
+            if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
             {
                 p.Logical += n.Logical;
                 p.Allocated += n.Allocated;
@@ -349,7 +349,7 @@ public sealed partial class FileTree
                     p.Allocated += n.Allocated;
                 }
 
-                if ((n.Flags & NodeTraits.Virtual) == 0)
+                if ((n.Flags & NodeTraits.Virtual) == NodeTraits.None)
                 {
                     p.FileCount++;
                 }
@@ -409,7 +409,7 @@ public sealed partial class FileTree
     {
         for (int c = _nodes[index].FirstChild; c >= 0; c = _nodes[c].NextSibling)
         {
-            if ((_nodes[c].Flags & NodeTraits.Directory) != 0)
+            if ((_nodes[c].Flags & NodeTraits.Directory) != NodeTraits.None)
             {
                 stack.Push(c);
             }

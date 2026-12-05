@@ -74,7 +74,7 @@ internal static unsafe class StorageProbe
             FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE,
             null,
             FILE_CREATION_DISPOSITION.OPEN_EXISTING,
-            0,
+            (FILE_FLAGS_AND_ATTRIBUTES)0,
             null);
         if (handle.IsInvalid)
         {

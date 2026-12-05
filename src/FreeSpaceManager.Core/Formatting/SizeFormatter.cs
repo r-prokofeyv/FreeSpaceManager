@@ -2,13 +2,6 @@ using System.Globalization;
 
 namespace FreeSpaceManager.Core.Formatting;
 
-/// <summary>Size units (UX-10, FR-SET-01): binary as in File Explorer (default) or decimal SI.</summary>
-public enum SizeUnits
-{
-    Binary = 0,
-    SI = 1,
-}
-
 /// <summary>
 /// Size formatting (UX-10): 3 significant digits, UI culture, localized suffixes (from .resw).
 /// Switches to the next unit from 1000 of the current one, so the number never exceeds 3 digits ("0.98 MB", not "1000 KB").

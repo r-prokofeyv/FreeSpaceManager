@@ -292,7 +292,7 @@ public sealed class ApiScanner : IScanner
             _files++;
             _logical += e.EndOfFile;
             _allocated += e.AllocationSize;
-            if ((traits & NodeTraits.Cloud) != 0)
+            if ((traits & NodeTraits.Cloud) != NodeTraits.None)
             {
                 _cloudFiles++;
             }

@@ -8,19 +8,6 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Volume card state (FR-SCAN-01 AC1).</summary>
-public enum VolumeCardState
-{
-    Loading = 0,
-    Ready = 1,
-
-    /// <summary>Did not respond within 3 s — "not responding".</summary>
-    NotResponding = 2,
-
-    /// <summary>Not ready (no media, error) — "unavailable".</summary>
-    Unavailable = 3,
-}
-
 /// <summary>Volume card on the start screen (UX-03, FR-SCAN-01).</summary>
 public sealed partial class VolumeItemViewModel : ObservableObject
 {
