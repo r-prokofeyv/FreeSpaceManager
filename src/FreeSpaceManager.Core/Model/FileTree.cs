@@ -252,6 +252,13 @@ public sealed partial class FileTree
 #pragma warning disable CA1308 // Extensions are shown and matched in lower case (ARC-10).
         string value = ext.ToString().ToLowerInvariant();
 #pragma warning restore CA1308
+        // For a few characters (e.g. the Kelvin sign) the lower case is not OrdinalIgnoreCase-equal to the original,
+        // so the value may already be there although the lookup above missed.
+        if (_extensionIndex.TryGetValue(value, out id))
+        {
+            return id;
+        }
+
         id = _extensions.Count;
         _extensions.Add(value);
         _extensionIndex.Add(value, id);
