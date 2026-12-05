@@ -482,15 +482,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     /// PATH_NOT_FOUND, NOT_READY, BAD_NETPATH, DEV_NOT_EXIST, BAD_NET_NAME, NETWORK_UNREACHABLE — also as an HRESULT
     /// <c>0x8007xxxx</c> (exceptions).
     /// </summary>
-    internal static bool IsVolumeGoneError(int code)
-    {
-        if ((uint)code >> 16 == 0x8007)
-        {
-            code &= 0xFFFF;
-        }
-
-        return VolumeGoneCodes.Contains(code);
-    }
+    internal static bool IsVolumeGoneError(int code) => VolumeGoneCodes.Contains(ShellOutcome.ToWin32(code));
 
     private void ShowError(string message)
     {

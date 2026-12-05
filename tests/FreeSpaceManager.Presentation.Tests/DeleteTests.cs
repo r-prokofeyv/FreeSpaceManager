@@ -3,6 +3,8 @@ using FreeSpaceManager.Core.Shell;
 using FreeSpaceManager.Presentation.Services;
 using FreeSpaceManager.Presentation.ViewModels;
 
+using static FreeSpaceManager.Presentation.Tests.ResultsTestHelpers;
+
 namespace FreeSpaceManager.Presentation.Tests;
 
 /// <summary>Deletion to the Recycle Bin as in File Explorer and the model update (FR-ACT-06, FR-ACT-09, FR-MODEL-01, ADR-010, ADR-017).</summary>
@@ -17,15 +19,6 @@ public sealed class DeleteTests
         await r.ContentLoad;
         return r;
     }
-
-    private static ResultsViewModel Select(ResultsViewModel r, params string[] names)
-    {
-        r.ActivatePane(ActivePane.Content);
-        r.Content.SetSelectedRows(names.Select(n => r.Content.Items.Single(x => x.Name == n)));
-        return r;
-    }
-
-    private static long RootSize(ResultsViewModel r) => r.Tree.GetInfo(r.Tree.Root).Allocated;
 
     private static DeleteResult Outcomes(IReadOnlyList<string> paths, params DeleteOutcome[] outcomes) =>
         new([.. paths.Select((p, i) => new DeleteItemResult(p, outcomes[i], []))]);

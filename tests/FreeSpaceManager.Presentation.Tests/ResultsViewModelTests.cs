@@ -26,7 +26,7 @@ public sealed class ResultsViewModelTests
         Assert.IsFalse(rows[2].HasChildren, "small has only a file");
         Assert.AreEqual(string.Empty, rows[2].ChevronGlyph);
         Assert.AreEqual("\uE76C", rows[1].ChevronGlyph);
-        Assert.AreEqual(70, rows[1].Percent, 1e-9); // 700 of 1000
+        Assert.AreEqual(0.7, rows[1].Fraction, 1e-9); // 700 of 1000
         Assert.AreEqual("700 B", rows[1].SizeText);
         Assert.AreSame(rows[0], r.FolderTree.SelectedRow);
     }
@@ -115,7 +115,7 @@ public sealed class ResultsViewModelTests
         Assert.IsTrue(big.IsDirectory);
         Assert.AreEqual("700 B", big.SizeText);
         Assert.AreEqual("70.0%", big.PercentText);
-        Assert.AreEqual(70, big.Percent, 1e-9);
+        Assert.AreEqual(0.7, big.Fraction, 1e-9);
         Assert.AreEqual("Focus_FilesFormat(2)", big.FilesText);
         Assert.AreEqual(NodeVisuals.FolderGlyph, big.Glyph);
         var z = items[1];
@@ -281,7 +281,7 @@ public sealed class ResultsViewModelTests
         Assert.AreEqual(NodeVisuals.LockGlyph, row.Glyph);
         Assert.AreEqual("Node_IncompleteHint", row.Hint);
         Assert.Contains("Node_IncompleteHint", row.ToolTip);
-        Assert.AreEqual(0, row.Percent);
+        Assert.AreEqual(0, row.Fraction);
     }
 
     [TestMethod]

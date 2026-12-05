@@ -8,7 +8,7 @@ using Windows.Win32.Storage.FileSystem;
 
 namespace FreeSpaceManager.Windows.Scanning;
 
-/// <summary>A directory entry read in a batch (the name is in <see cref="DirectoryReader.Names"/>).</summary>
+/// <summary>A directory entry read in a batch (the name: <see cref="DirectoryReader.NameOf"/>).</summary>
 internal struct RawEntry
 {
     public int NameStart;
@@ -40,8 +40,6 @@ internal sealed unsafe class DirectoryReader : IDisposable
 
     /// <summary>Reparse tags are known (the last read used FileIdExtdDirectoryInfo).</summary>
     public bool TagsKnown { get; private set; } = true;
-
-    public ReadOnlySpan<char> Names => _names;
 
     public ReadOnlySpan<char> NameOf(in RawEntry entry) => _names.AsSpan(entry.NameStart, entry.NameLength);
 

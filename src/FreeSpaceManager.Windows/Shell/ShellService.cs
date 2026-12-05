@@ -55,9 +55,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     /// <inheritdoc/>
     public Task<bool> ConfirmsRecycleAsync(CancellationToken cancellationToken) =>
-        cancellationToken.IsCancellationRequested
-            ? Task.FromCanceled<bool>(cancellationToken)
-            : _thread.InvokeAsync(ConfirmsRecycle).WaitAsync(cancellationToken);
+        RunAsync(ConfirmsRecycle, cancellationToken);
 
     /// <inheritdoc/>
     public Task<DeleteResult> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
@@ -84,13 +82,9 @@ public sealed unsafe class ShellService : IShellService, IDisposable
 
     public void Dispose() => _thread.Dispose();
 
-    /// <summary>HRESULT → Win32 code (FACILITY_WIN32) or the HRESULT itself.</summary>
-    internal static int ToWin32(int hresult) =>
-        (hresult & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000) ? hresult & 0xFFFF : hresult;
-
-    private Task<ShellOutcome> RunAsync(Func<ShellOutcome> work, CancellationToken cancellationToken) =>
+    private Task<T> RunAsync<T>(Func<T> work, CancellationToken cancellationToken) =>
         cancellationToken.IsCancellationRequested
-            ? Task.FromCanceled<ShellOutcome>(cancellationToken)
+            ? Task.FromCanceled<T>(cancellationToken)
             : _thread.InvokeAsync(work).WaitAsync(cancellationToken);
 
     /// <summary>The File Explorer setting "Display delete confirmation dialog" (read only, ADR-019).</summary>
@@ -125,7 +119,7 @@ public sealed unsafe class ShellService : IShellService, IDisposable
         int hr = selection.Folder is null
             ? SelectRoot(selection.Items[0])
             : SelectItems(selection.Folder, selection.Items);
-        return hr >= 0 ? ShellOutcome.Success : ExplorerFallback(selection.Items[0], ToWin32(hr));
+        return hr >= 0 ? ShellOutcome.Success : ExplorerFallback(selection.Items[0], ShellOutcome.ToWin32(hr));
     }
 
     private static int SelectRoot(string root)

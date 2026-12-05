@@ -161,18 +161,8 @@ public sealed class ApiScanner : IScanner
                 Volatile.Read(ref _directories),
                 Volatile.Read(ref _logical),
                 Volatile.Read(ref _allocated),
-                current is null ? null : ToDisplay(current),
+                current is null ? null : PathInputNormalizer.ToDisplayPath(current),
                 _stopwatch.Elapsed));
-        }
-
-        private static string ToDisplay(string extendedPath)
-        {
-            if (extendedPath.StartsWith(@"\\?\UNC\", StringComparison.Ordinal))
-            {
-                return @"\\" + extendedPath[8..];
-            }
-
-            return extendedPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? extendedPath[4..] : extendedPath;
         }
 
         private void Worker(int id)
@@ -418,7 +408,10 @@ public sealed class ApiScanner : IScanner
             }
 
             // Compare-exchange: a worker still holding the old method must not undo another one's fallback.
-            Interlocked.CompareExchange(ref _probeMethod, method, previous);
+            if (method != previous)
+            {
+                Interlocked.CompareExchange(ref _probeMethod, method, previous);
+            }
 
             if (_countLinks)
             {

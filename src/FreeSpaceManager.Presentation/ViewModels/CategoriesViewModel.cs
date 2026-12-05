@@ -60,11 +60,8 @@ public sealed partial class CategoriesViewModel : ObservableObject
     private readonly FileCategoryClassifier _classifier;
     private readonly SizeMode _mode;
     private readonly Action<FileCategory>? _showFiles;
+    private readonly TabBuild<List<CategoryRowViewModel>> _build;
     private FileTree _tree;
-    private int _request;
-    private bool _stale;
-    private Action? _cancelBuild;
-    private Task _builds = Task.CompletedTask;
 
     internal CategoriesViewModel(FileTree tree, DisplayContext display, FileCategoryClassifier classifier, SizeMode mode, Action<FileCategory>? showFiles = null)
     {
@@ -73,6 +70,12 @@ public sealed partial class CategoriesViewModel : ObservableObject
         _classifier = classifier;
         _mode = mode;
         _showFiles = showFiles;
+        _build = new(
+            () => _tree,
+            (buildTree, focus) => cancellationToken => Build(buildTree, focus, cancellationToken),
+            rows => Items = rows,
+            () => Items = [],
+            loading => IsLoading = loading);
     }
 
     [ObservableProperty]
@@ -81,12 +84,12 @@ public sealed partial class CategoriesViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
 
-    public bool IsActive { get; private set; }
+    public bool IsActive => _build.IsActive;
 
-    public NodeId Focus { get; private set; } = NodeId.None;
+    public NodeId Focus => _build.Focus;
 
     /// <summary>Last build (for tests and diagnostics).</summary>
-    internal Task LastLoad { get; private set; } = Task.CompletedTask;
+    internal Task LastLoad => _build.LastLoad;
 
     /// <summary>Category name for the UI (resources <c>Category_*</c>).</summary>
     public static string DisplayName(FileCategory category, DisplayContext display)
@@ -95,29 +98,9 @@ public sealed partial class CategoriesViewModel : ObservableObject
         return display.Strings.GetString("Category_" + category);
     }
 
-    public Task LoadAsync(NodeId focus)
-    {
-        Focus = focus;
-        if (!IsActive)
-        {
-            _stale = true;
-            CancelBuild();
-            return Task.CompletedTask;
-        }
+    public Task LoadAsync(NodeId focus) => _build.LoadAsync(focus);
 
-        return LastLoad = RefreshAsync();
-    }
-
-    public Task SetActiveAsync(bool active)
-    {
-        IsActive = active;
-        if (active && _stale)
-        {
-            return LastLoad = RefreshAsync();
-        }
-
-        return Task.CompletedTask;
-    }
+    public Task SetActiveAsync(bool active) => _build.SetActiveAsync(active);
 
     /// <summary>Row click: the category's files in the focus, largest first (FR-LIST-03).</summary>
     [RelayCommand]
@@ -130,67 +113,13 @@ public sealed partial class CategoriesViewModel : ObservableObject
     }
 
     /// <summary>Completes when no background build reads the tree (ARC-04, single writer).</summary>
-    internal Task IdleAsync() => _builds;
+    internal Task IdleAsync() => _build.IdleAsync();
 
     internal void Detach()
     {
-        _request++;
-        CancelBuild();
-        Focus = NodeId.None;
+        _build.Detach();
         Items = [];
-        IsLoading = false;
         _tree = ResultsViewModel.DetachedTree;
-    }
-
-    private async Task RefreshAsync()
-    {
-        _stale = false;
-        int request = ++_request;
-        CancelBuild();
-        var focus = Focus;
-        long version = _tree.ModelVersion;
-        if (!_tree.IsValid(focus))
-        {
-            Items = [];
-            return;
-        }
-
-        var cancel = new CancellationTokenSource();
-        Action cancelBuild = cancel.Cancel;
-        _cancelBuild = cancelBuild;
-        var tree = _tree;
-        var build = Task.Run(() => Build(tree, focus, cancel.Token), cancel.Token);
-        var settled = build.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        _builds = _builds.IsCompleted ? settled : Task.WhenAll(_builds, settled);
-        IsLoading = true;
-        List<CategoryRowViewModel> rows;
-        try
-        {
-            rows = await build;
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        finally
-        {
-            if (request == _request)
-            {
-                IsLoading = false;
-            }
-
-            if (_cancelBuild == cancelBuild)
-            {
-                _cancelBuild = null;
-            }
-
-            cancel.Dispose();
-        }
-
-        if (request == _request && version == _tree.ModelVersion)
-        {
-            Items = rows;
-        }
     }
 
     private List<CategoryRowViewModel> Build(FileTree tree, NodeId focus, CancellationToken cancellationToken)
@@ -207,11 +136,5 @@ public sealed partial class CategoriesViewModel : ObservableObject
 
         rows.Sort(static (a, b) => b.Size != a.Size ? b.Size.CompareTo(a.Size) : a.Category.CompareTo(b.Category));
         return rows;
-    }
-
-    private void CancelBuild()
-    {
-        _cancelBuild?.Invoke();
-        _cancelBuild = null;
     }
 }

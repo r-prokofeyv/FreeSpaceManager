@@ -77,13 +77,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         IsCancelledBarOpen = result.Cancelled;
         IsAccessErrorsBarOpen = result.ErrorCount > 0;
         Focus = Tree.Root;
-        UpdateBreadcrumbs();
-        UpdateFocusSummary();
-        UpdateSelection();
-        ContentLoad = Content.LoadAsync(Focus);
-        LargeFilesLoad = LargeFiles.LoadAsync(Focus);
-        CategoriesLoad = Categories.LoadAsync(Focus);
-        ExtensionsLoad = Extensions.LoadAsync(Focus);
+        ShowFocus();
     }
 
     /// <summary>Empty placeholder tree after <see cref="Detach"/>: the scan model is released.</summary>
@@ -247,13 +241,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         {
             Focus = id;
             FolderTree.Reveal(id);
-            UpdateBreadcrumbs();
-            UpdateFocusSummary();
-            UpdateSelection();
-            ContentLoad = Content.LoadAsync(id);
-            LargeFilesLoad = LargeFiles.LoadAsync(id);
-            CategoriesLoad = Categories.LoadAsync(id);
-            ExtensionsLoad = Extensions.LoadAsync(id);
+            ShowFocus();
         }
         finally
         {
@@ -420,18 +408,25 @@ public sealed partial class ResultsViewModel : ObservableObject
             LargeFiles.SetSelectedRows([]);
             Focus = focus;
             FolderTree.Refresh(focus);
-            UpdateBreadcrumbs();
-            UpdateFocusSummary();
-            UpdateSelection();
-            ContentLoad = Content.LoadAsync(focus);
-            LargeFilesLoad = LargeFiles.LoadAsync(focus);
-            CategoriesLoad = Categories.LoadAsync(focus);
-            ExtensionsLoad = Extensions.LoadAsync(focus);
+            ShowFocus();
         }
         finally
         {
             _navigating = false;
         }
+    }
+
+    /// <summary>Header, selection and all detail lists follow the current <see cref="Focus"/>.</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(ContentLoad), nameof(LargeFilesLoad), nameof(CategoriesLoad), nameof(ExtensionsLoad))]
+    private void ShowFocus()
+    {
+        UpdateBreadcrumbs();
+        UpdateFocusSummary();
+        UpdateSelection();
+        ContentLoad = Content.LoadAsync(Focus);
+        LargeFilesLoad = LargeFiles.LoadAsync(Focus);
+        CategoriesLoad = Categories.LoadAsync(Focus);
+        ExtensionsLoad = Extensions.LoadAsync(Focus);
     }
 
     private static FileTree CreateDetachedTree()

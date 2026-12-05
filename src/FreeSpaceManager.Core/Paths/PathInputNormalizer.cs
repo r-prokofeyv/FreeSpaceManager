@@ -154,6 +154,18 @@ public static class PathInputNormalizer
             : @"\\?\" + displayPath;
     }
 
+    /// <summary>Inverse of <see cref="ToExtendedPath"/>: <c>\\?\D:\…</c> → <c>D:\…</c>, <c>\\?\UNC\server\…</c> → <c>\\server\…</c>.</summary>
+    public static string ToDisplayPath(string extendedPath)
+    {
+        ArgumentNullException.ThrowIfNull(extendedPath);
+        if (extendedPath.StartsWith(@"\\?\UNC\", StringComparison.Ordinal))
+        {
+            return @"\\" + extendedPath[8..];
+        }
+
+        return extendedPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? extendedPath[4..] : extendedPath;
+    }
+
     /// <summary>
     /// Share root <c>\\server\share\</c> of a normalized UNC display path (ARC-07: the volume of a UNC scan), or
     /// <see langword="null"/> if the path is not UNC.
@@ -193,11 +205,7 @@ public static class PathInputNormalizer
         var server = segments[0];
         var share = segments[1];
         segments.RemoveRange(0, 2);
-        error = ResolveDots(segments);
-        if (error != PathInputError.None)
-        {
-            return Fail(error);
-        }
+        ResolveDots(segments);
 
         var sb = new StringBuilder(@"\\").Append(server).Append('\\').Append(share);
         foreach (var segment in segments)
@@ -226,11 +234,16 @@ public static class PathInputNormalizer
             segments.Add(segment.ToString());
         }
 
-        return allowDotSegments ? ResolveDots(segments) : PathInputError.None;
+        if (allowDotSegments)
+        {
+            ResolveDots(segments);
+        }
+
+        return PathInputError.None;
     }
 
     /// <summary>Lexical resolution of "." and ".." (never goes above the root).</summary>
-    private static PathInputError ResolveDots(List<string> segments)
+    private static void ResolveDots(List<string> segments)
     {
         var result = new List<string>(segments.Count);
         foreach (var segment in segments)
@@ -255,7 +268,6 @@ public static class PathInputNormalizer
 
         segments.Clear();
         segments.AddRange(result);
-        return PathInputError.None;
     }
 
     private static bool IsDriveLetter(string s) => char.IsAsciiLetter(s[0]) && s[1] == ':';
