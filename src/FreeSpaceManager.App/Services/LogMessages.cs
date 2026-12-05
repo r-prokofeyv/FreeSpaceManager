@@ -19,8 +19,12 @@ internal static partial class LogMessages
     [LoggerMessage(EventId = 11, Level = LogLevel.Debug, Message = "Scan path: {Path}")]
     public static partial void ScanPath(ILogger logger, string path);
 
-    [LoggerMessage(EventId = 12, Level = LogLevel.Information, Message = "Scan finished: {Files} files, {Directories} directories, {Nodes} nodes, {Errors} errors, cancelled {Cancelled}, {ElapsedMs} ms (aggregation {CompleteMs} ms), {Parallelism} threads")]
+    [LoggerMessage(EventId = 12, Level = LogLevel.Information,
+        Message = "Scan finished: {Files} files, {Directories} directories, {Nodes} nodes, {Errors} errors, " +
+        "cancelled {Cancelled}, {ElapsedMs} ms (aggregation {CompleteMs} ms), {Parallelism} threads")]
+#pragma warning disable S107 // One parameter per placeholder of the message template (source-generated logging).
     public static partial void ScanCompleted(ILogger logger, long files, long directories, int nodes, long errors, bool cancelled, long elapsedMs, long completeMs, int parallelism);
+#pragma warning restore S107
 
     [LoggerMessage(EventId = 13, Level = LogLevel.Error, Message = "Scan failed")]
     public static partial void ScanFailed(ILogger logger, Exception exception);
@@ -55,8 +59,12 @@ internal static partial class LogMessages
     [LoggerMessage(EventId = 31, Level = LogLevel.Warning, Message = "UI stall: dispatcher gap {GapMs} ms (blocked ≈ {BlockedMs} ms) during '{Phase}'")]
     public static partial void UiStall(ILogger logger, long gapMs, long blockedMs, string phase);
 
-    [LoggerMessage(EventId = 32, Level = LogLevel.Information, Message = "UI lag summary '{Phase}': {DurationMs} ms, {Ticks} ticks, max gap {MaxGapMs} ms, p99 gap {P99GapMs} ms, stalls > {ThresholdMs} ms: {Stalls}")]
+    [LoggerMessage(EventId = 32, Level = LogLevel.Information,
+        Message = "UI lag summary '{Phase}': {DurationMs} ms, {Ticks} ticks, max gap {MaxGapMs} ms, " +
+        "p99 gap {P99GapMs} ms, stalls > {ThresholdMs} ms: {Stalls}")]
+#pragma warning disable S107 // One parameter per placeholder of the message template (source-generated logging).
     public static partial void UiLagSummary(ILogger logger, string phase, long durationMs, int ticks, long maxGapMs, long p99GapMs, int thresholdMs, int stalls);
+#pragma warning restore S107
 
     [LoggerMessage(EventId = 33, Level = LogLevel.Information, Message = "Start screen: {Count} volume cards in first frame, {ElapsedMs} ms from process start")]
     public static partial void VolumesShown(ILogger logger, int count, long elapsedMs);
@@ -67,7 +75,9 @@ internal static partial class LogMessages
     [LoggerMessage(EventId = 41, Level = LogLevel.Debug, Message = "Action {Action} path: {Path}")]
     public static partial void ActionPath(ILogger logger, string action, string path);
 
-    [LoggerMessage(EventId = 42, Level = LogLevel.Information, Message = "Delete: {Requested} objects, recycled {Recycled}, deleted permanently {Destroyed}, not deleted {NotDeleted}, gone without report {Missing}, unattributed reports {Unattributed}")]
+    [LoggerMessage(EventId = 42, Level = LogLevel.Information,
+        Message = "Delete: {Requested} objects, recycled {Recycled}, deleted permanently {Destroyed}, " +
+        "not deleted {NotDeleted}, gone without report {Missing}, unattributed reports {Unattributed}")]
     public static partial void DeleteCompleted(ILogger logger, int requested, int recycled, int destroyed, int notDeleted, int missing, bool unattributed);
 
     [LoggerMessage(EventId = 43, Level = LogLevel.Debug, Message = "Delete {Outcome}: {Path} (nested deleted: {Nested})")]

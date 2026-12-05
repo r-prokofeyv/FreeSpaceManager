@@ -156,7 +156,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                await ReportAsync(FileAction.Delete, ShellOutcome.Failure(ex.HResult), paths);
+                await ReportVolumeActionAsync(FileAction.Delete, ShellOutcome.Failure(ex.HResult), paths);
                 return;
             }
 
@@ -242,9 +242,8 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     public async Task OpenRecycleBinAsync()
     {
         var outcome = await RunShellAsync(() => _services.Shell.OpenRecycleBinAsync(CancellationToken.None));
-#pragma warning disable S6966 // Opening the Recycle Bin must not probe availability of the scanned volume.
-        Report(FileAction.OpenRecycleBin, outcome, []);
-#pragma warning restore S6966
+        // No volume probe: the Recycle Bin does not depend on the scanned volume.
+        ShowOutcome(FileAction.OpenRecycleBin, outcome, []);
     }
 
     /// <summary>Open (Enter, double-click, menu; FR-ACT-01, ADR-018): as in File Explorer; a cloud one — with a warning.</summary>
@@ -292,7 +291,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             }
         }
 
-        await ReportAsync(FileAction.ShowInExplorer, outcome, paths);
+        await ReportVolumeActionAsync(FileAction.ShowInExplorer, outcome, paths);
     }
 
     /// <summary>
@@ -341,7 +340,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         }
 
         var outcome = await RunShellAsync(() => _services.Shell.ShowPropertiesAsync(paths[0], CancellationToken.None));
-        await ReportAsync(FileAction.Properties, outcome, paths);
+        await ReportVolumeActionAsync(FileAction.Properties, outcome, paths);
     }
 
     /// <summary>Open a node (Enter/double-click on a file in "Contents"); bypasses the command, so the volume is checked here too.</summary>
@@ -371,7 +370,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
         string path = Tree.GetFullPath(id);
         var outcome = await RunShellAsync(() => _services.Shell.OpenAsync(path, CancellationToken.None));
-        await ReportAsync(FileAction.Open, outcome, [path]);
+        await ReportVolumeActionAsync(FileAction.Open, outcome, [path]);
     }
 
     /// <summary>Common gate of file actions: no deletion running, the volume is not known to be gone (NFR-REL-03).</summary>
@@ -448,7 +447,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         }
     }
 
-    private void Report(FileAction action, ShellOutcome outcome, List<string> paths)
+    private void ShowOutcome(FileAction action, ShellOutcome outcome, List<string> paths)
     {
         _services.Log.ActionCompleted(action, paths.Count, outcome.Win32Error, paths);
         if (!outcome.IsError)
@@ -463,10 +462,10 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// As <see cref="Report"/>, but an error that may mean "the volume is gone" probes the volume first (ARC-07): if it is gone,
+    /// As <see cref="ShowOutcome"/>, but an error that may mean "the volume is gone" probes the volume first (ARC-07): if it is gone,
     /// the volume InfoBar replaces the action error.
     /// </summary>
-    private async Task ReportAsync(FileAction action, ShellOutcome outcome, List<string> paths)
+    private async Task ReportVolumeActionAsync(FileAction action, ShellOutcome outcome, List<string> paths)
     {
         if (outcome.IsError && IsVolumeGoneError(outcome.Win32Error) && !await Volume.EnsureAvailableAsync())
         {
@@ -474,22 +473,16 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
             return;
         }
 
-        Report(action, outcome, paths);
+        ShowOutcome(action, outcome, paths);
     }
+
+    private static readonly int[] VolumeGoneCodes = [3, 21, 53, 55, 67, 1231];
 
     /// <summary>
     /// PATH_NOT_FOUND, NOT_READY, BAD_NETPATH, DEV_NOT_EXIST, BAD_NET_NAME, NETWORK_UNREACHABLE — also as an HRESULT
     /// <c>0x8007xxxx</c> (exceptions).
     /// </summary>
-    internal static bool IsVolumeGoneError(int code)
-    {
-        if ((uint)code >> 16 == 0x8007)
-        {
-            code &= 0xFFFF;
-        }
-
-        return code is 3 or 21 or 53 or 55 or 67 or 1231;
-    }
+    internal static bool IsVolumeGoneError(int code) => VolumeGoneCodes.Contains(ShellOutcome.ToWin32(code));
 
     private void ShowError(string message)
     {

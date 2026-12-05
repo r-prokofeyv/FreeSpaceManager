@@ -26,7 +26,7 @@ public sealed class ResultsViewModelTests
         Assert.IsFalse(rows[2].HasChildren, "small has only a file");
         Assert.AreEqual(string.Empty, rows[2].ChevronGlyph);
         Assert.AreEqual("\uE76C", rows[1].ChevronGlyph);
-        Assert.AreEqual(70, rows[1].Percent, 1e-9); // 700 of 1000
+        Assert.AreEqual(0.7, rows[1].Fraction, 1e-9); // 700 of 1000
         Assert.AreEqual("700 B", rows[1].SizeText);
         Assert.AreSame(rows[0], r.FolderTree.SelectedRow);
     }
@@ -115,7 +115,7 @@ public sealed class ResultsViewModelTests
         Assert.IsTrue(big.IsDirectory);
         Assert.AreEqual("700 B", big.SizeText);
         Assert.AreEqual("70.0%", big.PercentText);
-        Assert.AreEqual(70, big.Percent, 1e-9);
+        Assert.AreEqual(0.7, big.Fraction, 1e-9);
         Assert.AreEqual("Focus_FilesFormat(2)", big.FilesText);
         Assert.AreEqual(NodeVisuals.FolderGlyph, big.Glyph);
         var z = items[1];
@@ -218,13 +218,26 @@ public sealed class ResultsViewModelTests
     [TestProperty("Requirement", "FR-MODEL-01")]
     public async Task Content_StaleResultDiscarded_WhenModelVersionChanges()
     {
-        var r = Create();
-        await r.ContentLoad;
-        var before = r.Content.Items;
-        var load = r.Content.LoadAsync(Trees.Find(r.Tree, "big"));
-        r.Tree.SortChildren(SizeMode.Logical); // model mutation during computation
+        var tree = Trees.Sample();
+        using var gate = new ManualResetEventSlim(initialState: true);
+        // The row build asks for the focus size before it reads the children, so a closed gate holds it there.
+        SizeModeSelector size = (in NodeInfo info) =>
+        {
+            gate.Wait();
+            return info.Allocated;
+        };
+        var content = new ContentListViewModel(tree, new DisplayContext(new FakeStrings()), size, _ => { });
+        await content.LoadAsync(tree.Root);
+        var before = content.Items;
+
+        gate.Reset();
+        var load = content.LoadAsync(Trees.Find(tree, "big"));
+        // Without a UI thread the result is applied on the pool as soon as the build ends: it must not end before the mutation.
+        tree.SortChildren(SizeMode.Logical);
+        gate.Set();
         await load;
-        Assert.AreSame(before, r.Content.Items);
+
+        Assert.AreSame(before, content.Items);
     }
 
     [TestMethod]
@@ -268,7 +281,7 @@ public sealed class ResultsViewModelTests
         Assert.AreEqual(NodeVisuals.LockGlyph, row.Glyph);
         Assert.AreEqual("Node_IncompleteHint", row.Hint);
         Assert.Contains("Node_IncompleteHint", row.ToolTip);
-        Assert.AreEqual(0, row.Percent);
+        Assert.AreEqual(0, row.Fraction);
     }
 
     [TestMethod]

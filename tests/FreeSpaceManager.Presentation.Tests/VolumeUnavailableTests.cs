@@ -3,6 +3,8 @@ using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
 using FreeSpaceManager.Presentation.ViewModels;
 
+using static FreeSpaceManager.Presentation.Tests.ResultsTestHelpers;
+
 namespace FreeSpaceManager.Presentation.Tests;
 
 /// <summary>"Volume unavailable" after the scan (NFR-REL-03, ARC-07, UX-05; owner decisions 2026-12-04).</summary>
@@ -26,15 +28,6 @@ public sealed class VolumeUnavailableTests
         await r.ContentLoad;
         return r;
     }
-
-    private static ResultsViewModel Select(ResultsViewModel r, params string[] names)
-    {
-        r.ActivatePane(ActivePane.Content);
-        r.Content.SetSelectedRows(names.Select(n => r.Content.Items.Single(x => x.Name == n)));
-        return r;
-    }
-
-    private static long RootSize(ResultsViewModel r) => r.Tree.GetInfo(r.Tree.Root).Allocated;
 
     // ---------- Watch ----------
 
@@ -251,6 +244,20 @@ public sealed class VolumeUnavailableTests
 
     [TestMethod]
     [TestProperty("Requirement", "NFR-REL-03")]
+    public async Task RecycleBinError_ShownWithoutVolumeProbe()
+    {
+        _volumes.ProbeDefault = Gone;
+        var r = await CreateAsync();
+        _fake.Shell.Outcome = ShellOutcome.Failure(3); // a "volume gone" code, but the Recycle Bin is not on the scanned volume
+
+        await r.Actions.OpenRecycleBinCommand.ExecuteAsync(null);
+
+        Assert.IsTrue(r.Actions.IsActionErrorOpen);
+        Assert.IsEmpty(_volumes.ProbedRoots);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "NFR-REL-03")]
     public async Task VolumeLost_OpenActionErrorClosed()
     {
         var r = Select(await CreateAsync(), "z.txt");
@@ -337,7 +344,7 @@ public sealed class VolumeUnavailableTests
     public async Task MainViewModel_WatchesScanVolume_WhileWindowActive_NewScanResets()
     {
         var scanner = new FakeScanner();
-        using var vm = new MainViewModel(scanner, _volumes, new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), _fake.Services)
+        using var vm = new MainViewModel(new ScanServices(scanner, _volumes, new FakeCompactor(), new FakeLog()), new InlineDispatcher(), new FakeStrings(), new FakePicker(), _fake.Services)
         {
             TimeProvider = _time,
         };
@@ -371,7 +378,7 @@ public sealed class VolumeUnavailableTests
     [TestProperty("Requirement", "NFR-REL-03")]
     public async Task MainViewModel_UncScan_WatchesShareRoot()
     {
-        using var vm = new MainViewModel(new FakeScanner(), _volumes, new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), _fake.Services)
+        using var vm = new MainViewModel(new ScanServices(new FakeScanner(), _volumes, new FakeCompactor(), new FakeLog()), new InlineDispatcher(), new FakeStrings(), new FakePicker(), _fake.Services)
         {
             TimeProvider = _time,
         };

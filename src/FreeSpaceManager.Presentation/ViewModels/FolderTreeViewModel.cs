@@ -15,7 +15,6 @@ public sealed partial class TreeRowViewModel : ObservableObject
 
     private readonly DisplayContext _display;
     private FolderTreeViewModel? _owner;
-    private readonly long _size;
     private string? _sizeText;
 
     internal TreeRowViewModel(FolderTreeViewModel owner, FileTree tree, NodeId id, int depth, long parentSize, DisplayContext display, SizeModeSelector size)
@@ -26,8 +25,8 @@ public sealed partial class TreeRowViewModel : ObservableObject
         Depth = depth;
         var info = tree.GetInfo(id);
         Name = depth == 0 ? tree.RootPath : NodeVisuals.Name(tree, id, info.Flags, display.Strings);
-        _size = size(info);
-        Fraction = depth == 0 ? 1 : DisplayFormat.Fraction(_size, parentSize);
+        Size = size(info);
+        Fraction = depth == 0 ? 1 : DisplayFormat.Fraction(Size, parentSize);
         HasChildren = info.DirCount > 0;
         Glyph = NodeVisuals.Glyph(info.Flags);
         Hint = NodeVisuals.Hint(info.Flags, display.Strings);
@@ -49,15 +48,12 @@ public sealed partial class TreeRowViewModel : ObservableObject
     /// <summary>Row tooltip: name and explanation.</summary>
     public string ToolTip => Hint.Length == 0 ? Name : Name + Environment.NewLine + Hint;
 
-    public long Size => _size;
+    public long Size { get; }
 
-    public string SizeText => _sizeText ??= _display.Size(_size);
+    public string SizeText => _sizeText ??= _display.Size(Size);
 
     /// <summary>Share of the parent's size, 0…1.</summary>
     public double Fraction { get; }
-
-    /// <summary>Share for <c>ProgressBar</c>, 0…100.</summary>
-    public double Percent => Fraction * 100;
 
     /// <summary>Has subfolders (can be expanded).</summary>
     public bool HasChildren { get; }
@@ -296,6 +292,26 @@ public sealed partial class FolderTreeViewModel : ObservableObject
     /// </summary>
     internal void Refresh(NodeId select)
     {
+        var expanded = DetachRows();
+        var rows = BuildRows(expanded);
+
+        _syncing = true;
+        try
+        {
+            SelectedRow = null;
+            Rows.ReplaceAll(rows);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        Reveal(select);
+    }
+
+    /// <summary>Detaches the current rows and returns the folders that were expanded and still exist.</summary>
+    private HashSet<NodeId> DetachRows()
+    {
         var expanded = new HashSet<NodeId>();
         foreach (var row in Rows)
         {
@@ -307,6 +323,12 @@ public sealed partial class FolderTreeViewModel : ObservableObject
             row.Detach();
         }
 
+        return expanded;
+    }
+
+    /// <summary>New rows in display order; the root and the folders in <paramref name="expanded"/> are open.</summary>
+    private List<TreeRowViewModel> BuildRows(HashSet<NodeId> expanded)
+    {
         var rows = new List<TreeRowViewModel>();
         var stack = new Stack<(NodeId Id, int Depth, long ParentSize)>();
         stack.Push((_tree.Root, 0, 0));
@@ -336,18 +358,7 @@ public sealed partial class FolderTreeViewModel : ObservableObject
             }
         }
 
-        _syncing = true;
-        try
-        {
-            SelectedRow = null;
-            Rows.ReplaceAll(rows);
-        }
-        finally
-        {
-            _syncing = false;
-        }
-
-        Reveal(select);
+        return rows;
     }
 
     /// <summary>Discarding the result: rows release the model, the list and selection are cleared.</summary>

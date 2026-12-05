@@ -70,6 +70,7 @@ internal static class AppHost
         builder.Services.AddSingleton<IFolderPicker>(sp => sp.GetRequiredService<FolderPickerService>());
         builder.Services.AddSingleton<IMemoryCompactor, GcMemoryCompactor>();
         builder.Services.AddSingleton<IScanLog, ScanLog>();
+        builder.Services.AddSingleton<ScanServices>();
 
         builder.Services.AddSingleton<ShellService>();
         builder.Services.AddSingleton<DialogService>();

@@ -46,7 +46,8 @@ public readonly record struct PathInputResult(string? Path, PathInputError Error
 public static class PathInputNormalizer
 {
     private static readonly System.Buffers.SearchValues<char> InvalidNameChars =
-        System.Buffers.SearchValues.Create("<>\"|?*:\0\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000B\f\r\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F");
+        System.Buffers.SearchValues.Create("<>\"|?*:\0\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000B\f\r\u000E\u000F" +
+        "\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F");
 
     /// <param name="input">User input or CLI argument.</param>
     /// <param name="expandEnvironment">Environment variable expansion (default <see cref="Environment.ExpandEnvironmentVariables"/>).</param>
@@ -63,42 +64,24 @@ public static class PathInputNormalizer
             s = (expandEnvironment ?? Environment.ExpandEnvironmentVariables)(s).Trim();
         }
 
-        if (s.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+        var unsupported = CheckNamespaceAndScheme(s);
+        if (unsupported != PathInputError.None)
         {
-            return Fail(PathInputError.ShellNamespace);
-        }
-
-        if (s.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-        {
-            return Fail(PathInputError.FileUri);
-        }
-
-        if (HasUriScheme(s))
-        {
-            return Fail(PathInputError.UnsupportedScheme);
+            return Fail(unsupported);
         }
 
         s = s.Replace('/', '\\');
-
-        // Prefixes \\?\ and \\.\ are stripped for display; the scanner adds \\?\ itself (ToExtendedPath).
-        if (s.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) || s.StartsWith(@"\\.\UNC\", StringComparison.OrdinalIgnoreCase))
+        if (!TryStripDevicePrefix(ref s))
         {
-            s = @"\\" + s[8..];
-        }
-        else if (s.StartsWith(@"\\?\", StringComparison.Ordinal) || s.StartsWith(@"\\.\", StringComparison.Ordinal))
-        {
-            s = s[4..];
-            if (!IsDriveRooted(s) && !(s.Length == 2 && IsDriveLetter(s)))
-            {
-                return Fail(PathInputError.Unsupported);
-            }
+            return Fail(PathInputError.Unsupported);
         }
 
-        if (s.StartsWith(@"\\", StringComparison.Ordinal))
-        {
-            return NormalizeUnc(s);
-        }
+        return s.StartsWith(@"\\", StringComparison.Ordinal) ? NormalizeUnc(s) : NormalizeDrivePath(s);
+    }
 
+    /// <summary>A bare drive letter or a path rooted on a drive; anything else is relative.</summary>
+    private static PathInputResult NormalizeDrivePath(string s)
+    {
         if (s.Length == 2 && IsDriveLetter(s))
         {
             return new PathInputResult(char.ToUpperInvariant(s[0]) + @":\", PathInputError.None, false);
@@ -120,6 +103,43 @@ public static class PathInputNormalizer
         return new PathInputResult(drive + string.Join('\\', segments), PathInputError.None, false);
     }
 
+    /// <summary>Input that is not a file system path: a shell namespace, a <c>file:</c> URI or another URI scheme.</summary>
+    private static PathInputError CheckNamespaceAndScheme(string s)
+    {
+        if (s.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+        {
+            return PathInputError.ShellNamespace;
+        }
+
+        if (s.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+        {
+            return PathInputError.FileUri;
+        }
+
+        return HasUriScheme(s) ? PathInputError.UnsupportedScheme : PathInputError.None;
+    }
+
+    /// <summary>
+    /// Prefixes <c>\\?\</c> and <c>\\.\</c> are stripped for display; the scanner adds <c>\\?\</c> itself
+    /// (<see cref="ToExtendedPath"/>). <see langword="false"/> — behind the prefix there is neither a drive nor a UNC path.
+    /// </summary>
+    private static bool TryStripDevicePrefix(ref string s)
+    {
+        if (s.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) || s.StartsWith(@"\\.\UNC\", StringComparison.OrdinalIgnoreCase))
+        {
+            s = @"\\" + s[8..];
+            return true;
+        }
+
+        if (!s.StartsWith(@"\\?\", StringComparison.Ordinal) && !s.StartsWith(@"\\.\", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        s = s[4..];
+        return IsDriveRooted(s) || (s.Length == 2 && IsDriveLetter(s));
+    }
+
     /// <summary>Internal form for the Win32 API: <c>\\?\D:\…</c> or <c>\\?\UNC\server\share\…</c>.</summary>
     public static string ToExtendedPath(string displayPath)
     {
@@ -132,6 +152,18 @@ public static class PathInputNormalizer
         return displayPath.StartsWith(@"\\", StringComparison.Ordinal)
             ? @"\\?\UNC\" + displayPath[2..]
             : @"\\?\" + displayPath;
+    }
+
+    /// <summary>Inverse of <see cref="ToExtendedPath"/>: <c>\\?\D:\…</c> → <c>D:\…</c>, <c>\\?\UNC\server\…</c> → <c>\\server\…</c>.</summary>
+    public static string ToDisplayPath(string extendedPath)
+    {
+        ArgumentNullException.ThrowIfNull(extendedPath);
+        if (extendedPath.StartsWith(@"\\?\UNC\", StringComparison.Ordinal))
+        {
+            return @"\\" + extendedPath[8..];
+        }
+
+        return extendedPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? extendedPath[4..] : extendedPath;
     }
 
     /// <summary>
@@ -173,11 +205,7 @@ public static class PathInputNormalizer
         var server = segments[0];
         var share = segments[1];
         segments.RemoveRange(0, 2);
-        error = ResolveDots(segments);
-        if (error != PathInputError.None)
-        {
-            return Fail(error);
-        }
+        ResolveDots(segments);
 
         var sb = new StringBuilder(@"\\").Append(server).Append('\\').Append(share);
         foreach (var segment in segments)
@@ -206,11 +234,16 @@ public static class PathInputNormalizer
             segments.Add(segment.ToString());
         }
 
-        return allowDotSegments ? ResolveDots(segments) : PathInputError.None;
+        if (allowDotSegments)
+        {
+            ResolveDots(segments);
+        }
+
+        return PathInputError.None;
     }
 
     /// <summary>Lexical resolution of "." and ".." (never goes above the root).</summary>
-    private static PathInputError ResolveDots(List<string> segments)
+    private static void ResolveDots(List<string> segments)
     {
         var result = new List<string>(segments.Count);
         foreach (var segment in segments)
@@ -235,7 +268,6 @@ public static class PathInputNormalizer
 
         segments.Clear();
         segments.AddRange(result);
-        return PathInputError.None;
     }
 
     private static bool IsDriveLetter(string s) => char.IsAsciiLetter(s[0]) && s[1] == ':';

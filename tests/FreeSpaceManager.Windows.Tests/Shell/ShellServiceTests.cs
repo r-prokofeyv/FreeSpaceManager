@@ -93,7 +93,8 @@ public sealed class ShellServiceTests
     [DataRow(unchecked((int)0x80070002), 2)]
     [DataRow(unchecked((int)0x800704C7), 1223)]
     [DataRow(unchecked((int)0x80004005), unchecked((int)0x80004005))]
-    public void HResult_MappedToWin32(int hresult, int expected) => Assert.AreEqual(expected, ShellService.ToWin32(hresult));
+    public void HResult_MappedToWin32(int hresult, int expected) => Assert.AreEqual(expected, ShellOutcome.ToWin32(hresult));
+
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-06")]
     public async Task Delete_NothingQueued_NoWindowsOperation()

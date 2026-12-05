@@ -2,7 +2,7 @@ namespace FreeSpaceManager.Core.Model;
 
 /// <summary>Model node flags (ARC-05, Flags field).</summary>
 [Flags]
-public enum NodeTraits : ushort
+public enum NodeTraits
 {
     None = 0,
 

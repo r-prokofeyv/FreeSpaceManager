@@ -43,7 +43,9 @@ internal sealed unsafe class StaThread : IDisposable
                 {
                     completion.SetResult(work());
                 }
+#pragma warning disable CA1031 // Every exception goes to the caller's task: one escaping this thread would end the process and leave the task pending.
                 catch (Exception ex)
+#pragma warning restore CA1031
                 {
                     completion.SetException(ex);
                 }
@@ -72,7 +74,9 @@ internal sealed unsafe class StaThread : IDisposable
 
     private void Run()
     {
+#pragma warning disable S3869 // MsgWaitForMultipleObjectsEx takes an array of raw handles; the event outlives the loop.
         var handle = (HANDLE)_signal.SafeWaitHandle.DangerousGetHandle();
+#pragma warning restore S3869
         while (!_disposed)
         {
             while (!_disposed && _queue.TryDequeue(out var item))

@@ -91,12 +91,9 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     private readonly SizeMode _mode;
     private readonly Func<NodeId, Task>? _open;
     private readonly Action<int, TimeSpan>? _applied;
+    private readonly TabBuild<(List<LargeFileRowViewModel> Rows, int Total)> _build;
     private FileTree _tree;
-    private int _request;
     private int _focusFiles;
-    private bool _stale;
-    private Action? _cancelBuild;
-    private Task _builds = Task.CompletedTask;
     private List<LargeFileRowViewModel> _all = [];
 
     internal LargeFilesViewModel(
@@ -113,6 +110,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         _mode = mode;
         _open = open;
         _applied = applied;
+        _build = new(() => _tree, StartBuild, Apply, () => SetAll([], 0), loading => IsLoading = loading);
     }
 
     /// <summary>Shown rows (replaced as a whole).</summary>
@@ -172,9 +170,9 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     public partial string SummaryText { get; private set; } = string.Empty;
 
     /// <summary>The tab is shown: only then the list is computed.</summary>
-    public bool IsActive { get; private set; }
+    public bool IsActive => _build.IsActive;
 
-    public NodeId Focus { get; private set; } = NodeId.None;
+    public NodeId Focus => _build.Focus;
 
     /// <summary>Selected rows in list order (UX-08: actions on the selection).</summary>
     public IReadOnlyList<LargeFileRowViewModel> SelectedRows { get; private set; } = [];
@@ -186,21 +184,10 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     internal Task LastActivation { get; private set; } = Task.CompletedTask;
 
     /// <summary>Last list build (for tests and diagnostics).</summary>
-    internal Task LastLoad { get; private set; } = Task.CompletedTask;
+    internal Task LastLoad => _build.LastLoad;
 
     /// <summary>Shows the largest files of <paramref name="focus"/> (now if the tab is shown, otherwise when it is shown).</summary>
-    public Task LoadAsync(NodeId focus)
-    {
-        Focus = focus;
-        if (!IsActive)
-        {
-            _stale = true;
-            CancelBuild();
-            return Task.CompletedTask;
-        }
-
-        return LastLoad = RefreshAsync();
-    }
+    public Task LoadAsync(NodeId focus) => _build.LoadAsync(focus);
 
     /// <summary>
     /// Shows only the files of <paramref name="category"/> (<see langword="null"/> — all). The list is rebuilt: the largest files of
@@ -224,16 +211,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     }
 
     /// <summary>The tab was shown or hidden (App).</summary>
-    public Task SetActiveAsync(bool active)
-    {
-        IsActive = active;
-        if (active && _stale)
-        {
-            return LastLoad = RefreshAsync();
-        }
-
-        return Task.CompletedTask;
-    }
+    public Task SetActiveAsync(bool active) => _build.SetActiveAsync(active);
 
     /// <summary>Header click: same column — toggle direction; another one — default (size, date — descending; text — ascending).</summary>
     public void SortBy(LargeFileSortColumn column)
@@ -298,18 +276,15 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     public void ActivateSelected() => Activate(null);
 
     /// <summary>Completes when no background build reads the tree (ARC-04, single writer). Cancelled builds are awaited too.</summary>
-    internal Task IdleAsync() => _builds;
+    internal Task IdleAsync() => _build.IdleAsync();
 
     /// <summary>Discarding the result: pending computations are cancelled, rows are released.</summary>
     internal void Detach()
     {
-        _request++;
-        CancelBuild();
-        Focus = NodeId.None;
+        _build.Detach();
         _all = [];
         Items = [];
         SummaryText = string.Empty;
-        IsLoading = false;
         ClearSelectedRows();
         _tree = ResultsViewModel.DetachedTree;
     }
@@ -326,64 +301,22 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
 
         CategoryFilter = category;
         ExtensionFilter = extension;
-        return LoadAsync(Focus);
+        return _build.ReloadAsync();
     }
 
-    private async Task RefreshAsync()
+    /// <summary>On the UI thread: the filters are captured for the background build.</summary>
+    private Func<CancellationToken, (List<LargeFileRowViewModel> Rows, int Total)> StartBuild(FileTree tree, NodeId focus)
     {
-        _stale = false;
-        int request = ++_request;
-        CancelBuild();
-        var focus = Focus;
-        long version = _tree.ModelVersion;
-        if (!_tree.IsValid(focus))
-        {
-            SetAll([], 0);
-            return;
-        }
-
-        var cancel = new CancellationTokenSource();
-        Action cancelBuild = cancel.Cancel;
-        _cancelBuild = cancelBuild;
-        var tree = _tree;
         var category = CategoryFilter;
         var extension = ExtensionFilter;
-        var build = Task.Run(() => Build(tree, focus, category, extension, cancel.Token), cancel.Token);
-        // Readers are awaited, not their outcome: a cancelled build must not fail IdleAsync.
-        var settled = build.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        _builds = _builds.IsCompleted ? settled : Task.WhenAll(_builds, settled);
-        IsLoading = true;
-        List<LargeFileRowViewModel> rows;
-        int total;
-        try
-        {
-            (rows, total) = await build;
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        finally
-        {
-            if (request == _request)
-            {
-                IsLoading = false;
-            }
+        return cancellationToken => Build(tree, focus, category, extension, cancellationToken);
+    }
 
-            if (_cancelBuild == cancelBuild)
-            {
-                _cancelBuild = null;
-            }
-
-            cancel.Dispose();
-        }
-
-        if (request == _request && version == _tree.ModelVersion)
-        {
-            long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            SetAll(rows, total);
-            _applied?.Invoke(rows.Count, System.Diagnostics.Stopwatch.GetElapsedTime(started));
-        }
+    private void Apply((List<LargeFileRowViewModel> Rows, int Total) result)
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        SetAll(result.Rows, result.Total);
+        _applied?.Invoke(result.Rows.Count, System.Diagnostics.Stopwatch.GetElapsedTime(started));
     }
 
     /// <summary>Rows and the number of files they are taken from (all files of the focus or those of the filter).</summary>
@@ -427,14 +360,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     /// <summary>Filter and sort of the built list (≤ <see cref="MaxFiles"/> rows — on the UI thread). The selection is reset.</summary>
     private void ApplyView()
     {
-        double megabytes = MinSizeMegabytes;
-        long min = 0;
-        if (!double.IsNaN(megabytes) && megabytes > 0)
-        {
-            double bytesPerMegabyte = _display.Sizes.Units == SizeUnits.Binary ? 1024d * 1024 : 1_000_000d;
-            min = (long)Math.Min(long.MaxValue, Math.Ceiling(megabytes * bytesPerMegabyte));
-        }
-
+        long min = MinSizeBytes();
         var rows = new List<LargeFileRowViewModel>(_all.Count);
         foreach (var row in _all)
         {
@@ -446,30 +372,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
 
         if (SortColumn != LargeFileSortColumn.Size || !SortDescending)
         {
-            var comparer = StringComparer.Create(_display.Culture, ignoreCase: true);
-            Comparison<LargeFileRowViewModel> primary = SortColumn switch
-            {
-                LargeFileSortColumn.Name => (a, b) => comparer.Compare(a.Name, b.Name),
-                LargeFileSortColumn.Path => (a, b) => comparer.Compare(a.Path, b.Path),
-                LargeFileSortColumn.Type => (a, b) => comparer.Compare(a.Type, b.Type),
-                LargeFileSortColumn.Modified => (a, b) => a.LastWrite.CompareTo(b.LastWrite),
-                _ => (a, b) => a.Size.CompareTo(b.Size),
-            };
-
-            // Stability: on ties — the built order (size ↓).
-            var indexed = rows.Select((row, index) => (row, index)).ToArray();
-            bool descending = SortDescending;
-            Array.Sort(indexed, (x, y) =>
-            {
-                int c = primary(x.row, y.row);
-                if (descending)
-                {
-                    c = -c;
-                }
-
-                return c != 0 ? c : x.index.CompareTo(y.index);
-            });
-            rows = [.. indexed.Select(p => p.row)];
+            rows = Sorted(rows);
         }
 
         for (int i = 0; i < rows.Count; i++)
@@ -484,10 +387,46 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         ClearSelectedRows();
     }
 
-    private void CancelBuild()
+    /// <summary><see cref="MinSizeMegabytes"/> in bytes of the current units; 0 — no filter.</summary>
+    private long MinSizeBytes()
     {
-        _cancelBuild?.Invoke();
-        _cancelBuild = null;
+        double megabytes = MinSizeMegabytes;
+        if (double.IsNaN(megabytes) || megabytes <= 0)
+        {
+            return 0;
+        }
+
+        double bytesPerMegabyte = _display.Sizes.Units == SizeUnits.Binary ? 1024d * 1024 : 1_000_000d;
+        return (long)Math.Min(long.MaxValue, Math.Ceiling(megabytes * bytesPerMegabyte));
+    }
+
+    /// <summary>A copy of <paramref name="rows"/> ordered by <see cref="SortColumn"/> and <see cref="SortDescending"/>.</summary>
+    private List<LargeFileRowViewModel> Sorted(List<LargeFileRowViewModel> rows)
+    {
+        var comparer = StringComparer.Create(_display.Culture, ignoreCase: true);
+        Comparison<LargeFileRowViewModel> primary = SortColumn switch
+        {
+            LargeFileSortColumn.Name => (a, b) => comparer.Compare(a.Name, b.Name),
+            LargeFileSortColumn.Path => (a, b) => comparer.Compare(a.Path, b.Path),
+            LargeFileSortColumn.Type => (a, b) => comparer.Compare(a.Type, b.Type),
+            LargeFileSortColumn.Modified => (a, b) => a.LastWrite.CompareTo(b.LastWrite),
+            _ => (a, b) => a.Size.CompareTo(b.Size),
+        };
+
+        // Stability: on ties — the built order (size ↓).
+        var indexed = rows.Select((row, index) => (row, index)).ToArray();
+        bool descending = SortDescending;
+        Array.Sort(indexed, (x, y) =>
+        {
+            int c = primary(x.row, y.row);
+            if (descending)
+            {
+                c = -c;
+            }
+
+            return c != 0 ? c : x.index.CompareTo(y.index);
+        });
+        return [.. indexed.Select(p => p.row)];
     }
 
     private void ClearSelectedRows()

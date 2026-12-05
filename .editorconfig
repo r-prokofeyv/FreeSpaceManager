@@ -393,3 +393,201 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 dotnet_diagnostic.CA1707.severity = none
 # Tests: inline expected arrays in assertions are fine
 dotnet_diagnostic.CA1861.severity = none
+
+# Sonar rules that are off by default in the package, enabled on purpose (warnings are errors).
+# Left off: noise or conflicts with the project style (license header, magic numbers, public const, optional parameters,
+# member visibility, base-type parameters etc.), S3257 (false positive: AddHandler takes object).
+# Left off: S1200 (class coupling) — the DI composition root and the main view models exceed it by design.
+[src/**.cs]
+# Files should not have too many lines of code
+dotnet_diagnostic.S104.severity = warning
+# Inheritance tree of classes should not be too deep
+dotnet_diagnostic.S110.severity = warning
+# Unnecessary "using" should be removed
+dotnet_diagnostic.S1128.severity = warning
+# Exit methods should not be called
+dotnet_diagnostic.S1147.severity = warning
+# "switch case" clauses should not have too many lines of code
+dotnet_diagnostic.S1151.severity = warning
+# String literals should not be duplicated
+dotnet_diagnostic.S1192.severity = warning
+# Control structures should use curly braces
+dotnet_diagnostic.S121.severity = warning
+# Statements should be on separate lines
+dotnet_diagnostic.S122.severity = warning
+# Method parameters, caught exceptions and foreach variables' initial values should not be ignored
+dotnet_diagnostic.S1226.severity = warning
+# A "while" loop should be used instead of a "for" loop
+dotnet_diagnostic.S1264.severity = warning
+# "switch/Select" statements should contain a "default/Case Else" clauses
+dotnet_diagnostic.S131.severity = warning
+# Functions should not have too many lines of code
+dotnet_diagnostic.S138.severity = warning
+# Culture should be specified for "string" operations
+dotnet_diagnostic.S1449.severity = warning
+# "switch" statements with many "case" clauses should have only one statement
+dotnet_diagnostic.S1479.severity = warning
+# Multiple variables should not be declared on the same line
+dotnet_diagnostic.S1659.severity = warning
+# "==" should not be used when "Equals" is overridden
+dotnet_diagnostic.S1698.severity = warning
+# "switch" statements should not be nested
+dotnet_diagnostic.S1821.severity = warning
+# "ToString()" calls should not be redundant
+dotnet_diagnostic.S1858.severity = warning
+# Underscores should be used to make large numbers readable
+dotnet_diagnostic.S2148.severity = warning
+# "sealed" classes should not have "protected" members
+dotnet_diagnostic.S2156.severity = warning
+# Modulus results should not be checked for direct equality
+dotnet_diagnostic.S2197.severity = warning
+# "nameof" should be used
+dotnet_diagnostic.S2302.severity = warning
+# "try" statements with identical "catch" and/or "finally" blocks should be merged
+dotnet_diagnostic.S2327.severity = warning
+# Array covariance should not be used
+dotnet_diagnostic.S2330.severity = warning
+# Redundant modifiers should not be used
+dotnet_diagnostic.S2333.severity = warning
+# Enumeration types should comply with a naming convention
+dotnet_diagnostic.S2342.severity = warning
+# Fields should be private
+dotnet_diagnostic.S2357.severity = warning
+# Child class fields should not shadow parent class fields
+dotnet_diagnostic.S2387.severity = warning
+# Types and methods should not have too many generic parameters
+dotnet_diagnostic.S2436.severity = warning
+# "IndexOf" checks should not be for positive numbers
+dotnet_diagnostic.S2692.severity = warning
+# Sequential tests should not check the same condition
+dotnet_diagnostic.S2760.severity = warning
+# Classes with "IDisposable" members should implement "IDisposable"
+dotnet_diagnostic.S2931.severity = warning
+# Classes should "Dispose" of members from the classes' own "Dispose" methods
+dotnet_diagnostic.S2952.severity = warning
+# Members should not be initialized to default values
+dotnet_diagnostic.S3052.severity = warning
+# "interface" instances should not be cast to concrete types
+dotnet_diagnostic.S3215.severity = warning
+# Redundant parentheses should not be used
+dotnet_diagnostic.S3235.severity = warning
+# The simplest possible condition syntax should be used
+dotnet_diagnostic.S3240.severity = warning
+# Constructor and destructor declarations should not be redundant
+dotnet_diagnostic.S3253.severity = warning
+# Default parameter values should not be passed as arguments
+dotnet_diagnostic.S3254.severity = warning
+# "string.IsNullOrEmpty" should be used
+dotnet_diagnostic.S3256.severity = warning
+# Unchanged variables should be marked as "const"
+dotnet_diagnostic.S3353.severity = warning
+# Redundant property names should be omitted in anonymous classes
+dotnet_diagnostic.S3441.severity = warning
+# Empty "default" clauses should be removed
+dotnet_diagnostic.S3532.severity = warning
+# Parameter names should not duplicate the names of their methods
+dotnet_diagnostic.S3872.severity = warning
+# Finalizers should not be empty
+dotnet_diagnostic.S3880.severity = warning
+# "CoSetProxyBlanket" and "CoInitializeSecurity" should not be used
+dotnet_diagnostic.S3884.severity = warning
+# "Assembly.Load" should be used
+dotnet_diagnostic.S3885.severity = warning
+# "static readonly" constants should be "const" instead
+dotnet_diagnostic.S3962.severity = warning
+# Pointers to unmanaged memory should not be visible
+dotnet_diagnostic.S4000.severity = warning
+# Disposable types should declare finalizers
+dotnet_diagnostic.S4002.severity = warning
+# Collection properties should be readonly
+dotnet_diagnostic.S4004.severity = warning
+# Interfaces should not be empty
+dotnet_diagnostic.S4023.severity = warning
+# Exceptions should provide standard constructors
+dotnet_diagnostic.S4027.severity = warning
+# Overloads with a "CultureInfo" or an "IFormatProvider" parameter should be used
+dotnet_diagnostic.S4056.severity = warning
+# Locales should be set for data types
+dotnet_diagnostic.S4057.severity = warning
+# Overloads with a "StringComparison" parameter should be used
+dotnet_diagnostic.S4058.severity = warning
+# Non-abstract attributes should be sealed
+dotnet_diagnostic.S4060.severity = warning
+# "P/Invoke" methods should not be visible
+dotnet_diagnostic.S4214.severity = warning
+# Methods should be named according to their synchronicities
+dotnet_diagnostic.S4261.severity = warning
+# Calls to "async" methods should not be blocking
+dotnet_diagnostic.S4462.severity = warning
+# Expanding archive files should not be done without controlling resource consumption
+dotnet_diagnostic.S5042.severity = warning
+# Blocks should not be synchronized on local variables
+dotnet_diagnostic.S6507.severity = warning
+# Use UTC when recording DateTime instants
+dotnet_diagnostic.S6563.severity = warning
+# Don't hardcode the format when turning dates and times to strings
+dotnet_diagnostic.S6585.severity = warning
+# "Find" method should be used instead of the "FirstOrDefault" extension
+dotnet_diagnostic.S6602.severity = warning
+# The collection-specific "TrueForAll" method should be used instead of the "All" extension
+dotnet_diagnostic.S6603.severity = warning
+# Collection-specific "Exists" method should be used instead of the "Any" extension
+dotnet_diagnostic.S6605.severity = warning
+# The code block contains too many logging calls
+dotnet_diagnostic.S6664.severity = warning
+# Lines should not be too long
+dotnet_diagnostic.S103.severity = warning
+# Standard outputs should not be used directly to log anything
+dotnet_diagnostic.S106.severity = warning
+# Loggers should be named for their enclosing types
+dotnet_diagnostic.S3416.severity = warning
+# Track use of "NotImplementedException"
+dotnet_diagnostic.S3717.severity = warning
+# Number patterns should be regular
+dotnet_diagnostic.S3937.severity = warning
+# "Generic.List" instances should not be part of public APIs
+dotnet_diagnostic.S3956.severity = warning
+# Enumeration members should not be named "Reserved"
+dotnet_diagnostic.S4016.severity = warning
+# Child class fields should not differ from parent class fields only by capitalization
+dotnet_diagnostic.S4025.severity = warning
+# "ExcludeFromCodeCoverage" attributes should include a justification
+dotnet_diagnostic.S6513.severity = warning
+# Logger field or property name should comply with a naming convention
+dotnet_diagnostic.S6669.severity = warning
+# "Trace.Write" and "Trace.WriteLine" should not be used
+dotnet_diagnostic.S6670.severity = warning
+# Increment (++) and decrement (--) operators should not be used in a method call or mixed with other operators in an expression
+dotnet_diagnostic.S881.severity = warning
+# Control flow statements should not be nested too deeply
+dotnet_diagnostic.S134.severity = warning
+# Cognitive Complexity of methods should not be too high
+dotnet_diagnostic.S3776.severity = warning
+# Methods should not have too many parameters
+dotnet_diagnostic.S107.severity = warning
+# Expressions should not be too complex
+dotnet_diagnostic.S1067.severity = warning
+# Methods and properties should not be too complex
+dotnet_diagnostic.S1541.severity = warning
+
+# .NET analyzers (AnalysisLevel 10.0-all in App, Core, Presentation): rules that do not fit.
+
+# CA2007: view models and UI code must resume on the UI thread, so ConfigureAwait(false) would be a bug.
+[src/{FreeSpaceManager.App,FreeSpaceManager.Presentation}/**.cs]
+dotnet_diagnostic.CA2007.severity = none
+
+# An application, not a library: XAML types are public (CA1515), the DI container creates the classes (CA1812),
+# "App" is the WinUI convention (CA1724).
+[src/FreeSpaceManager.App/**.cs]
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1724.severity = none
+
+# Win32/COM interop is the purpose of this project (ADR-008): "unsafe" is expected in it.
+[src/FreeSpaceManager.Windows/**.cs]
+dotnet_diagnostic.S6640.severity = none
+
+# The allocation-free child enumerator: nested on purpose, never compared.
+[src/FreeSpaceManager.Core/Model/FileTree.cs]
+dotnet_diagnostic.CA1034.severity = none
+dotnet_diagnostic.CA1815.severity = none
