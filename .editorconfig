@@ -3,6 +3,7 @@ root = true
 # All files
 [*]
 indent_style = space
+insert_final_newline = true
 
 # Xml files
 [*.xml]
@@ -29,7 +30,7 @@ indent_size = 4
 tab_width = 4
 
 # New line preferences
-insert_final_newline = false
+insert_final_newline = true
 
 #### .NET Coding Conventions ####
 [*.{cs,vb}]
@@ -583,6 +584,8 @@ dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1812.severity = none
 dotnet_diagnostic.CA1724.severity = none
 dotnet_diagnostic.MA0049.severity = none
+# S6354: the app shell has no unit tests that could substitute the clock; Core and Presentation keep the rule.
+dotnet_diagnostic.S6354.severity = none
 
 # Win32/COM interop is the purpose of this project (ADR-008): "unsafe" is expected in it.
 [src/FreeSpaceManager.Windows/**.cs]
@@ -597,11 +600,17 @@ dotnet_diagnostic.IDE0046.severity = silent
 
 # VSTHRD003 guards against JoinableTaskFactory deadlocks; the app has no JTF and never blocks the UI thread on a task (ARC-04).
 dotnet_diagnostic.VSTHRD003.severity = none
+# VSTHRD202: dropping async/await saves a state machine but throws synchronously and loses the frame in the stack trace.
+dotnet_diagnostic.VSTHRD202.severity = none
 # MA0006: string == is always ordinal in C#; spelling out string.Equals adds nothing.
 dotnet_diagnostic.MA0006.severity = none
 # Method length: 80 lines, the same limit as Sonar S138. Warnings fail the build (TreatWarningsAsErrors).
 dotnet_diagnostic.MA0051.severity = warning
 MA0051.maximum_lines_per_method = 80
+# Enforced style: named literal arguments, HasFlag for flag checks, primary constructors.
+dotnet_diagnostic.MA0003.severity = warning
+dotnet_diagnostic.MA0192.severity = warning
+dotnet_diagnostic.IDE0290.severity = warning
 
 # The platform attribute comes from the "-windows" target framework; the tests run on Windows only.
 [tests/**.cs]

@@ -14,7 +14,7 @@ namespace FreeSpaceManager.App.Behaviors;
 public static class FolderDropBehavior
 {
     public static readonly DependencyProperty TargetProperty = DependencyProperty.RegisterAttached(
-        "Target", typeof(MainViewModel), typeof(FolderDropBehavior), new PropertyMetadata(null, OnChanged));
+        "Target", typeof(MainViewModel), typeof(FolderDropBehavior), new PropertyMetadata(defaultValue: null, OnChanged));
 
     public static MainViewModel? GetTarget(DependencyObject o) => (MainViewModel?)o?.GetValue(TargetProperty);
 

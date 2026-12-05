@@ -13,14 +13,9 @@ namespace FreeSpaceManager.Windows.Volumes;
 /// (<c>GetDiskFreeSpaceExW</c>, <c>GetVolumeInformationW</c>, <c>GetDiskFreeSpaceW</c>, media type).
 /// System "Insert a disk" windows are suppressed (<c>SEM_FAILCRITICALERRORS</c>). Volume data is not read.
 /// </summary>
-public sealed class VolumeService : IVolumeService
+public sealed class VolumeService(TimeSpan? timeout = null) : IVolumeService
 {
-    public VolumeService(TimeSpan? timeout = null)
-    {
-        Timeout = timeout ?? TimeSpan.FromSeconds(3);
-    }
-
-    public TimeSpan Timeout { get; }
+    public TimeSpan Timeout { get; } = timeout ?? TimeSpan.FromSeconds(3);
 
     public IReadOnlyList<string> GetVolumeRoots()
     {

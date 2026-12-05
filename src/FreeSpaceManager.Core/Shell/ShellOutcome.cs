@@ -7,9 +7,9 @@ public readonly record struct ShellOutcome(bool Succeeded, int Win32Error)
     /// <summary><c>ERROR_CANCELLED</c>: the user cancelled a Windows dialog (UAC, "Open with") — not an error.</summary>
     public const int ErrorCancelled = 1223;
 
-    public static ShellOutcome Success { get; } = new(true, 0);
+    public static ShellOutcome Success { get; } = new(Succeeded: true, 0);
 
-    public static ShellOutcome Failure(int win32Error) => new(false, win32Error);
+    public static ShellOutcome Failure(int win32Error) => new(Succeeded: false, win32Error);
 
     /// <summary>HRESULT → Win32 code (FACILITY_WIN32, <c>0x8007xxxx</c>) or the HRESULT itself.</summary>
     public static int ToWin32(int hresult) =>

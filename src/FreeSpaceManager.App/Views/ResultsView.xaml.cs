@@ -13,7 +13,7 @@ namespace FreeSpaceManager.App.Views;
 public sealed partial class ResultsView : UserControl
 {
     public static readonly DependencyProperty ViewModelProperty = DependencyProperty.Register(
-        nameof(ViewModel), typeof(ResultsViewModel), typeof(ResultsView), new PropertyMetadata(null, OnViewModelChanged));
+        nameof(ViewModel), typeof(ResultsViewModel), typeof(ResultsView), new PropertyMetadata(defaultValue: null, OnViewModelChanged));
 
     private double _treeWidthBeforeCollapse = WindowSettings.DefaultTreePaneWidth;
 

@@ -19,7 +19,7 @@ public sealed partial class FileTree
     {
         int index = Resolve(file);
         ref Node n = ref _nodes[index];
-        if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
+        if (n.Flags.HasFlag(NodeTraits.Directory))
         {
             throw new InvalidOperationException("Directories cannot be hard links.");
         }
@@ -43,15 +43,8 @@ public sealed partial class FileTree
             return NodeId.None;
         }
 
-        foreach (int member in _linkGroups[group])
-        {
-            if ((_nodes[member].Flags & NodeTraits.HardLinkDup) == NodeTraits.None)
-            {
-                return new NodeId(member, _nodes[member].Generation);
-            }
-        }
-
-        return NodeId.None;
+        int owner = _linkGroups[group].FirstOrDefault(m => !_nodes[m].Flags.HasFlag(NodeTraits.HardLinkDup), defaultValue: -1);
+        return owner < 0 ? NodeId.None : new NodeId(owner, _nodes[owner].Generation);
     }
 
     /// <summary>
@@ -193,7 +186,7 @@ public sealed partial class FileTree
         }
 
         int t = Resolve(target);
-        if ((_nodes[t].Flags & NodeTraits.Directory) == NodeTraits.None)
+        if (!_nodes[t].Flags.HasFlag(NodeTraits.Directory))
         {
             throw new InvalidOperationException("Target is not a directory.");
         }
@@ -271,7 +264,7 @@ public sealed partial class FileTree
         int parent = n.Parent;
         Unlink(parent, index);
 
-        if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
+        if (n.Flags.HasFlag(NodeTraits.Directory))
         {
             AddToAncestors(parent, -n.Logical, -n.Allocated, -n.FileCount, -(n.DirCount + 1));
         }
@@ -282,7 +275,7 @@ public sealed partial class FileTree
                 parent,
                 counted ? -n.Logical : 0,
                 counted ? -n.Allocated : 0,
-                (n.Flags & NodeTraits.Virtual) != NodeTraits.None ? 0 : -1,
+                n.Flags.HasFlag(NodeTraits.Virtual) ? 0 : -1,
                 0);
         }
 
@@ -344,7 +337,7 @@ public sealed partial class FileTree
             children.Clear();
             for (int c = source._nodes[pair.Source].FirstChild; c >= 0; c = source._nodes[c].NextSibling)
             {
-                if ((source._nodes[c].Flags & NodeTraits.Virtual) == NodeTraits.None)
+                if (!source._nodes[c].Flags.HasFlag(NodeTraits.Virtual))
                 {
                     children.Add(c);
                 }
@@ -359,7 +352,7 @@ public sealed partial class FileTree
                 int copy = Append(pair.Target, name, data);
                 ref Node d = ref _nodes[copy];
                 d.Flags |= s.Flags & NodeTraits.HardLinkDup;
-                if ((s.Flags & NodeTraits.Directory) != NodeTraits.None)
+                if (s.Flags.HasFlag(NodeTraits.Directory))
                 {
                     d.Logical = s.Logical;
                     d.Allocated = s.Allocated;
@@ -422,7 +415,7 @@ public sealed partial class FileTree
             {
                 ref Node n = ref _nodes[m];
                 bool shouldBeDup = m != owner;
-                bool isDup = (n.Flags & NodeTraits.HardLinkDup) != NodeTraits.None;
+                bool isDup = n.Flags.HasFlag(NodeTraits.HardLinkDup);
                 if (shouldBeDup == isDup)
                 {
                     continue;

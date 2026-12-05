@@ -36,7 +36,7 @@ public sealed partial class FileTree
 
                 ref Node n = ref _nodes[i];
                 int parent = n.Parent - start;
-                bool within = parent >= 0 && inside[parent] && (n.Flags & NodeTraits.Removed) == NodeTraits.None;
+                bool within = parent >= 0 && inside[parent] && !n.Flags.HasFlag(NodeTraits.Removed);
                 inside[i - start] = within;
                 if (within && (n.Flags & (NodeTraits.Directory | NodeTraits.HardLinkDup | NodeTraits.Virtual)) == NodeTraits.None)
                 {
@@ -63,7 +63,7 @@ public sealed partial class FileTree
     /// so subtrees smaller than the current N-th file are skipped (NFR-PERF-06).
     /// </remarks>
     public IReadOnlyList<NodeId> GetLargestFiles(NodeId ancestor, int count, SizeMode mode, CancellationToken cancellationToken = default) =>
-        GetLargestFiles(ancestor, count, mode, null, cancellationToken);
+        GetLargestFiles(ancestor, count, mode, filter: null, cancellationToken);
 
     /// <inheritdoc cref="GetLargestFiles(NodeId, int, SizeMode, CancellationToken)"/>
     public IReadOnlyList<NodeId> GetLargestFiles(NodeId ancestor, int count, SizeMode mode, FileFilter? filter, CancellationToken cancellationToken = default)
@@ -170,7 +170,7 @@ public sealed partial class FileTree
 
         private void Visit(int index, ref Node n, long size)
         {
-            if ((n.Flags & NodeTraits.Directory) != NodeTraits.None)
+            if (n.Flags.HasFlag(NodeTraits.Directory))
             {
                 _folders.Push(index);
             }

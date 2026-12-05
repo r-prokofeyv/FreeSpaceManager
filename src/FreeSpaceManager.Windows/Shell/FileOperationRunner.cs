@@ -40,7 +40,7 @@ internal static class FileOperationRunner
         for (int i = 0; i < paths.Count; i++)
         {
             // An object that cannot be parsed (already gone, access denied) is not queued: the disk check decides.
-            if (PInvoke.SHCreateItemFromParsingName<IShellItem>(paths[i], null, out var item).Succeeded
+            if (PInvoke.SHCreateItemFromParsingName<IShellItem>(paths[i], pbc: null, out var item).Succeeded
                 && operation.DeleteItem(item, null!).Succeeded)
             {
                 items[i] = item;

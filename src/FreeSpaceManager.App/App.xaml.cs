@@ -63,7 +63,7 @@ public partial class App : Application
         }
 
         // Volumes and the command-line path (FR-INT-01) before the first frame: volume letters are visible at once (FR-SCAN-01 AC1).
-        var commandLine = CommandLine.Parse(Environment.GetCommandLineArgs().Skip(1).ToArray());
+        var commandLine = CommandLine.Parse(Environment.GetCommandLineArgs()[1..]);
         var initialization = viewModel.InitializeAsync(commandLine);
 
         _window.Activate();

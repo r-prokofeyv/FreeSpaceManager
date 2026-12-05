@@ -73,7 +73,7 @@ public sealed partial class ScanProgressViewModel : ObservableObject
         TargetPath = targetPath;
         IsCancelling = false;
         IsFinishing = false;
-        Apply(new ScanProgress(0, 0, 0, 0, null, TimeSpan.Zero));
+        Apply(new ScanProgress(0, 0, 0, 0, CurrentDirectory: null, TimeSpan.Zero));
     }
 
     internal void Apply(ScanProgress progress)

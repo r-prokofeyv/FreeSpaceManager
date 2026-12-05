@@ -16,28 +16,28 @@ public static class NodeVisuals
     /// <summary>Order: unaccounted → link → cloud → inaccessible folder → folder → link duplicate → file.</summary>
     public static string Glyph(NodeTraits flags)
     {
-        if ((flags & NodeTraits.Virtual) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.Virtual))
         {
             return InfoGlyph;
         }
 
-        if ((flags & NodeTraits.LinkNotFollowed) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.LinkNotFollowed))
         {
             return LinkGlyph;
         }
 
         // OneDrive cloud folder (downloaded) is a regular folder; a cloud file and a non-downloaded folder are cloud.
-        if ((flags & NodeTraits.CloudNotLoaded) != NodeTraits.None || (flags & (NodeTraits.Cloud | NodeTraits.Directory)) == NodeTraits.Cloud)
+        if (flags.HasFlag(NodeTraits.CloudNotLoaded) || (flags & (NodeTraits.Cloud | NodeTraits.Directory)) == NodeTraits.Cloud)
         {
             return CloudGlyph;
         }
 
-        if ((flags & NodeTraits.Directory) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.Directory))
         {
-            return (flags & NodeTraits.Incomplete) != NodeTraits.None ? LockGlyph : FolderGlyph;
+            return flags.HasFlag(NodeTraits.Incomplete) ? LockGlyph : FolderGlyph;
         }
 
-        return (flags & NodeTraits.HardLinkDup) != NodeTraits.None ? LinkGlyph : FileGlyph;
+        return flags.HasFlag(NodeTraits.HardLinkDup) ? LinkGlyph : FileGlyph;
     }
 
     /// <summary>Node name; for the virtual node — the localized "System / unaccounted" (FR-SCAN-10).</summary>
@@ -45,34 +45,34 @@ public static class NodeVisuals
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(strings);
-        return (flags & NodeTraits.Virtual) != NodeTraits.None ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
+        return flags.HasFlag(NodeTraits.Virtual) ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
     }
 
     /// <summary>Explanatory tooltip for special nodes or an empty string.</summary>
     public static string Hint(NodeTraits flags, IStringProvider strings)
     {
         ArgumentNullException.ThrowIfNull(strings);
-        if ((flags & NodeTraits.Virtual) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.Virtual))
         {
             return strings.GetString("Node_UnaccountedHint");
         }
 
-        if ((flags & NodeTraits.LinkNotFollowed) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.LinkNotFollowed))
         {
             return strings.GetString("Node_LinkHint");
         }
 
-        if ((flags & NodeTraits.CloudNotLoaded) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.CloudNotLoaded))
         {
             return strings.GetString("Node_CloudNotLoadedHint");
         }
 
-        if ((flags & NodeTraits.Incomplete) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.Incomplete))
         {
             return strings.GetString("Node_IncompleteHint");
         }
 
-        if ((flags & NodeTraits.HardLinkDup) != NodeTraits.None)
+        if (flags.HasFlag(NodeTraits.HardLinkDup))
         {
             return strings.GetString("Node_HardLinkHint");
         }
