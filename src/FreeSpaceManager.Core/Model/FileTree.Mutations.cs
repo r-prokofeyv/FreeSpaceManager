@@ -73,37 +73,7 @@ public sealed partial class FileTree
     public RemovalResult RemoveSubtrees(IReadOnlyList<NodeId> ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
-        var selected = new HashSet<int>();
-        foreach (var id in ids)
-        {
-            if (!IsValid(id))
-            {
-                continue;
-            }
-
-            if (id.Index == RootIndex)
-            {
-                throw new InvalidOperationException("The root cannot be removed.");
-            }
-
-            selected.Add(id.Index);
-        }
-
-        var top = new List<int>(selected.Count);
-        foreach (int index in selected)
-        {
-            bool nested = false;
-            for (int p = _nodes[index].Parent; p >= 0 && !nested; p = _nodes[p].Parent)
-            {
-                nested = selected.Contains(p);
-            }
-
-            if (!nested)
-            {
-                top.Add(index);
-            }
-        }
-
+        var top = TopmostSubtrees(ids);
         if (top.Count == 0)
         {
             return default;
@@ -138,6 +108,43 @@ public sealed partial class FileTree
         BumpVersion();
         root = ref _nodes[RootIndex];
         return new RemovalResult(top.Count, logicalBefore - root.Logical, allocatedBefore - root.Allocated);
+    }
+
+    /// <summary>Slots of the valid <paramref name="ids"/> that are not nested in another of them.</summary>
+    private List<int> TopmostSubtrees(IReadOnlyList<NodeId> ids)
+    {
+        var selected = new HashSet<int>();
+        foreach (var id in ids)
+        {
+            if (!IsValid(id))
+            {
+                continue;
+            }
+
+            if (id.Index == RootIndex)
+            {
+                throw new InvalidOperationException("The root cannot be removed.");
+            }
+
+            selected.Add(id.Index);
+        }
+
+        var top = new List<int>(selected.Count);
+        foreach (int index in selected)
+        {
+            bool nested = false;
+            for (int p = _nodes[index].Parent; p >= 0 && !nested; p = _nodes[p].Parent)
+            {
+                nested = selected.Contains(p);
+            }
+
+            if (!nested)
+            {
+                top.Add(index);
+            }
+        }
+
+        return top;
     }
 
     /// <summary>

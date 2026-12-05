@@ -351,7 +351,7 @@ public sealed class VolumeUnavailableTests
     public async Task MainViewModel_WatchesScanVolume_WhileWindowActive_NewScanResets()
     {
         var scanner = new FakeScanner();
-        using var vm = new MainViewModel(scanner, _volumes, new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), _fake.Services)
+        using var vm = new MainViewModel(new ScanServices(scanner, _volumes, new FakeCompactor(), new FakeLog()), new InlineDispatcher(), new FakeStrings(), new FakePicker(), _fake.Services)
         {
             TimeProvider = _time,
         };
@@ -385,7 +385,7 @@ public sealed class VolumeUnavailableTests
     [TestProperty("Requirement", "NFR-REL-03")]
     public async Task MainViewModel_UncScan_WatchesShareRoot()
     {
-        using var vm = new MainViewModel(new FakeScanner(), _volumes, new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), _fake.Services)
+        using var vm = new MainViewModel(new ScanServices(new FakeScanner(), _volumes, new FakeCompactor(), new FakeLog()), new InlineDispatcher(), new FakeStrings(), new FakePicker(), _fake.Services)
         {
             TimeProvider = _time,
         };

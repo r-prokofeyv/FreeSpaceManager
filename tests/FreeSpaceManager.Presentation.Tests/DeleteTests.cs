@@ -206,7 +206,7 @@ public sealed class DeleteTests
         var pending = new TaskCompletionSource<DeleteResult>();
         _fake.Shell.DeleteHandler = _ => pending.Task;
         var main = new MainViewModel(
-            new FakeScanner(), new FakeVolumeService(), new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), _fake.Services);
+            new ScanServices(new FakeScanner(), new FakeVolumeService(), new FakeCompactor(), new FakeLog()), new InlineDispatcher(), new FakeStrings(), new FakePicker(), _fake.Services);
         await main.ScanPathAsync(@"D:\Work");
         var r = main.Results!;
         await r.ContentLoad;

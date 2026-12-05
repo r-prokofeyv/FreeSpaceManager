@@ -17,19 +17,22 @@ public enum ExtensionSortColumn
     Average = 4,
 }
 
+/// <summary>A category as a row shows it.</summary>
+internal readonly record struct CategoryLabel(FileCategory Category, string Name, uint Color);
+
 /// <summary>
 /// "Extensions" row (FR-LIST-04, UX-07): .ext, category with its color, size, file count, average size.
 /// No <c>required</c>/<c>init</c> members: the XAML compiler generates setters for TableView rows (ADR-009).
 /// </summary>
 public sealed class ExtensionRowViewModel
 {
-    internal ExtensionRowViewModel(int extensionId, string extension, FileCategory category, string categoryName, uint color, long size, int count, DisplayContext display)
+    internal ExtensionRowViewModel(int extensionId, string extension, CategoryLabel category, long size, int count, DisplayContext display)
     {
         ExtensionId = extensionId;
         Extension = ExtensionsViewModel.DisplayName(extension, display);
-        Category = category;
-        CategoryName = categoryName;
-        Color = color;
+        Category = category.Category;
+        CategoryName = category.Name;
+        Color = category.Color;
         Size = size;
         Count = count;
         Average = size / count;
@@ -263,8 +266,8 @@ public sealed partial class ExtensionsViewModel : ObservableObject, ITableSort
             if (count > 0)
             {
                 var category = map[ext];
-                rows.Add(new ExtensionRowViewModel(
-                    ext, tree.GetExtensionAt(ext), category, CategoriesViewModel.DisplayName(category, _display), _classifier.GetColor(category), totals.Size(ext), count, _display));
+                var label = new CategoryLabel(category, CategoriesViewModel.DisplayName(category, _display), _classifier.GetColor(category));
+                rows.Add(new ExtensionRowViewModel(ext, tree.GetExtensionAt(ext), label, totals.Size(ext), count, _display));
             }
         }
 

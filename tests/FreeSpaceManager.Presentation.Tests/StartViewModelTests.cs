@@ -1,5 +1,6 @@
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Volumes;
+using FreeSpaceManager.Presentation.Services;
 using FreeSpaceManager.Presentation.ViewModels;
 
 namespace FreeSpaceManager.Presentation.Tests;
@@ -11,7 +12,7 @@ public sealed class StartViewModelTests
     private readonly FakeVolumeService _volumes = new();
 
     private MainViewModel Create() =>
-        new(_scanner, _volumes, new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeCompactor(), new FakeLog(), new FakeActions().Services);
+        new(new ScanServices(_scanner, _volumes, new FakeCompactor(), new FakeLog()), new InlineDispatcher(), new FakeStrings(), new FakePicker(), new FakeActions().Services);
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-01")]
