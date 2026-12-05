@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
+using FreeSpaceManager.Core.Paths;
 using FreeSpaceManager.Core.Shell;
 
 using Windows.Win32;
@@ -69,18 +70,8 @@ internal static class FileOperationRunner
     /// <summary>The object is on disk: attributes only (no data access, cloud files are not recalled — NFR-SAFE-01).</summary>
     internal static bool Exists(string path)
     {
-        string extended = ToExtended(path);
+        string extended = PathInputNormalizer.ToExtendedPath(path);
         return File.Exists(extended) || Directory.Exists(extended);
-    }
-
-    private static string ToExtended(string path)
-    {
-        if (path.StartsWith(@"\\?\", StringComparison.Ordinal))
-        {
-            return path;
-        }
-
-        return path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
     }
 
     internal static unsafe string? PathOf(IShellItem item)

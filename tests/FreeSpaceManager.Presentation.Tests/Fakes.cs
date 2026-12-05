@@ -5,6 +5,7 @@ using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
+using FreeSpaceManager.Presentation.ViewModels;
 
 namespace FreeSpaceManager.Presentation.Tests;
 
@@ -233,6 +234,20 @@ internal sealed class FakeScanner : IScanner
         LastOptions = options;
         return Handler(target, progress, cancellationToken);
     }
+}
+
+/// <summary>Shared setup for tests on <see cref="ResultsViewModel"/>.</summary>
+internal static class ResultsTestHelpers
+{
+    /// <summary>Selects "Contents" rows by name and makes "Contents" the active pane.</summary>
+    public static ResultsViewModel Select(ResultsViewModel r, params string[] names)
+    {
+        r.ActivatePane(ActivePane.Content);
+        r.Content.SetSelectedRows(names.Select(n => r.Content.Items.Single(x => x.Name == n)));
+        return r;
+    }
+
+    public static long RootSize(ResultsViewModel r) => r.Tree.GetInfo(r.Tree.Root).Allocated;
 }
 
 internal static class Trees

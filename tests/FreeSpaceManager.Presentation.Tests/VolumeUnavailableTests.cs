@@ -3,6 +3,8 @@ using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
 using FreeSpaceManager.Presentation.ViewModels;
 
+using static FreeSpaceManager.Presentation.Tests.ResultsTestHelpers;
+
 namespace FreeSpaceManager.Presentation.Tests;
 
 /// <summary>"Volume unavailable" after the scan (NFR-REL-03, ARC-07, UX-05; owner decisions 2026-12-04).</summary>
@@ -26,15 +28,6 @@ public sealed class VolumeUnavailableTests
         await r.ContentLoad;
         return r;
     }
-
-    private static ResultsViewModel Select(ResultsViewModel r, params string[] names)
-    {
-        r.ActivatePane(ActivePane.Content);
-        r.Content.SetSelectedRows(names.Select(n => r.Content.Items.Single(x => x.Name == n)));
-        return r;
-    }
-
-    private static long RootSize(ResultsViewModel r) => r.Tree.GetInfo(r.Tree.Root).Allocated;
 
     // ---------- Watch ----------
 

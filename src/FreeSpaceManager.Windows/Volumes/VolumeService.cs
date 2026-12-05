@@ -40,8 +40,7 @@ public sealed class VolumeService : IVolumeService
     public DriveKind GetDriveKind(string volumeRoot)
     {
         ArgumentNullException.ThrowIfNull(volumeRoot);
-        string root = volumeRoot.EndsWith('\\') ? volumeRoot : volumeRoot + "\\";
-        return (DriveKind)PInvoke.GetDriveType(root);
+        return (DriveKind)PInvoke.GetDriveType(WithTrailingSlash(volumeRoot));
     }
 
     public string? GetVolumeRoot(string path)
@@ -50,37 +49,36 @@ public sealed class VolumeService : IVolumeService
         return StorageProbe.GetVolumeRoot(path);
     }
 
-    public async Task<VolumeInfo> GetVolumeInfoAsync(string volumeRoot, CancellationToken cancellationToken)
+    public Task<VolumeInfo> GetVolumeInfoAsync(string volumeRoot, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(volumeRoot);
-        string root = volumeRoot.EndsWith('\\') ? volumeRoot : volumeRoot + "\\";
-
-        // A call to a hung volume (network, removed media) cannot be interrupted: on timeout we leave it in the background.
-        var query = Task.Run(() => Query(root), CancellationToken.None);
-        try
-        {
-            return await query.WaitAsync(Timeout, cancellationToken).ConfigureAwait(false);
-        }
-        catch (TimeoutException)
-        {
-            return VolumeInfo.Unavailable(root, VolumeStatus.Timeout, 0);
-        }
+        string root = WithTrailingSlash(volumeRoot);
+        return WithTimeoutAsync(() => Query(root), VolumeInfo.Unavailable(root, VolumeStatus.Timeout, 0), cancellationToken);
     }
 
-    public async Task<VolumeProbe> ProbeAsync(string root, CancellationToken cancellationToken)
+    public Task<VolumeProbe> ProbeAsync(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
-        string probeRoot = root.EndsWith('\\') ? root : root + "\\";
+        string probeRoot = WithTrailingSlash(root);
+        return WithTimeoutAsync(() => Probe(probeRoot), new VolumeProbe(VolumeStatus.Timeout, 0), cancellationToken);
+    }
 
-        // As in GetVolumeInfoAsync: a hung call cannot be interrupted, it is left in the background on timeout.
-        var query = Task.Run(() => Probe(probeRoot), CancellationToken.None);
+    private static string WithTrailingSlash(string root) => root.EndsWith('\\') ? root : root + "\\";
+
+    /// <summary>
+    /// A call to a hung volume (network, removed media) cannot be interrupted: on timeout it is left in the background
+    /// and <paramref name="onTimeout"/> is returned.
+    /// </summary>
+    private async Task<T> WithTimeoutAsync<T>(Func<T> query, T onTimeout, CancellationToken cancellationToken)
+    {
+        var task = Task.Run(query, CancellationToken.None);
         try
         {
-            return await query.WaitAsync(Timeout, cancellationToken).ConfigureAwait(false);
+            return await task.WaitAsync(Timeout, cancellationToken).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
-            return new VolumeProbe(VolumeStatus.Timeout, 0);
+            return onTimeout;
         }
     }
 

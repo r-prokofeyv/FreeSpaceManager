@@ -68,9 +68,6 @@ public sealed class ContentRowViewModel
     /// <summary>Share of the focus for the bar, 0…1.</summary>
     public double Fraction => DisplayFormat.Fraction(Size, _focusSize);
 
-    /// <summary>Share of the focus, 0…100.</summary>
-    public double Percent => Fraction * 100;
-
     public string SizeText => _sizeText ??= _display.Size(Size);
 
     public string PercentText => _percentText ??= DisplayFormat.Percent(Size, _focusSize, _display.Culture);
@@ -291,7 +288,7 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
     {
         var focusInfo = _tree.GetInfo(focus);
         long focusSize = _size(focusInfo);
-        var rows = new List<ContentRowViewModel>(Math.Min(focusInfo.FileCount + focusInfo.DirCount, 1 << 20));
+        var rows = new List<ContentRowViewModel>(_tree.GetChildCount(focus));
         foreach (var child in _tree.GetChildren(focus))
         {
             rows.Add(new ContentRowViewModel(_tree, child, focusSize, _display, _size));

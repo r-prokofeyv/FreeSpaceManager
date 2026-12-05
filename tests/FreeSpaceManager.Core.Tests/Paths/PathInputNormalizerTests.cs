@@ -128,4 +128,13 @@ public sealed class PathInputNormalizerTests
     {
         Assert.AreEqual(expected, PathInputNormalizer.ToExtendedPath(display));
     }
+
+    [TestMethod]
+    [DataRow(@"\\?\D:\Work", @"D:\Work")]
+    [DataRow(@"\\?\UNC\server\share\dir", @"\\server\share\dir")]
+    [DataRow(@"D:\x", @"D:\x")]
+    public void ToDisplayPath_StripsPrefix(string extended, string expected)
+    {
+        Assert.AreEqual(expected, PathInputNormalizer.ToDisplayPath(extended));
+    }
 }
