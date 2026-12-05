@@ -50,12 +50,12 @@ public sealed partial class StartViewModel : ObservableObject, IDisposable
     /// Volume letters immediately (FR-SCAN-01 AC1: first frame ≤ 300 ms), details in parallel in the background with a 3 s timeout per volume.
     /// Fixed, Removable and network volumes are shown; CD-ROM, RAM disks and unknown ones are not.
     /// </summary>
-    public Task LoadVolumesAsync()
+    public async Task LoadVolumesAsync()
     {
-#pragma warning disable CA1849 // CancelAsync could yield before the volume rows appear (FR-SCAN-01).
-        _loadCts?.Cancel();
-#pragma warning restore CA1849
-        _loadCts?.Dispose();
+        // CancelAsync marks the previous token cancelled synchronously and runs its callbacks off this thread;
+        // it is awaited only after the rows are added, so they appear without a yield (FR-SCAN-01 AC1).
+        var previous = _loadCts;
+        var cancelPrevious = previous?.CancelAsync() ?? Task.CompletedTask;
         var cts = new CancellationTokenSource();
         _loadCts = cts;
         Volumes.Clear();
@@ -73,7 +73,9 @@ public sealed partial class StartViewModel : ObservableObject, IDisposable
             loads.Add(LoadInfoAsync(item, cts.Token));
         }
 
-        return Task.WhenAll(loads);
+        await cancelPrevious;
+        previous?.Dispose();
+        await Task.WhenAll(loads);
     }
 
     /// <summary>Scans the path from the input box ("Analyze" button, Enter in the box).</summary>

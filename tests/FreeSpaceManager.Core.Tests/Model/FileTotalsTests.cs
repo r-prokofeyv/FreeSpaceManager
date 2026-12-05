@@ -5,6 +5,8 @@ namespace FreeSpaceManager.Core.Tests.Model;
 [TestClass]
 public sealed class FileTotalsTests
 {
+    public TestContext TestContext { get; set; } = null!;
+
     /// <summary>C:\ ─ a.mp4 100, sys.mp4 40 (System), A\ (b.MP4 10, c.txt 5, link.txt — hard link duplicate), noext 1.</summary>
     private static FileTree Build(out NodeId a)
     {
@@ -43,7 +45,7 @@ public sealed class FileTotalsTests
         int mp4 = Ext(tree, "mp4");
         int txt = Ext(tree, "txt");
 
-        var totals = tree.GetFileTotals(tree.Root, SizeMode.Logical);
+        var totals = tree.GetFileTotals(tree.Root, SizeMode.Logical, TestContext.CancellationToken);
 
         Assert.AreEqual(tree.ExtensionCount, totals.ExtensionCount);
         Assert.AreEqual(150, totals.Size(mp4));
@@ -53,7 +55,7 @@ public sealed class FileTotalsTests
         Assert.AreEqual(5, totals.Size(txt));
         Assert.AreEqual(1, totals.Count(txt));
         Assert.AreEqual(1, totals.Size(0));
-        Assert.AreEqual(300, tree.GetFileTotals(tree.Root, SizeMode.Allocated).Size(mp4));
+        Assert.AreEqual(300, tree.GetFileTotals(tree.Root, SizeMode.Allocated, TestContext.CancellationToken).Size(mp4));
     }
 
     [TestMethod]
@@ -62,7 +64,7 @@ public sealed class FileTotalsTests
     {
         var tree = Build(out var a);
 
-        var totals = tree.GetFileTotals(a, SizeMode.Logical);
+        var totals = tree.GetFileTotals(a, SizeMode.Logical, TestContext.CancellationToken);
 
         Assert.AreEqual(10, totals.Size(Ext(tree, "mp4")));
         Assert.AreEqual(0, totals.SystemCount(Ext(tree, "mp4")));
@@ -75,7 +77,7 @@ public sealed class FileTotalsTests
         var tree = Build(out var a);
 
         tree.RemoveSubtree(a);
-        var totals = tree.GetFileTotals(tree.Root, SizeMode.Logical);
+        var totals = tree.GetFileTotals(tree.Root, SizeMode.Logical, TestContext.CancellationToken);
 
         Assert.AreEqual(140, totals.Size(Ext(tree, "mp4")));
         Assert.AreEqual(0, totals.Count(Ext(tree, "txt")));
@@ -88,7 +90,7 @@ public sealed class FileTotalsTests
         var tree = Build(out _);
         int mp4 = Ext(tree, "mp4");
 
-        var ids = tree.GetLargestFiles(tree.Root, 10, SizeMode.Logical, (ext, attributes) => ext == mp4 && (attributes & FileAttributeBits.System) == 0);
+        var ids = tree.GetLargestFiles(tree.Root, 10, SizeMode.Logical, (ext, attributes) => ext == mp4 && (attributes & FileAttributeBits.System) == 0, TestContext.CancellationToken);
 
         Assert.AreEqual("a.mp4|b.MP4", string.Join("|", ids.Select(id => tree.GetName(id).ToString())));
     }
