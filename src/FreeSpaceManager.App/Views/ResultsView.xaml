@@ -5,10 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:FreeSpaceManager.Presentation.ViewModels"
     xmlns:b="using:FreeSpaceManager.App.Behaviors"
+    xmlns:c="using:FreeSpaceManager.App.Controls"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     xmlns:tv="using:WinUI.TableView">
 
-    <!-- Main window (UX-02): navigation, tree | chart (I3) | details, status bar; error InfoBar (UX-05). -->
+    <!-- Main window (UX-02): navigation, tree | chart | details, status bar; error InfoBar (UX-05). -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -238,27 +239,34 @@
 
             <tk:GridSplitter x:Name="TreeSplitter" Grid.Column="1" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
-            <!-- Chart zone (sunburst is I3). For now, a focus summary like the chart center (UX-06). -->
-            <StackPanel
-                Grid.Column="2"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Spacing="4">
-                <TextBlock
-                    AutomationProperties.AutomationId="FocusName"
-                    HorizontalAlignment="Center"
-                    Style="{StaticResource SubtitleTextBlockStyle}"
-                    Text="{x:Bind ViewModel.FocusName, Mode=OneWay}"
-                    TextAlignment="Center"
-                    TextWrapping="Wrap" />
-                <TextBlock AutomationProperties.AutomationId="FocusSize" HorizontalAlignment="Center" Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind ViewModel.FocusSizeText, Mode=OneWay}" />
-                <TextBlock
-                    AutomationProperties.AutomationId="FocusFiles"
-                    HorizontalAlignment="Center"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind ViewModel.FocusFilesText, Mode=OneWay}" />
-            </StackPanel>
+            <!-- Sunburst of the focus (FR-VIZ-01); center: name, size, file count or "Empty" (UX-06, FR-MODEL-02). -->
+            <c:SunburstChart Grid.Column="2" ViewModel="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}">
+                <c:SunburstChart.CenterContent>
+                    <StackPanel Spacing="2">
+                        <TextBlock
+                            AutomationProperties.AutomationId="FocusName"
+                            HorizontalAlignment="Center"
+                            MaxLines="2"
+                            Style="{StaticResource SubtitleTextBlockStyle}"
+                            Text="{x:Bind ViewModel.FocusName, Mode=OneWay}"
+                            TextAlignment="Center"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            AutomationProperties.AutomationId="FocusSize"
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource TitleTextBlockStyle}"
+                            Text="{x:Bind ViewModel.FocusSizeText, Mode=OneWay}"
+                            Typography.NumeralAlignment="Tabular" />
+                        <TextBlock
+                            AutomationProperties.AutomationId="FocusFiles"
+                            HorizontalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.FocusFilesText, Mode=OneWay}" />
+                    </StackPanel>
+                </c:SunburstChart.CenterContent>
+            </c:SunburstChart>
 
             <tk:GridSplitter Grid.Column="3" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 

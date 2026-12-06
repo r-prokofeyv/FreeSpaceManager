@@ -14,7 +14,7 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
 /// Results screen: folder tree, "Contents", breadcrumbs, "Up", status bar and error InfoBar (UX-02, UX-05).
-/// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart and its synchronization — I3.
+/// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart shows the focus (FR-VIZ-01), its interaction — I5.2–I5.5.
 /// </summary>
 public sealed partial class ResultsViewModel : ObservableObject
 {
@@ -44,6 +44,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         LargeFiles.SelectedRowsChanged += (_, _) => UpdateSelection();
         Categories = new CategoriesViewModel(Tree, display, classifier, SizeMode.Allocated, ShowCategoryFiles);
         Extensions = new ExtensionsViewModel(Tree, display, classifier, SizeMode.Allocated, ShowExtensionFiles);
+        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated);
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
 
@@ -84,6 +85,12 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     /// <summary>"Extensions" tab (FR-LIST-04).</summary>
     public ExtensionsViewModel Extensions { get; }
+
+    /// <summary>Sunburst of the focus (FR-VIZ-01).</summary>
+    public ChartViewModel Chart { get; }
+
+    /// <summary>Last chart layout (for tests and diagnostics).</summary>
+    internal Task ChartLoad { get; private set; }
 
     /// <summary>Details tab — UX-02 <c>SelectorBar</c>.</summary>
     [ObservableProperty]
@@ -178,7 +185,7 @@ public sealed partial class ResultsViewModel : ObservableObject
 
     public bool CanGoUp => !Focus.IsNone && Focus != Tree.Root;
 
-    /// <summary>Focus summary in the central area (until the I3 chart): name, size, file count (UX-06, center).</summary>
+    /// <summary>Chart center: name, size, file count; "Empty" for a zero-sized focus (UX-06, FR-MODEL-02).</summary>
     [ObservableProperty]
     public partial string FocusName { get; private set; } = string.Empty;
 
@@ -260,7 +267,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// </summary>
     internal async Task<DeletionSummary> ApplyDeletionAsync(IReadOnlyList<DeleteTarget> targets, DeleteResult result, bool volumeAvailable = true)
     {
-        await Task.WhenAll(Content.IdleAsync(), LargeFiles.IdleAsync(), Categories.IdleAsync(), Extensions.IdleAsync()); // single writer: no background reader on the tree (ARC-04)
+        await Task.WhenAll(Content.IdleAsync(), LargeFiles.IdleAsync(), Categories.IdleAsync(), Extensions.IdleAsync(), Chart.IdleAsync()); // single writer: no background reader on the tree (ARC-04)
         var tree = Tree;
         var focusChain = new List<NodeId>();
         for (var n = Focus; tree.IsValid(n); n = tree.GetParent(n))
@@ -361,6 +368,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         LargeFiles.Detach();
         Categories.Detach();
         Extensions.Detach();
+        Chart.Detach();
         Breadcrumbs.Clear();
         Tree = DetachedTree; // the tree itself is released even if someone still holds this view model
         Actions.SetSelection([]);
@@ -400,7 +408,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     }
 
     /// <summary>Header, selection and all detail lists follow the current <see cref="Focus"/>.</summary>
-    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(ContentLoad), nameof(LargeFilesLoad), nameof(CategoriesLoad), nameof(ExtensionsLoad))]
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(ContentLoad), nameof(LargeFilesLoad), nameof(CategoriesLoad), nameof(ExtensionsLoad), nameof(ChartLoad))]
     private void ShowFocus()
     {
         UpdateBreadcrumbs();
@@ -410,6 +418,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         LargeFilesLoad = LargeFiles.LoadAsync(Focus);
         CategoriesLoad = Categories.LoadAsync(Focus);
         ExtensionsLoad = Extensions.LoadAsync(Focus);
+        ChartLoad = Chart.LoadAsync(Focus);
     }
 
     private static FileTree CreateDetachedTree()
@@ -424,7 +433,9 @@ public sealed partial class ResultsViewModel : ObservableObject
         var info = Tree.GetInfo(Focus);
         FocusName = Focus == Tree.Root ? Tree.RootPath : Tree.GetName(Focus).ToString();
         FocusSizeText = _display.Size(info.Allocated);
-        FocusFilesText = _display.Strings.Format("Focus_FilesFormat", _display.Count(info.FileCount));
+        FocusFilesText = info.Allocated > 0
+            ? _display.Strings.Format("Focus_FilesFormat", _display.Count(info.FileCount))
+            : _display.Strings.GetString("Focus_Empty");
     }
 
     private void UpdateBreadcrumbs()

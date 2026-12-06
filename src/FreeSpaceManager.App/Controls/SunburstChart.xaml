@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="FreeSpaceManager.App.Controls.SunburstChart"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml">
+
+    <!-- Sunburst (FR-VIZ-01, ARC-09): Win2D rings; the center (name, size, file count — UX-06) is XAML on top. -->
+    <Grid>
+        <canvas:CanvasControl
+            x:Name="Canvas"
+            AutomationProperties.AutomationId="SunburstCanvas"
+            ClearColor="#00000000"
+            CreateResources="OnCreateResources"
+            Draw="OnDraw" />
+        <!-- A square inside the center circle (the chart is centered in the control, SunburstGeometry.Fit); the text is centered
+             in it and only scaled down (a Viewbox alone keeps it top-left). -->
+        <Grid
+            x:Name="CenterBox"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsHitTestVisible="False">
+            <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center" StretchDirection="DownOnly">
+                <ContentPresenter x:Name="CenterHost" Content="{x:Bind CenterContent, Mode=OneWay}" />
+            </Viewbox>
+        </Grid>
+    </Grid>
+</UserControl>

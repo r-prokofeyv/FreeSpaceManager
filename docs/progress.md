@@ -14,165 +14,17 @@
 
 **Plan revision — 2026-12-04.** New order of stages I3–I7 (plan.md). Deletion only to the Windows Recycle Bin (ADR-017): "Deferred", permanent deletion and drag-to-"Deferred" are excluded.
 
-## Current item: I3.2 Deletion to the Recycle Bin — as in File Explorer (2026-12-04) — awaiting owner confirmation
+**I3. File actions and deletion — confirmed 2026-12-06.** I3.2: deletion to the Windows Recycle Bin via `IFileOperation` as in File Explorer (ADR-017; the app confirms when Windows does not, ADR-019), `FileTree.RemoveSubtrees`, numbers drop without a rescan, message per ADR-010 with "Open Recycle Bin"; a right click selects the row. I3.5: `VolumeWatch` (5 s poll, probe on activation and before every action), sticky "Volume unavailable" InfoBar, all file actions blocked. I3.3, I3.4 excluded (Windows decides). `checklists/deletion.md` items 1–9e passed by UI tests 2026-12-06. Spike and check files left in the Recycle Bin: `FsmSpike-26f3fe9b-…-*`, `FsmSpike-f189f037-…-*`, `FsmCheck-<GUID>-*` (full list in git).
 
-### Change (2026-12-05): the app confirms when Windows does not (ADR-019, owner)
-`IShellService.ConfirmsRecycleAsync` + dialog in `SelectionActionsViewModel`; ru/en strings; ViewModel tests and a UI test (Del → dialog → "Cancel" keeps the file). 550 tests green with UI tests skipped, UI tests 8/8, 0 warnings. Windows asking in the app with its setting on — checked by the owner (2026-12-05, checklist `deletion.md` item 2).
+**I4.1–I4.3. Details panel — confirmed 2026-12-04 (I4.2) and 2026-12-06.** "Large files" (`FileTree.GetLargestFiles`, top-1000 13.9 ms on model L, "at least N MB" filter), "Types" (`FileCategoryClassifier`: System attribute → `categories.json` corrections → `AssocGetPerceivedType` → Other), "Extensions" (sums match the folder); category or extension chip in "Large files"; shared `TabBuild<T>`. TableView double click, Enter and row click fixed 2026-12-06. The stage check (30 s run, VIS-04) — plan.md "Awaiting owner".
 
-### Fix (2026-12-05): a right click did not select the row (FR-VIZ-08)
-The list's `ContextFlyout` marks `ContextRequested` handled before instance handlers, so "select the row under the pointer" never ran: the context menu "Delete" applied to the previous selection, with none — to the open folder (found by the owner on Downloads). Fixed with `AddHandler(..., handledEventsToo: true)`. New opt-in UI tests `tests/FreeSpaceManager.App.UiTests` (`FSM_UI_TESTS=1`, nothing is deleted through the app): 7/7; all other tests green, 0 warnings. Noticed, not changed: "Large files" rows are named "Row N" for UI Automation (NFR-A11Y-01).
-
-### Owner decisions (2026-12-04)
-1. Deletion works as in File Explorer, Windows decides: no own confirmation dialog, progress or error summary; confirmation by the user's Explorer setting, "File in use" and "Delete permanently?" are Windows windows (ADR-017).
-2. No own list of protected folders: Windows permissions protect the system, the program runs without administrator rights. I3.3 and I3.4 are excluded (FR-ACT-08, ARC-12 too).
-3. Condition: only if Windows really handles it — checked by spike S2 `--explorer` before the code.
-
-### Spike S2 `--explorer` (ADR-017 facts)
-- Without `FOF_NOCONFIRMATION` Windows follows the user's confirmation setting itself and **always** asks before a permanent deletion (network path); **with** that flag an object without a Recycle Bin is destroyed silently. So the plan's idea "read the setting and pass `FOF_NOCONFIRMATION` when it is off" was dropped: the flag is never set, the setting is not read.
-- "File in use" → "Skip": `PostDeleteItem` reports success codes (`0x0027000B`, `0x00270005`) without a new item for a file that stays on disk. So "success without a new item = deleted permanently" from the plan is wrong; only `S_OK`/`0x00270008` count, and existence on disk is checked after the operation.
-- A 392-character path went to the Recycle Bin (8.3 names): no "Delete permanently?" there; items are matched by `IShellItem::Compare`.
-- "Cancel" in the progress window: reports match exactly what went.
-
-### Done
-- **Core:** `FileTree.RemoveSubtrees` (batch, nested skipped, re-sorting of every changed folder — `RemoveSubtree` did not re-sort before, one version, returns the decrease of the root with hard links), `FindDescendant`; `Shell/Deletion.cs`: `DeleteOutcome`, `DeleteClassifier`, `DeleteReportCollector`; `IShellService.DeleteAsync`, `OpenRecycleBinAsync`.
-- **Windows:** `FileOperationRunner` + `DeleteProgressSink` (`IFileOperation` on `StaThread`, owner window, flags per ADR-017, `PostDeleteItem` only), `shell:RecycleBinFolder`.
-- **Presentation:** `DeleteCommand` (not for the scan root — hint; actions and F5/Browse/Home blocked while running), `ApplyDeletionAsync` (waits for background "Contents" builds, removes only what went, partial folder → nested removed or `Incomplete`, focus up, tree/breadcrumbs/summary/"Contents" rebuilt), `FolderTreeViewModel.Refresh`, message per ADR-010 with "Open Recycle Bin"; `IActionLog.DeleteCompleted`.
-- **App:** "Delete" button on the card (Del), menu items in the tree and "Contents", result InfoBar; ru-RU / en-US strings; log events 42–43.
-- Documents: plan I3.1–I3.4, ADR-010/013/015/017, FR-ACT-06/08/09, NFR-SAFE-02, UX-08/09, ARC-05/11/12, AGENTS.md, checklist `checklists/deletion.md` rewritten.
-
-### Checks
-| What | Result |
-|---|---|
-| Build | ✅ 0 warnings (Debug, Release) |
-| Tests | ✅ 432/432 |
-| Coverage | Core 94.6%, Presentation 95.7%; `FileOperationRunner` — real operations show Windows windows, checked by the spike and manually |
-| Agent check in the app (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ file + folder → Recycle Bin, numbers dropped without a rescan, message and "Open Recycle Bin" shown |
-| NFR-PERF-04 after deletion (5-object folder, UI Automation attached) | ⚠ stalls 70–140 ms right after deletion (Debug and Release), the same order as the startup stalls of the results screen; within the 250 ms accepted in I2, above 50 ms — I7.5 |
-| Manual list `checklists/deletion.md` | ☐ owner (item 2 ✅ 2026-12-05) |
-
-### Clarifications (requirement meaning unchanged)
-1. Objects that vanished from disk without a Windows report are removed from the model silently (`Missing`).
-2. Objects inside a folder that stayed on disk and were reported as deleted are removed from the model; if they cannot be found — the folder is marked incomplete.
-
-### Temporary folders, Recycle Bin, system
-- `%TEMP%\FsmSpike-<GUID>` and `%TEMP%\FsmCheck-<GUID>` were created and deleted. Administrator rights and the registry were not used; the Windows confirmation setting was only read.
-- **Placed in the Recycle Bin (not emptied, nothing restored):** spike run `FsmSpike-26f3fe9b-ecaf-4719-bef4-68fe6064b127-*` — 404 files (`-e1.txt`, `-e2.txt`, `-e3-long.txt`, `-e4-free.txt`, `-e5-000.bin`…`-e5-399.bin`, ≈ 100 MB); spike run `FsmSpike-f189f037-1daa-4110-972a-8f3afb2372fd-*` — 272 files (`-e4-free.txt`, 271 × `-e5-NNN.bin`, ≈ 68 MB); app check `FsmCheck-b963b3b2-b8f3-4780-9cc6-4a18cb286fb3-*`, `FsmCheck-db5cee74-202e-48b6-b80d-fda1bb699680-*`, `FsmCheck-d25ffd01-e17e-4706-a3f0-bd1336d4ee52-*` — each `-del.txt` and `-dir`.
-- Deleted permanently by the spike as the test of the "no confirmation" flag (inside its own temp folder): `FsmSpike-ee4a2ff6-…-e3u-unc.txt`, `FsmSpike-f189f037-…-e3u-unc.txt`.
+**I5.1. Diagram — confirmed 2026-12-06.** Own Win2D drawing, no chart library (ADR-004). Core `Charts/`: `SunburstLayout` (ring by ring, "N small items" below 1°, a lone small child keeps its own segment), geometry, hit test, provisional 7-color palette (FR-VIZ-05 updated). `ChartViewModel` built in the background via `TabBuild`; `SunburstChart` caches the scene in a `CanvasCommandList`; labels bent along the arc glyph by glyph, right-to-left scripts included, drawn only where they fit (FR-VIZ-06 updated: inner edge of the line); center per UX-06. Layout ≤ 15 ms on model L, 1.2 ms for 100,000 small items; replay frame 0.57 ms, scene 9.7 ms; the first scene after start 40–49 ms (ARC-16 partially, I7.5). ☁ and ⓘ marks moved to I5.4. 603 tests, Core coverage 96%. Created and deleted only `%TEMP%\FsmRtl-<GUID>` folders.
 
 ## Owner decision (2026-12-05): memory budget
 NFR-PERF-02 raised from 450 to 600 MB: a guard against leaks and bloat. `NodeTraits` is a plain `int` enum (ARC-05), a node grew from 88 to 96 bytes. Memory on `C:\` not re-measured.
 
 ## Owner decision (2026-12-05): analyzers
 All `src` projects: .NET analysis level `10.0-all` (pinned), additional SonarAnalyzer rules (NFR-QA-02, `.editorconfig`); tests stay without SonarAnalyzer. Build SDK — .NET 11 (ARC-01), model limit ≤ 160 B/node (NFR-PERF-02); the post-deletion race is in the `plan.md` backlog.
-
-## Current item: I3.5 Drive disconnected after the scan (2026-12-04) — awaiting owner confirmation
-
-### Owner decisions (2026-12-04)
-1. All file actions are blocked, Copy path included ("Open Recycle Bin" stays).
-2. The block is not lifted when the drive comes back — only a new scan (F5) clears it.
-3. F5 without the drive — as before: start screen with the error, the result is discarded.
-Recorded in NFR-REL-03, ARC-07, UX-05, plan I3.5, `checklists/deletion.md` 9a–9f.
-
-### Done
-- **Core:** `IVolumeService.ProbeAsync` + `VolumeProbe`; `PathInputNormalizer.GetUncShareRoot`.
-- **Windows:** `VolumeService.ProbeAsync` — `GetDiskFreeSpaceExW` only, 3 s timeout, critical-error windows suppressed.
-- **Presentation:** `VolumeWatch` (poll 5 s while the window is active, probe on activation and before every action, timeout → one retry, sticky "unavailable", `TimeProvider`); `SelectionActionsViewModel` — common gate `CanAct`, pre-check in every action and in `OpenNodeAsync` (Enter/double-click bypassed CanExecute), "volume gone" codes after an action → probe → volume bar instead of the error; `CopyPath` became async; `ApplyDeletionAsync` keeps `Missing` objects when the volume is gone after the operation; `MainViewModel.SetWindowActive`, `WatchRoot`; code 55 → "device not ready".
-- **App:** InfoBar `Results_VolumeUnavailableBar` (Warning, not closable), `MainWindow.Activated`, log event 44; ru-RU / en-US strings.
-
-### Found and fixed during the agent check
-A `subst` drive reports the volume of its target (`Q:` → `C:\`), so the watch probed `C:\` and never fired. The probe now uses the path's own letter when the volume root is on another letter (mounted folders keep their volume root).
-
-### Checks
-| What | Result |
-|---|---|
-| Build | ✅ 0 warnings (Debug, Release) |
-| Tests | ✅ 480/480 (+48: watch, gate, deletion, main window, UNC root, probe) |
-| Coverage | Core 94.8%, Presentation 96.2% (`VolumeWatch` 93.4%) |
-| Agent check in the app (UI Automation, `subst Q:` → `%TEMP%\FsmCheck-<GUID>`, then `subst /d`) | ✅ within 7 s InfoBar shown, all 5 card buttons disabled; after `subst` back — still blocked; log event 44 `NotReady, error 3` |
-| NFR-PERF-04 (`FSM_UI_LAG_PROBE=1`) | ✅ no stall when the InfoBar appears; only the known startup stalls of the window (I2, I7.5) |
-| Manual list `checklists/deletion.md` 9a–9f with a USB drive | ☐ owner |
-
-### Temporary folders, Recycle Bin, system
-- `%TEMP%\FsmCheck-<GUID>` (one file, one folder) created and deleted for each run; `subst` letters created and removed (`subst` list empty after). Nothing went to the Recycle Bin; registry and administrator rights not used.
-
-## Current item: I4.1 Large files (2026-12-04) — awaiting owner confirmation
-
-### Owner decisions (2026-12-04)
-1. No name search — the text filter in the requirement was a mistake (FR-LIST-02, UX-07 updated).
-2. The "Type" column shows the extension until I4.2.
-3. The list size is 1000; the setting comes with the settings window.
-4. A file with hard links is listed once (under the owner name), so the list adds up to the folder size.
-
-### Done
-- **Core:** `FileTree.GetLargestFiles` (depth-first walk with a min-heap of N; in the sort mode a sibling smaller than the current N-th file ends the folder — subtrees are skipped; cancellable), `GetRelativePath`.
-- **Presentation:** `LargeFilesViewModel` (background build with a `CancellationToken`, result applied only if the request and `ModelVersion` match; computed only while the tab is shown; sort and "at least N MB" filter over the built list, units as in the UI; selection as ranges; Enter/double click — "Open"); `ResultsViewModel`: tab flag, `ActivePane.LargeFiles`, a hidden list never drives actions, the list is rebuilt on focus change and after deletion, deletion waits for its build; `IRowSelection` shared by both lists.
-- **App:** `SelectorBar` "Contents | Large files", filter row with "N of M files" and a progress ring, `TableView` (template columns, sorting handled by the view model, menu as in "Contents"); `WinUI.TableView` package referenced (ADR-009), lock files updated; ru-RU / en-US strings.
-- **ScanBench:** `model L` also measures top-1000 (perf.md "Model L").
-
-### Found and fixed during the agent check
-1. Template columns are not sortable by default: header clicks did nothing until `CanSort` + `SortMemberPath` were set.
-2. After a filter or sort the table restored the highlight of rows that were still in the list, while the view model reset the selection: the card (and Del) acted on the open folder, not on the highlighted row. The table now clears its selection whenever the rows are replaced, as `ListView` does in "Contents".
-
-### Checks
-| What | Result |
-|---|---|
-| Build | ✅ 0 warnings (Debug) |
-| Tests | ✅ 502/502 (+22: Core top-N and relative path, view model: build, hidden tab, focus change during build, 1000 limit, sorting, filter, selection, tab switch, open, delete, detach) |
-| Coverage | Core 94.8% (`FileTree.Queries.cs` 97.6%), Presentation 96.0% (`LargeFilesViewModel` 98.2%) |
-| NFR-PERF-06, model L | ✅ top-1000 median 13.9 ms from the root, 113 ms in the other size mode, 5.8 ms from a 1 M-file folder (≤ 200 ms) |
-| Agent check in the app (UI Automation, `%TEMP%\FsmCheck-<GUID>`) | ✅ order, folders, extensions, "6 of 6 files"; Name/Size header sorting; filter 2.5 MB → "3 of 6"; selection → card; Delete → file to the Recycle Bin, list rebuilt; focus `A` → paths relative to `A` |
-| NFR-PERF-04 (`FSM_UI_LAG_PROBE=1`) | ⚠ first showing of the tab 119 + 201 ms (table creation), then 0 pauses; within the 250 ms accepted in I2, optimization — I7.5 (perf.md) |
-| Right-click menu, double click / Enter on a row | ☐ owner (not driven by the agent: they need the mouse/keyboard in the foreground window) |
-
-### Temporary folders, Recycle Bin, system
-- `%TEMP%\FsmCheck-7aa815be-d25e-4a8a-8e3c-eb20f8c50044` (6 files, 3 folders) created and deleted.
-- **Placed in the Recycle Bin (not emptied, nothing restored):** `FsmCheck-7aa815be-d25e-4a8a-8e3c-eb20f8c50044-del.dat` (4 MB, zeros).
-- During the check, keystrokes for the filter box ("2.5 Enter", "Ctrl+A Backspace Enter") went to the app window but not into the box; no action was logged and no window opened. Later steps used UI Automation only.
-
-## Current item: I4.2 File types (2026-12-04) — confirmed by the owner 2026-12-04 (table as is, `iso` → "Other")
-
-### Owner decisions (2026-12-04)
-- Large groups only ("video — 300 GB"), no detail: Video, Audio, Images, Documents, Archives, Programs, System, Other. Disk images, Code, Databases removed.
-- The main source is Windows (`AssocGetPerceivedType`); `categories.json` is only a short correction table where Windows is silent or wrong. FR-LIST-03, ARC-10, plan.md changed with the owner's consent.
-
-### Done
-- **Core:** `FileCategory` (8 values), `FileCategoryClassifier` (order System attribute → corrections → Windows hint → Other; cache per extension; strict JSON loader), `categories.json` v2 (20 corrections + colors of the 8 categories, embedded), `CategoryTotals`; `FileTree.GetFileTotals` (one pass over slots), `GetLargestFiles` with a `FileFilter`, extension id accessors.
-- **Windows:** `PerceivedTypeHint` (`AssocGetPerceivedType`, registry read only).
-- **Presentation:** `CategoriesViewModel` (background build like "Large files", only while shown); `LargeFilesViewModel`: category filter (rebuilds the list), "Type" column = category; `ResultsViewModel.SelectedTab` (three tabs; "Types" hands the actions to the focus); the classifier comes from DI.
-- **App:** "Types" tab, chip "category ×" in "Large files", two-way tab sync, ru-RU / en-US strings (`Category_DiskImages`, `_Code`, `_Databases` removed; "Programs and libraries" → "Programs").
-- **ScanBench:** `model L` also measures "Types", now with the Windows hint as in the app (perf.md).
-- **Corrections:** pdf doc docx xls xlsx ppt pptx odt ods odp rtf epub md djvu → Documents; ts mts m2ts → Video; dll sys → Programs; psd → Images. `iso` is not in the table (Windows does not know it) → "Other". The owner reviews the table (plan.md "Awaiting owner").
-- **Tests:** Presentation tests use a fake Windows hint (`txt` → Documents, as Windows); classifier tests check the order and the corrections (`ts` → Video over the "text" hint, `pdf` → Documents, System attribute over all).
-
-### Checks
-| What | Result |
-|---|---|
-| Build | ✅ 0 warnings (Debug) |
-| Tests | ✅ 528/528 |
-| Coverage | Core 95.2% (`FileCategoryClassifier` 100%) |
-| Model L | ✅ "Types" 21.8 ms, top-1000 of a category 18.6 ms |
-| App by hand, NFR-PERF-04 probe | ☐ not run by the agent; owner |
-
-### Temporary folders, Recycle Bin, system
-- Nothing created on disk, nothing in the Recycle Bin; the registry is only read (`AssocGetPerceivedType`).
-
-## Current item: I4.3 Extensions (2026-12-04) — awaiting owner confirmation
-
-### Done
-- **Presentation:** `ExtensionsViewModel` (background build like "Types", only while shown; rows from `FileTree.GetFileTotals` per extension id: category of the extension and its color, size, count, average; sorting by any column); `LargeFilesViewModel`: extension filter next to the category filter, one at a time (`HasFilter`, `FilterText`, `ClearFilterCommand`); `ResultsViewModel`: fourth tab, click → "Large files" of the extension; `ITableSort` shared by both tables.
-- **App:** "Extensions" tab (`TableView`, click → files), `TableSortBehavior` (was `LargeFilesTableBehavior`), ru-RU / en-US strings.
-- **ux.md UX-07** clarified (no change of meaning): no-extension row, default order, click, one filter at a time.
-- Category column = category of the extension; files with the `System` attribute stay in their extension row, so the sums match the folder.
-
-### Checks
-| What | Result |
-|---|---|
-| Build | ✅ 0 warnings (Debug) |
-| Tests | ✅ 537/537 (+9: sums match the folder at the root and in a subfolder, case, no extension, sorting, hidden tab, filter by extension replaces the category, focus change, detach) |
-| App by hand (tab, sorting, click → files, chip), NFR-PERF-04 probe | ☐ not run by the agent; owner |
-
-### Temporary folders, Recycle Bin, system
-- Nothing created on disk, nothing in the Recycle Bin.
 
 ## Documentation — 2026-12-04 (at the owner's request)
 - Documents shortened by a third, duplicates and history removed; the spec review, I0 spike checklists and the empty reliability stub deleted (available in git).
