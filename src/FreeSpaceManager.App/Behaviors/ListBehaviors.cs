@@ -58,14 +58,19 @@ public static class ListBehaviors
         }
 
         element.SetValue(HookedProperty, value: true);
-        element.DoubleTapped += (s, args) =>
+
+        // A TableView ("Large files") marks double click and Enter as handled by its cells: the behavior must see them anyway.
+        bool handledToo = element is WinUI.TableView.TableView;
+        element.AddHandler(UIElement.DoubleTappedEvent, new DoubleTappedEventHandler(OnDoubleTapped), handledToo);
+        element.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnKeyDown), handledToo);
+    }
+
+    private static void OnDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (Execute(GetActivateCommand((DependencyObject)sender)))
         {
-            if (Execute(GetActivateCommand((DependencyObject)s)))
-            {
-                args.Handled = true;
-            }
-        };
-        element.KeyDown += OnKeyDown;
+            e.Handled = true;
+        }
     }
 
     private static void OnKeyDown(object sender, KeyRoutedEventArgs e)

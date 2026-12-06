@@ -31,7 +31,7 @@
 - `src/FreeSpaceManager.Windows` (CsWin32) — scanners, volumes, shell operations, registry.
 - `src/FreeSpaceManager.Presentation` (`net10.0`) — ViewModels without WinUI types; UI thread, strings, picker, memory compaction — via interfaces (`IUiDispatcher`, `IStringProvider`, `IFolderPicker`, `IMemoryCompactor`), implementations — in App.
 - `src/FreeSpaceManager.App` — WinUI 3: Views, UI service adapters, Win2D renderers, DI.
-- `tests/*.Tests` — Core, Presentation (on service fakes), Windows (integration, only in temp folders). `tests/FreeSpaceManager.App.UiTests` — the running app via UI Automation and real mouse input, only in temp folders, opt-in (`FSM_UI_TESTS=1`).
+- `tests/*.Tests` — Core, Presentation (on service fakes), Windows (integration, only in temp folders). `tests/FreeSpaceManager.App.UiTests` — the running app via UI Automation and real mouse input, only in temp folders (and `<USB drive>\FsmCheck-<GUID>` on the drive given in `FSM_USB_DRIVE`), opt-in (`FSM_UI_TESTS=1`); a vanished volume is simulated with a `subst` letter.
 - `tools/ScanBench` — scanner and model benchmark; `spikes/` — I0 spikes.
 
 Dependencies: `App → Presentation → Core`, `App → Windows → Core`. Win2D — only in App.
