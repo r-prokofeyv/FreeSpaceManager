@@ -46,7 +46,7 @@ public sealed class ExtensionsTests
     {
         var r = await CreateAsync();
 
-        CollectionAssert.AreEqual(new[] { ".bin:750:3:250", ".txt:250:1:250" }, Rows(r));
+        Assert.AreSequenceEqual([".bin:750:3:250", ".txt:250:1:250"], Rows(r));
         var bin = r.Extensions.Items[0];
         Assert.AreEqual(FileCategory.Other, bin.Category);
         Assert.AreEqual("Category_Other", bin.CategoryName);
@@ -64,8 +64,8 @@ public sealed class ExtensionsTests
     {
         var r = await CreateAsync(Mixed());
 
-        CollectionAssert.AreEqual(
-            new[] { ".vhdx:900:1:900", ".iso:601:2:300", ".txt:30:1:30", "Extensions_None:7:1:7" },
+        Assert.AreSequenceEqual(
+            [".vhdx:900:1:900", ".iso:601:2:300", ".txt:30:1:30", "Extensions_None:7:1:7"],
             Rows(r));
         var root = r.Tree.GetInfo(r.Tree.Root);
         Assert.AreEqual(root.Allocated, r.Extensions.Items.Sum(i => i.Size));
@@ -95,7 +95,7 @@ public sealed class ExtensionsTests
 
         r.Extensions.SortBy(ExtensionSortColumn.Extension);
         Assert.IsFalse(r.Extensions.SortDescending);
-        CollectionAssert.AreEqual(new[] { ".iso", ".txt", ".vhdx", "Extensions_None" }, r.Extensions.Items.Select(i => i.Extension).ToArray());
+        Assert.AreSequenceEqual([".iso", ".txt", ".vhdx", "Extensions_None"], r.Extensions.Items.Select(i => i.Extension));
 
         r.Extensions.SortBy(ExtensionSortColumn.Count);
         Assert.IsTrue(r.Extensions.SortDescending);
@@ -126,7 +126,7 @@ public sealed class ExtensionsTests
         r.SelectedTab = DetailsTab.Extensions;
         await r.ExtensionsLoad;
 
-        CollectionAssert.AreEqual(new[] { ".bin:700:2:350" }, Rows(r));
+        Assert.AreSequenceEqual([".bin:700:2:350"], Rows(r));
     }
 
     [TestMethod]
@@ -143,7 +143,7 @@ public sealed class ExtensionsTests
         Assert.IsNull(r.LargeFiles.CategoryFilter);
         Assert.IsTrue(r.LargeFiles.HasFilter);
         Assert.AreEqual(".iso", r.LargeFiles.FilterText);
-        CollectionAssert.AreEqual(new[] { "a.ISO", "b.iso" }, r.LargeFiles.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["a.ISO", "b.iso"], r.LargeFiles.Items.Select(i => i.Name));
         Assert.AreEqual("LargeFiles_SummaryFormat(2|2)", r.LargeFiles.SummaryText);
 
         await r.LargeFiles.SetCategoryFilterAsync(FileCategory.Documents);
@@ -167,7 +167,7 @@ public sealed class ExtensionsTests
         await r.LargeFilesLoad;
 
         Assert.AreEqual("Extensions_None", r.LargeFiles.FilterText);
-        CollectionAssert.AreEqual(new[] { "README" }, r.LargeFiles.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["README"], r.LargeFiles.Items.Select(i => i.Name));
     }
 
     [TestMethod]

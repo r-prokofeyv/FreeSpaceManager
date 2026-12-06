@@ -37,7 +37,7 @@ public sealed class StaThreadTests
         })).ToArray();
         await Task.WhenAll(tasks);
 
-        CollectionAssert.AreEqual(Enumerable.Range(0, 20).ToArray(), order.ToArray());
+        Assert.AreSequenceEqual(Enumerable.Range(0, 20), order);
     }
 
     [TestMethod]

@@ -44,7 +44,7 @@ public sealed class VolumeUnavailableTests
         Assert.HasCount(1, _volumes.ProbedRoots, "activation probes at once");
         _time.Advance(TimeSpan.FromSeconds(10));
         Assert.HasCount(3, _volumes.ProbedRoots);
-        CollectionAssert.AreEqual(new[] { Root, Root, Root }, _volumes.ProbedRoots);
+        Assert.AreSequenceEqual([Root, Root, Root], _volumes.ProbedRoots);
 
         watch.SetWindowActive(false);
         _time.Advance(TimeSpan.FromSeconds(30));
@@ -69,7 +69,7 @@ public sealed class VolumeUnavailableTests
         _time.Advance(TimeSpan.FromSeconds(60));
         watch.SetWindowActive(true);
         Assert.HasCount(probes, _volumes.ProbedRoots);
-        CollectionAssert.AreEqual(new[] { (VolumeStatus.NotReady, 21) }, _fake.Log.VolumeLost);
+        Assert.AreSequenceEqual([(VolumeStatus.NotReady, 21)], _fake.Log.VolumeLost);
     }
 
     [TestMethod]
@@ -87,7 +87,7 @@ public sealed class VolumeUnavailableTests
         _volumes.Probes.Enqueue(_ => Task.FromResult(NoAnswer));
         Assert.IsFalse(await watch.EnsureAvailableAsync());
         Assert.IsTrue(watch.IsUnavailable);
-        CollectionAssert.AreEqual(new[] { (VolumeStatus.Timeout, 0) }, _fake.Log.VolumeLost);
+        Assert.AreSequenceEqual([(VolumeStatus.Timeout, 0)], _fake.Log.VolumeLost);
     }
 
     [TestMethod]
@@ -198,7 +198,7 @@ public sealed class VolumeUnavailableTests
         await r.Actions.OpenCommand.ExecuteAsync(null);
         await r.Actions.CopyPathCommand.ExecuteAsync(null);
 
-        CollectionAssert.AreEqual(new[] { @"D:\Work\z.txt" }, _fake.Shell.Opened);
+        Assert.AreSequenceEqual([@"D:\Work\z.txt"], _fake.Shell.Opened);
         Assert.AreEqual(@"D:\Work\z.txt", _fake.Clipboard.Text);
         Assert.HasCount(2, _volumes.ProbedRoots);
     }
@@ -319,7 +319,7 @@ public sealed class VolumeUnavailableTests
         await r.ContentLoad;
 
         Assert.AreEqual(750, RootSize(r), "z.txt reported recycled; small stays");
-        CollectionAssert.AreEqual(new[] { "big", "small", "empty" }, r.Content.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["big", "small", "empty"], r.Content.Items.Select(i => i.Name));
         Assert.AreEqual("Delete_RecycledFormat(250 B)", r.Actions.DeleteMessage);
         Assert.IsTrue(r.Volume.IsUnavailable);
     }
@@ -351,7 +351,7 @@ public sealed class VolumeUnavailableTests
         vm.SetWindowActive(true);
 
         await vm.ScanPathAsync(@"D:\Work");
-        CollectionAssert.AreEqual(new[] { @"D:\" }, _volumes.ProbedRoots, "probed at once: the window is active");
+        Assert.AreSequenceEqual([@"D:\"], _volumes.ProbedRoots, "probed at once: the window is active");
 
         _volumes.ProbeDefault = Gone;
         _time.Advance(TimeSpan.FromSeconds(5));
@@ -386,6 +386,6 @@ public sealed class VolumeUnavailableTests
         await vm.ScanPathAsync(@"\\server\share\dir");
         vm.SetWindowActive(true);
 
-        CollectionAssert.AreEqual(new[] { @"\\server\share\" }, _volumes.ProbedRoots);
+        Assert.AreSequenceEqual([@"\\server\share\"], _volumes.ProbedRoots);
     }
 }

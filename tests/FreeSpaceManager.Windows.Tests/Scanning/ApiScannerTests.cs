@@ -85,7 +85,7 @@ public sealed class ApiScannerTests
             Assert.AreEqual(expected.Count, root.FileCount);
             Assert.AreEqual(expectedDirs, root.DirCount);
             Assert.AreEqual(expected.Sum(), root.Logical);
-            Assert.IsTrue((root.Flags & NodeTraits.Incomplete) == 0);
+            Assert.IsFalse(root.Flags.HasFlag(NodeTraits.Incomplete));
             Assert.AreEqual(expected.Count, result.Statistics.Files);
             Assert.AreEqual(expectedDirs, result.Statistics.Directories);
         }
@@ -161,7 +161,7 @@ public sealed class ApiScannerTests
 
         Assert.IsFalse(result.Cancelled);
         var loop = result.Tree.GetInfo(Find(result.Tree, @"a\b\loop"));
-        Assert.IsTrue((loop.Flags & NodeTraits.LinkNotFollowed) != 0);
+        Assert.IsTrue(loop.Flags.HasFlag(NodeTraits.LinkNotFollowed));
         Assert.AreEqual(ReparseTags.MountPoint, loop.ReparseTag);
         Assert.AreEqual(0, loop.Allocated);
         Assert.AreEqual(0, result.Tree.GetChildCount(loop.Id));
@@ -206,7 +206,7 @@ public sealed class ApiScannerTests
         Assert.AreEqual(ReparseTags.Symlink, fileLink.ReparseTag);
         Assert.AreEqual(0, fileLink.Logical);
         var dirLink = result.Tree.GetInfo(Find(result.Tree, "dir-link"));
-        Assert.IsTrue((dirLink.Flags & NodeTraits.LinkNotFollowed) != 0);
+        Assert.IsTrue(dirLink.Flags.HasFlag(NodeTraits.LinkNotFollowed));
         Assert.AreEqual(5000, result.Tree.GetInfo(result.Tree.Root).Logical);
     }
 
@@ -234,8 +234,8 @@ public sealed class ApiScannerTests
         var tree = counted.Tree;
         var owner = tree.GetHardLinkOwner(Find(tree, @"z\original.bin"));
         Assert.AreEqual(Path.Combine(temp.Root, "a", "link.bin"), tree.GetFullPath(owner));
-        Assert.IsTrue((tree.GetInfo(Find(tree, @"z\original.bin")).Flags & NodeTraits.HardLinkDup) != 0);
-        Assert.IsTrue((tree.GetInfo(Find(tree, @"m\link2.bin")).Flags & NodeTraits.HardLinkDup) != 0);
+        Assert.IsTrue(tree.GetInfo(Find(tree, @"z\original.bin")).Flags.HasFlag(NodeTraits.HardLinkDup));
+        Assert.IsTrue(tree.GetInfo(Find(tree, @"m\link2.bin")).Flags.HasFlag(NodeTraits.HardLinkDup));
         Assert.AreEqual(51_000, tree.GetInfo(tree.Root).Logical);
         Assert.AreEqual(3, counted.Statistics.HardLinkedFiles);
         Assert.AreEqual(4, counted.Statistics.HardLinkProbes);
@@ -293,7 +293,7 @@ public sealed class ApiScannerTests
         // NTFS compression: the on-disk size from the directory entry is correct, no refinement needed.
         var n = result.Tree.GetInfo(Find(result.Tree, @"c\ntfs.txt"));
         Assert.AreEqual(new FileInfo(ntfs).Length, n.Logical);
-        Assert.IsTrue((n.Attributes & FileAttributeBits.Compressed) != 0);
+        Assert.AreNotEqual(0u, n.Attributes & FileAttributeBits.Compressed);
         Assert.IsGreaterThan(0, n.Allocated);
         Assert.IsLessThan(n.Logical / 2, n.Allocated, "NTFS-compressed allocation");
 
@@ -344,9 +344,9 @@ public sealed class ApiScannerTests
         Assert.AreEqual(1, result.ErrorCount);
         Assert.AreEqual(Path.Combine(temp.Root, "locked"), result.Errors[0].Path);
         Assert.AreEqual(5, result.Errors[0].Win32Error);
-        Assert.IsTrue((result.Tree.GetInfo(Find(result.Tree, "locked")).Flags & NodeTraits.Incomplete) != 0);
+        Assert.IsTrue(result.Tree.GetInfo(Find(result.Tree, "locked")).Flags.HasFlag(NodeTraits.Incomplete));
         Assert.AreEqual(100, result.Tree.GetInfo(Find(result.Tree, "ok")).Logical);
-        Assert.IsTrue((result.Tree.GetInfo(result.Tree.Root).Flags & NodeTraits.Incomplete) == 0);
+        Assert.IsFalse(result.Tree.GetInfo(result.Tree.Root).Flags.HasFlag(NodeTraits.Incomplete));
     }
 
     [TestMethod]
@@ -360,7 +360,7 @@ public sealed class ApiScannerTests
         Assert.IsFalse(result.RootAccessible);
         Assert.AreEqual(1, result.ErrorCount);
         Assert.AreEqual(2, result.Errors[0].Win32Error);
-        Assert.IsTrue((result.Tree.GetInfo(result.Tree.Root).Flags & NodeTraits.Incomplete) != 0);
+        Assert.IsTrue(result.Tree.GetInfo(result.Tree.Root).Flags.HasFlag(NodeTraits.Incomplete));
     }
 
     [TestMethod]
@@ -387,7 +387,7 @@ public sealed class ApiScannerTests
         var result = await ScanAsync(temp.Root, Multi, cts.Token);
 
         Assert.IsTrue(result.Cancelled);
-        Assert.IsTrue((result.Tree.GetInfo(result.Tree.Root).Flags & NodeTraits.Incomplete) != 0);
+        Assert.IsTrue(result.Tree.GetInfo(result.Tree.Root).Flags.HasFlag(NodeTraits.Incomplete));
         Assert.AreEqual(0, result.ErrorCount);
     }
 

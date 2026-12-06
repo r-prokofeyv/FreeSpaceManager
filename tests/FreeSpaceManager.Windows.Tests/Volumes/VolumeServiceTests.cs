@@ -16,7 +16,7 @@ public sealed class VolumeServiceTests
     public void GetVolumeRoots_ContainsSystemDrive()
     {
         var roots = new VolumeService().GetVolumeRoots();
-        CollectionAssert.Contains(roots.ToList(), SystemRoot.ToUpperInvariant());
+        Assert.Contains(SystemRoot.ToUpperInvariant(), roots);
     }
 
     [TestMethod]
@@ -114,7 +114,7 @@ public sealed class VolumeServiceTests
         char? missing = Enumerable.Range('A', 26).Select(c => (char)c).Cast<char?>().FirstOrDefault(c => !roots.Contains($"{c}:\\"));
         if (missing is { } letter)
         {
-            CollectionAssert.DoesNotContain(new[] { DriveKind.Fixed, DriveKind.Removable, DriveKind.Network }, service.GetDriveKind($"{letter}:\\"));
+            Assert.DoesNotContain(service.GetDriveKind($"{letter}:\\"), [DriveKind.Fixed, DriveKind.Removable, DriveKind.Network]);
         }
     }
 }

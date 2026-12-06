@@ -29,7 +29,7 @@ public sealed class LargeFilesTests
     {
         var r = await CreateAsync();
 
-        CollectionAssert.AreEqual(new[] { "a.bin", "z.txt", "c.bin", "b.bin" }, Names(r));
+        Assert.AreSequenceEqual(["a.bin", "z.txt", "c.bin", "b.bin"], Names(r));
         var c = r.LargeFiles.Items[2];
         Assert.AreEqual(@"big\sub", c.Path);
         Assert.AreEqual("Category_Other", c.Type);
@@ -54,7 +54,7 @@ public sealed class LargeFilesTests
         r.IsLargeFilesTab = true;
         await r.LargeFilesLoad;
 
-        CollectionAssert.AreEqual(new[] { "a.bin", "c.bin" }, Names(r));
+        Assert.AreSequenceEqual(["a.bin", "c.bin"], Names(r));
         Assert.AreEqual("sub", r.LargeFiles.Items[1].Path);
     }
 
@@ -70,7 +70,7 @@ public sealed class LargeFilesTests
         await first;
         await r.LargeFilesLoad;
 
-        CollectionAssert.AreEqual(new[] { "b.bin" }, Names(r));
+        Assert.AreSequenceEqual(["b.bin"], Names(r));
         Assert.AreEqual(Trees.Find(r.Tree, "small"), r.LargeFiles.Focus);
     }
 
@@ -102,27 +102,27 @@ public sealed class LargeFilesTests
         var list = r.LargeFiles;
 
         list.SortBy(LargeFileSortColumn.Name);
-        CollectionAssert.AreEqual(new[] { "a.bin", "b.bin", "c.bin", "z.txt" }, Names(r));
+        Assert.AreSequenceEqual(["a.bin", "b.bin", "c.bin", "z.txt"], Names(r));
         Assert.IsFalse(list.SortDescending);
 
         list.SortBy(LargeFileSortColumn.Name);
-        CollectionAssert.AreEqual(new[] { "z.txt", "c.bin", "b.bin", "a.bin" }, Names(r));
+        Assert.AreSequenceEqual(["z.txt", "c.bin", "b.bin", "a.bin"], Names(r));
 
         list.SortBy(LargeFileSortColumn.Path);
-        CollectionAssert.AreEqual(new[] { "z.txt", "a.bin", "c.bin", "b.bin" }, Names(r)); // "", big, big\sub, small
+        Assert.AreSequenceEqual(["z.txt", "a.bin", "c.bin", "b.bin"], Names(r)); // "", big, big\sub, small
 
         list.SortBy(LargeFileSortColumn.Type);
-        CollectionAssert.AreEqual(new[] { "z.txt", "a.bin", "c.bin", "b.bin" }, Names(r)); // Documents < Other; ties keep size order
+        Assert.AreSequenceEqual(["z.txt", "a.bin", "c.bin", "b.bin"], Names(r)); // Documents < Other; ties keep size order
 
         list.SortBy(LargeFileSortColumn.Modified);
         Assert.IsTrue(list.SortDescending);
-        CollectionAssert.AreEqual(new[] { "c.bin", "a.bin", "b.bin", "z.txt" }, Names(r));
+        Assert.AreSequenceEqual(["c.bin", "a.bin", "b.bin", "z.txt"], Names(r));
 
         list.SortBy(LargeFileSortColumn.Size);
-        CollectionAssert.AreEqual(new[] { "a.bin", "z.txt", "c.bin", "b.bin" }, Names(r));
+        Assert.AreSequenceEqual(["a.bin", "z.txt", "c.bin", "b.bin"], Names(r));
         list.SortBy(LargeFileSortColumn.Size);
-        CollectionAssert.AreEqual(new[] { "b.bin", "c.bin", "z.txt", "a.bin" }, Names(r));
-        CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, r.LargeFiles.Items.Select(i => i.Index).ToArray());
+        Assert.AreSequenceEqual(["b.bin", "c.bin", "z.txt", "a.bin"], Names(r));
+        Assert.AreSequenceEqual([0, 1, 2, 3], r.LargeFiles.Items.Select(i => i.Index));
     }
 
     [TestMethod]
@@ -132,7 +132,7 @@ public sealed class LargeFilesTests
         var r = await CreateAsync();
 
         r.LargeFiles.MinSizeMegabytes = 0.0002; // 0.0002 × 1024² = 209.7 → at least 210 bytes
-        CollectionAssert.AreEqual(new[] { "a.bin", "z.txt" }, Names(r));
+        Assert.AreSequenceEqual(["a.bin", "z.txt"], Names(r));
         Assert.AreEqual("LargeFiles_SummaryFormat(2|4)", r.LargeFiles.SummaryText);
 
         r.LargeFiles.MinSizeMegabytes = 1;
@@ -154,17 +154,17 @@ public sealed class LargeFilesTests
 
         r.LargeFiles.SetSelectedRanges([(2, 3), (0, 0)]);
 
-        CollectionAssert.AreEqual(new[] { "a.bin", "c.bin", "b.bin" }, r.LargeFiles.SelectedRows.Select(x => x.Name).ToArray());
-        CollectionAssert.AreEqual(r.LargeFiles.SelectedRows.Select(x => x.Id).ToArray(), r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual(["a.bin", "c.bin", "b.bin"], r.LargeFiles.SelectedRows.Select(x => x.Name));
+        Assert.AreSequenceEqual(r.LargeFiles.SelectedRows.Select(x => x.Id), r.Actions.Selection);
 
         r.LargeFiles.MinSizeMegabytes = 0.0002;
         Assert.IsEmpty(r.LargeFiles.SelectedRows);
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
 
         r.LargeFiles.SetSelectedRanges([(0, 0)]);
         r.IsLargeFilesTab = false; // a hidden list must not drive Del
         Assert.AreEqual(ActivePane.Content, r.ActivePane);
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
 
         r.IsLargeFilesTab = true;
         Assert.AreEqual(ActivePane.LargeFiles, r.ActivePane);
@@ -193,7 +193,7 @@ public sealed class LargeFilesTests
         r.LargeFiles.ActivateSelectedCommand.Execute(null);
         await r.LargeFiles.LastActivation;
 
-        CollectionAssert.AreEqual(new[] { @"D:\Work\big\sub\c.bin" }, _fake.Shell.Opened);
+        Assert.AreSequenceEqual([@"D:\Work\big\sub\c.bin"], _fake.Shell.Opened);
     }
 
     [TestMethod]
@@ -208,10 +208,10 @@ public sealed class LargeFilesTests
         await r.Actions.DeleteAsync();
         await r.LargeFilesLoad;
 
-        CollectionAssert.AreEqual(new[] { @"D:\Work\big\a.bin", @"D:\Work\big\sub\c.bin" }, _fake.Shell.Deletes[0].ToArray());
-        CollectionAssert.AreEqual(new[] { "z.txt", "b.bin" }, Names(r));
+        Assert.AreSequenceEqual([@"D:\Work\big\a.bin", @"D:\Work\big\sub\c.bin"], _fake.Shell.Deletes[0]);
+        Assert.AreSequenceEqual(["z.txt", "b.bin"], Names(r));
         Assert.AreEqual("LargeFiles_SummaryFormat(2|2)", r.LargeFiles.SummaryText);
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
     }
 
     [TestMethod]

@@ -353,7 +353,7 @@ internal sealed class AppSession : IDisposable
         var ownedDialogs = _window
             .FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window))
             .Cast<AutomationElement>();
-        return processWindows.Concat(ownedDialogs).ToList();
+        return [.. processWindows, .. ownedDialogs];
     }
 
     /// <summary>For a failure message: what windows the app has and what is in them.</summary>
