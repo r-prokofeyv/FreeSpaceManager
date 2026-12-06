@@ -306,7 +306,7 @@ public sealed class MainViewModelTests
         vm.Start.PathText = @"%SystemDrive%\Data";
         await vm.Start.SubmitPathAsync();
         Assert.IsFalse(vm.Start.HasError);
-        Assert.AreEqual(1, _scanner.Targets.Count);
+        Assert.HasCount(1, _scanner.Targets);
     }
 
     [TestMethod]

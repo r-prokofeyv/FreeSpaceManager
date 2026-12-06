@@ -17,7 +17,7 @@ public sealed class ExplorerSelectionTests
 
         Assert.HasCount(1, groups);
         Assert.AreEqual(@"C:\Work", groups[0].Folder);
-        CollectionAssert.AreEqual(new[] { @"C:\Work\a.txt" }, groups[0].Items.ToArray());
+        Assert.AreSequenceEqual([@"C:\Work\a.txt"], groups[0].Items);
     }
 
     [TestMethod]
@@ -27,7 +27,7 @@ public sealed class ExplorerSelectionTests
         var groups = ExplorerSelection.Group([@"C:\Work\b", @"C:\Work\a.txt", @"C:\Work\c\"]);
 
         Assert.HasCount(1, groups);
-        CollectionAssert.AreEqual(new[] { @"C:\Work\b", @"C:\Work\a.txt", @"C:\Work\c\" }, groups[0].Items.ToArray());
+        Assert.AreSequenceEqual([@"C:\Work\b", @"C:\Work\a.txt", @"C:\Work\c\"], groups[0].Items);
     }
 
     [TestMethod]
@@ -54,7 +54,7 @@ public sealed class ExplorerSelectionTests
 
         Assert.HasCount(2, groups);
         Assert.AreEqual(@"C:\Work", groups[0].Folder, "the first spelling of the folder is kept");
-        CollectionAssert.AreEqual(new[] { @"C:\Work\a", @"c:\work\b" }, groups[0].Items.ToArray(), "paths keep their own spelling");
+        Assert.AreSequenceEqual([@"C:\Work\a", @"c:\work\b"], groups[0].Items, "paths keep their own spelling");
         Assert.AreEqual(@"D:\", groups[1].Folder);
     }
 
@@ -69,7 +69,7 @@ public sealed class ExplorerSelectionTests
 
         Assert.HasCount(2, groups);
         Assert.IsNull(groups[0].Folder);
-        CollectionAssert.AreEqual(new[] { root }, groups[0].Items.ToArray());
+        Assert.AreSequenceEqual([root], groups[0].Items);
         Assert.AreEqual(@"C:\", groups[1].Folder);
     }
 

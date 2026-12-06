@@ -64,7 +64,7 @@ public sealed class DeletionTests
         var result = c.Build(p => p.StartsWith(@"C:\t\Dir", StringComparison.Ordinal));
 
         Assert.AreEqual(DeleteOutcome.NotDeleted, result.Items[0].Outcome);
-        CollectionAssert.AreEqual(new[] { "a.txt", @"sub\b.txt" }, result.Items[0].Nested.ToArray());
+        Assert.AreSequenceEqual(["a.txt", @"sub\b.txt"], result.Items[0].Nested);
         Assert.AreEqual(DeleteOutcome.Missing, result.Items[1].Outcome);
         Assert.IsTrue(result.Unattributed);
     }
