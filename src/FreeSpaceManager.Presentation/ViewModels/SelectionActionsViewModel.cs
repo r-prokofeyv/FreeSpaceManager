@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using FreeSpaceManager.Core;
-using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Shell;
 using FreeSpaceManager.Presentation.Services;
@@ -56,6 +55,15 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     [ObservableProperty]
     public partial string Glyph { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// The card shows what is under the chart pointer, not the selection (UX-02 "Under cursor / Selection"); the buttons still
+    /// act on the selection.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsUnderCursor { get; private set; }
+
+    private ChartHover? _hover;
+
     [ObservableProperty]
     public partial string ActionErrorMessage { get; private set; } = string.Empty;
 
@@ -91,6 +99,14 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         var tree = Tree;
         DeleteHint = tree.IsValid(tree.Root) && selection.Contains(tree.Root) ? _display.Strings.GetString("Delete_RootHint") : string.Empty;
         NotifyCommands();
+    }
+
+    /// <summary>The chart pointer is over <paramref name="hover"/>, or left the chart (<see langword="null"/>) — FR-VIZ-03.</summary>
+    internal void ShowHover(ChartHover? hover)
+    {
+        _hover = hover;
+        IsUnderCursor = hover is not null;
+        UpdateCard();
     }
 
     partial void OnIsDeletingChanged(bool value) => NotifyCommands();
@@ -467,6 +483,14 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
     private void UpdateCard()
     {
+        if (_hover is { } hover)
+        {
+            Title = hover.Title;
+            Details = hover.Details;
+            Glyph = hover.Glyph;
+            return;
+        }
+
         var tree = Tree;
         var valid = Selection.Where(tree.IsValid).ToList();
         if (valid.Count == 0)
@@ -482,22 +506,9 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
         {
             var id = valid[0];
             var info = tree.GetInfo(id);
-            Title = id == tree.Root ? tree.RootPath : NodeVisuals.Name(tree, id, info.Flags, strings);
+            Title = NodeVisuals.Title(tree, id, info.Flags, strings);
             Glyph = NodeVisuals.Glyph(info.Flags);
-            // "size · N files · date"; an unknown date is not shown.
-            var parts = new List<string> { _display.Size(_size(info)) };
-            if (info.IsDirectory)
-            {
-                parts.Add(strings.Format("Focus_FilesFormat", _display.Count(info.FileCount)));
-            }
-
-            string date = DisplayFormat.ShortDate(info.LastWrite, _display.Culture);
-            if (date.Length > 0)
-            {
-                parts.Add(date);
-            }
-
-            Details = string.Join(" · ", parts);
+            Details = _display.Details(_size(info), info.IsDirectory ? info.FileCount : -1, info.LastWrite);
             return;
         }
 

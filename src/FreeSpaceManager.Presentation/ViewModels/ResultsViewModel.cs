@@ -44,7 +44,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         LargeFiles.SelectedRowsChanged += (_, _) => UpdateSelection();
         Categories = new CategoriesViewModel(Tree, display, classifier, SizeMode.Allocated, ShowCategoryFiles);
         Extensions = new ExtensionsViewModel(Tree, display, classifier, SizeMode.Allocated, ShowExtensionFiles);
-        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated);
+        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, hover => Actions.ShowHover(hover)); // "Under cursor" card (UX-02)
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
 

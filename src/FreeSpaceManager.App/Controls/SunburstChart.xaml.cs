@@ -13,6 +13,9 @@ using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+
+using Windows.Foundation;
 
 namespace FreeSpaceManager.App.Controls;
 
@@ -20,7 +23,9 @@ namespace FreeSpaceManager.App.Controls;
 /// Sunburst control (FR-VIZ-01, ARC-09): the static rings of the current layout are drawn once into a
 /// <see cref="CanvasCommandList"/> (rebuilt on a new layout, size, theme or device); a frame only replays it.
 /// <c>FSM_FRAME_PROBE=1</c> draws the frame and scene times in the corner (NFR-PERF-05, Release builds too).
-/// Code-behind is rendering only (AGENTS.md); interaction comes with I5.2–I5.5.
+/// Hover (FR-VIZ-03): the pointer is hit-tested (ARC-08) and handed to <see cref="ChartViewModel"/>; the highlight is drawn on
+/// top of the replayed scene, so a hover frame costs a replay plus a few geometries (NFR-PERF-05).
+/// Code-behind is rendering and pointer events only (fsm-code); clicks, menu and keys come with I5.3–I5.5.
 /// </summary>
 public sealed partial class SunburstChart : UserControl
 {
@@ -34,6 +39,11 @@ public sealed partial class SunburstChart : UserControl
 
     private static readonly bool FrameProbe = Environment.GetEnvironmentVariable(FrameProbeVariable) == "1";
 
+    /// <summary>Tooltip offset from the pointer, DIP.</summary>
+    private const double TipOffset = 16;
+
+    private readonly int[] _path = new int[SunburstOptions.MaxRings];
+    private Point _pointer;
     private CanvasCommandList? _scene;
     private double _sceneMs;
     private double _frameMs;
@@ -79,10 +89,77 @@ public sealed partial class SunburstChart : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ChartViewModel.Layout))
+        switch (e.PropertyName)
         {
-            Reset();
+            case nameof(ChartViewModel.Layout):
+                Reset();
+                break;
+            case nameof(ChartViewModel.HoveredIndex):
+                Canvas.Invalidate(); // only the overlay changes: the scene is replayed
+                break;
+            case nameof(ChartViewModel.Hover):
+                UpdateTip();
+                break;
+            default:
+                break; // other properties do not change the picture
         }
+    }
+
+    private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        var model = ViewModel;
+        if (model is null)
+        {
+            return;
+        }
+
+        _pointer = e.GetCurrentPoint(Canvas).Position;
+        model.HoverAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), _pointer.X, _pointer.Y));
+        PlaceTip();
+    }
+
+    private void OnPointerLeft(object sender, PointerRoutedEventArgs e) => ViewModel?.ClearHover();
+
+    private void UpdateTip()
+    {
+        if (ViewModel?.Hover is not { } hover)
+        {
+            HoverTip.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        HoverTipTitle.Text = hover.Title;
+        HoverTipDetails.Text = hover.Details;
+        HoverTip.Visibility = Visibility.Visible;
+        PlaceTip();
+    }
+
+    private void OnHoverTipSizeChanged(object sender, SizeChangedEventArgs e) => PlaceTip();
+
+    /// <summary>Below and to the right of the pointer; flipped to the other side where it would leave the control.</summary>
+    private void PlaceTip()
+    {
+        if (HoverTip.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        double width = HoverTip.ActualWidth;
+        double height = HoverTip.ActualHeight;
+        double x = _pointer.X + TipOffset;
+        double y = _pointer.Y + TipOffset;
+        if (x + width > ActualWidth)
+        {
+            x = _pointer.X - TipOffset - width;
+        }
+
+        if (y + height > ActualHeight)
+        {
+            y = _pointer.Y - TipOffset - height;
+        }
+
+        HoverTipShift.X = Math.Max(0, x);
+        HoverTipShift.Y = Math.Max(0, y);
     }
 
     /// <summary>The scene is out of date: drop it, place the center and redraw.</summary>
@@ -121,10 +198,12 @@ public sealed partial class SunburstChart : UserControl
         }
 
         bool rebuilt = false;
+        var geometry = CurrentGeometry();
+        var palette = ChartPalette.For(ActualTheme == ElementTheme.Dark);
         if (_scene is null)
         {
             var layout = model.Layout;
-            _scene = SunburstRenderer.Render(sender, layout, model, CurrentGeometry(), ChartPalette.For(ActualTheme == ElementTheme.Dark), sender.Dpi / 96f);
+            _scene = SunburstRenderer.Render(sender, layout, model, geometry, palette, sender.Dpi / 96f);
             _sceneMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             _sceneSegments = layout.Count;
             rebuilt = true;
@@ -132,6 +211,7 @@ public sealed partial class SunburstChart : UserControl
 
         var ds = args.DrawingSession;
         ds.DrawImage(_scene);
+        DrawHover(ds, model, geometry, palette);
         if (FrameProbe)
         {
             if (rebuilt)
@@ -146,6 +226,20 @@ public sealed partial class SunburstChart : UserControl
 
             DrawProbe(ds);
         }
+    }
+
+    /// <summary>The hovered segment and its path to the center, or the center circle (FR-VIZ-03).</summary>
+    private void DrawHover(CanvasDrawingSession ds, ChartViewModel model, SunburstGeometry geometry, ChartPalette palette)
+    {
+        int hovered = model.HoveredIndex;
+        if (hovered == SunburstHitTest.None)
+        {
+            return;
+        }
+
+        var layout = model.Layout;
+        int count = hovered == SunburstHitTest.Center ? 0 : SunburstHighlight.PathToCenter(layout, hovered, _path);
+        SunburstRenderer.DrawHover(ds, layout, geometry, palette, hovered, _path.AsSpan(0, count));
     }
 
     private void DrawProbe(CanvasDrawingSession ds)

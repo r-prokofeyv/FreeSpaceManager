@@ -33,9 +33,17 @@ public sealed class ChartPalette
         Outline = outline;
     }
 
-    public static ChartPalette Light { get; } = new(0xFFFFFFFF, 0xFFB4B4B4, 0x80808080, 0x50000000, 0xFF5A5A5A, 0xFF606060);
+    public static ChartPalette Light { get; } = new(0xFFFFFFFF, 0xFFB4B4B4, 0x80808080, 0x50000000, 0xFF5A5A5A, 0xFF606060)
+    {
+        HoverVeil = 0x59FFFFFF,
+        HoverOutline = 0xE6000000,
+    };
 
-    public static ChartPalette Dark { get; } = new(0xFF202020, 0xFF6A6A6A, 0x80808080, 0x60FFFFFF, 0xFF3C3C3C, 0xFFB0B0B0);
+    public static ChartPalette Dark { get; } = new(0xFF202020, 0xFF6A6A6A, 0x80808080, 0x60FFFFFF, 0xFF3C3C3C, 0xFFB0B0B0)
+    {
+        HoverVeil = 0x40FFFFFF,
+        HoverOutline = 0xF0FFFFFF,
+    };
 
     /// <summary>"N small items" fill (UX-06: 50% gray).</summary>
     public uint SmallItems { get; }
@@ -48,6 +56,12 @@ public sealed class ChartPalette
 
     /// <summary>Dashed outline of incomplete and not-downloaded cloud folders (UX-06).</summary>
     public uint Outline { get; }
+
+    /// <summary>Veil over the hovered segment (FR-VIZ-03): lighter on both themes.</summary>
+    public uint HoverVeil { get; private init; }
+
+    /// <summary>Outline of the hovered segment and of its path to the center (FR-VIZ-03): the text color of the theme.</summary>
+    public uint HoverOutline { get; private init; }
 
     public static ChartPalette For(bool dark) => dark ? Dark : Light;
 

@@ -114,7 +114,7 @@ Children with angle < 1° (setting 0.5–3°) are merged into an "N small items"
 - AC1: A folder with 100,000 small files: its layout fits NFR-PERF-06 — an in-memory test, no such folder is created on disk (owner, 2026-12-06).
 
 ### FR-VIZ-03 Hover (P1)
-Hover highlights the segment and the path to the center, shows a tooltip (name, size, % of focus, % of root, file count) and updates the "Under cursor" card. Hovering a list row highlights the corresponding segment.
+Hover highlights the segment and the path to the center, shows a tooltip (name, size, file count, date; no percentages — owner, 2026-12-06) and updates the "Under cursor" card. Hovering a list row highlights the corresponding segment.
 - AC1: Response fits in one frame (hit-test is math, ARC-08).
 
 ### FR-VIZ-04 Navigation (P1)

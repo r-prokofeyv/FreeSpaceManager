@@ -12,7 +12,11 @@
             AutomationProperties.AutomationId="SunburstCanvas"
             ClearColor="#00000000"
             CreateResources="OnCreateResources"
-            Draw="OnDraw" />
+            Draw="OnDraw"
+            PointerCanceled="OnPointerLeft"
+            PointerCaptureLost="OnPointerLeft"
+            PointerExited="OnPointerLeft"
+            PointerMoved="OnPointerMoved" />
         <!-- A square inside the center circle (the chart is centered in the control, SunburstGeometry.Fit); the text is centered
              in it and only scaled down (a Viewbox alone keeps it top-left). -->
         <Grid
@@ -24,5 +28,38 @@
                 <ContentPresenter x:Name="CenterHost" Content="{x:Bind CenterContent, Mode=OneWay}" />
             </Viewbox>
         </Grid>
+        <!-- Tooltip at the cursor (FR-VIZ-03, UX-02): follows the pointer, so it is placed by code, not by ToolTipService. -->
+        <Border
+            x:Name="HoverTip"
+            MaxWidth="320"
+            Padding="8,5,8,7"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            AutomationProperties.AutomationId="ChartToolTip"
+            Background="{ThemeResource ToolTipBackground}"
+            BorderBrush="{ThemeResource ToolTipBorderBrush}"
+            BorderThickness="{ThemeResource ToolTipBorderThemeThickness}"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
+            IsHitTestVisible="False"
+            SizeChanged="OnHoverTipSizeChanged"
+            Visibility="Collapsed">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="HoverTipShift" />
+            </Border.RenderTransform>
+            <StackPanel>
+                <TextBlock
+                    x:Name="HoverTipTitle"
+                    AutomationProperties.AutomationId="ChartToolTipTitle"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource ToolTipForeground}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    x:Name="HoverTipDetails"
+                    AutomationProperties.AutomationId="ChartToolTipDetails"
+                    Foreground="{ThemeResource ToolTipForeground}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>
