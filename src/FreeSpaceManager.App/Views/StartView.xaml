@@ -12,6 +12,7 @@
             <TextBlock x:Uid="Start_Title" Style="{StaticResource SubtitleTextBlockStyle}" />
 
             <InfoBar
+                AutomationProperties.AutomationId="StartErrorBar"
                 Severity="Error"
                 IsOpen="{x:Bind ViewModel.HasError, Mode=TwoWay}"
                 Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />

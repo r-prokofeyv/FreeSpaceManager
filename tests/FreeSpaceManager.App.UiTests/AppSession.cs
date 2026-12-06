@@ -1,11 +1,13 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using System.Windows.Automation;
 
 namespace FreeSpaceManager.App.UiTests;
 
 /// <summary>
-/// The built app running on its own temporary folder <c>%TEMP%\FsmTest-&lt;GUID&gt;</c> (FR-INT-01: the path is an argument).
-/// Nothing is deleted through the app; the folder is removed in <see cref="Dispose"/>.
+/// The built app scanning a test folder (FR-INT-01: the path is an argument). Owns the folder when created from file names
+/// (<c>%TEMP%\FsmTest-&lt;GUID&gt;</c>, removed in <see cref="Dispose"/>); otherwise the test owns its <see cref="TestFolder"/>.
 /// </summary>
 internal sealed class AppSession : IDisposable
 {
@@ -13,6 +15,13 @@ internal sealed class AppSession : IDisposable
     public const string ContentList = "ContentList";
     public const string FolderTree = "FolderTree";
     public const string LargeFilesList = "LargeFilesList";
+    public const string ExtensionsList = "ExtensionsList";
+
+    /// <summary>The five buttons of the "Selected" card (UX-02).</summary>
+    public static readonly string[] CardButtons = ["CardOpen", "CardShowInExplorer", "CardCopyPath", "CardProperties", "CardDelete"];
+
+    /// <summary>The five items of the object menu of "Contents" (FR-VIZ-08).</summary>
+    public static readonly string[] ContentMenuItems = ["ContentMenuOpen", "ContentMenuShowInExplorer", "ContentMenuCopyPath", "ContentMenuDelete", "ContentMenuProperties"];
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
     private static readonly string[] DeleteItems = ["ContentMenuDelete", "TreeMenuDelete", "LargeFilesMenuDelete"];
@@ -21,21 +30,29 @@ internal sealed class AppSession : IDisposable
         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem));
 
-    private readonly string _folder = Path.Combine(Path.GetTempPath(), "FsmTest-" + Guid.NewGuid().ToString("D"));
+    private readonly string? _ownFolder;
     private readonly Process _process;
     private readonly AutomationElement _window;
 
     /// <param name="files">File names; each next file is smaller, so "Contents" shows them in this order.</param>
     public AppSession(params string[] files)
+        : this(CreateOwnFolder(files), ownsFolder: true)
     {
-        Mouse.UsePhysicalPixels();
-        Directory.CreateDirectory(Path.Combine(_folder, Subfolder));
-        for (int i = 0; i < files.Length; i++)
+        foreach (string file in files)
         {
-            File.WriteAllBytes(Path.Combine(_folder, files[i]), new byte[(files.Length - i) * 100_000]);
+            Row(ContentList, file);
         }
+    }
 
-        _process = Process.Start(new ProcessStartInfo(FindExe(), [_folder]) { UseShellExecute = false })!;
+    /// <param name="scanPath">What the app scans: a <see cref="TestFolder"/> path (local, UNC or on a removable drive).</param>
+    public static AppSession Scan(string scanPath) => new(scanPath, ownsFolder: false);
+
+    private AppSession(string scanPath, bool ownsFolder)
+    {
+        RequireUiTests();
+        Mouse.UsePhysicalPixels();
+        _ownFolder = ownsFolder ? scanPath : null;
+        _process = Process.Start(new ProcessStartInfo(FindExe(), [scanPath]) { UseShellExecute = false })!;
         try
         {
             _window = WaitFor(
@@ -43,11 +60,8 @@ internal sealed class AppSession : IDisposable
                     TreeScope.Children,
                     new PropertyCondition(AutomationElement.ProcessIdProperty, _process.Id)),
                 "main window");
-            Mouse.BringToTop(_window.Current.NativeWindowHandle);
-            foreach (string file in files)
-            {
-                Row(ContentList, file);
-            }
+            WaitFor(() => Find(ContentList), "results screen");
+            BringToTop();
         }
         catch
         {
@@ -56,10 +70,89 @@ internal sealed class AppSession : IDisposable
         }
     }
 
+    /// <summary>UI tests need an interactive desktop and move the mouse: opt-in.</summary>
+    public static void RequireUiTests()
+    {
+        if (Environment.GetEnvironmentVariable("FSM_UI_TESTS") != "1")
+        {
+            Assert.Inconclusive("UI tests need an interactive desktop and move the mouse: set FSM_UI_TESTS=1.");
+        }
+    }
+
     /// <summary>Title of the "Selected" card: what the file actions apply to.</summary>
     public string CardTitle => ById("SelectionTitle").Current.Name;
 
+    /// <summary>Chart center (UX-06): the current folder, its size and file count.</summary>
+    public string FocusName => ById("FocusName").Current.Name;
+
+    public string FocusSize => ById("FocusSize").Current.Name;
+
+    public string FocusFiles => ById("FocusFiles").Current.Name;
+
     public bool IsSelected(string file, string list = ContentList) => ((SelectionItemPattern)Row(list, file).GetCurrentPattern(SelectionItemPattern.Pattern)).Current.IsSelected;
+
+    /// <summary>The row is in the list right now (no waiting).</summary>
+    public bool HasRow(string list, string name) => FindRow(list, name) is not null;
+
+    /// <summary>Waits until the row leaves the list.</summary>
+    public void WaitRowGone(string list, string name) => WaitFor(() => FindRow(list, name) is null ? _window : null, $"row {name} gone from {list}");
+
+    /// <summary>Accessible name of a row: "name, size, …" (NFR-A11Y-01).</summary>
+    public string RowText(string list, string name) => Row(list, name).Current.Name;
+
+    /// <summary>Names of the rows the list has realized, top to bottom.</summary>
+    public IReadOnlyList<string> RowNames(string list) =>
+    [
+        .. ById(list).FindAll(TreeScope.Descendants, RowCondition).Cast<AutomationElement>()
+            .OrderBy(row => row.Current.BoundingRectangle.Top)
+            .Select(row => row.Current.Name),
+    ];
+
+    /// <summary>An element with this AutomationId is shown right now: a closed InfoBar or a collapsed control is not in the tree.</summary>
+    public bool IsShown(string automationId) => Find(automationId) is not null;
+
+    public void WaitShown(string automationId, TimeSpan timeout) => WaitFor(() => Find(automationId), automationId, timeout);
+
+    public void WaitHidden(string automationId) => WaitFor(() => Find(automationId) is null ? _window : null, automationId + " hidden");
+
+    public bool IsEnabled(string automationId) => ById(automationId).Current.IsEnabled;
+
+    public string HelpText(string automationId) => ById(automationId).Current.HelpText;
+
+    /// <summary>Texts inside an element (an InfoBar, a button with a label), joined with ", ".</summary>
+    public string Texts(string automationId) => TextsOf(ById(automationId));
+
+    /// <summary>
+    /// Rows of the list as the user reads them, top to bottom: the texts of their cells joined with ", " (a table row is
+    /// named "Row N", so its cells are read).
+    /// </summary>
+    public IReadOnlyList<string> RowTexts(string list) =>
+    [
+        .. ById(list).FindAll(TreeScope.Descendants, RowCondition).Cast<AutomationElement>()
+            .Where(row => !row.Current.IsOffscreen)
+            .OrderBy(row => row.Current.BoundingRectangle.Top)
+            .Select(TextsOf),
+    ];
+
+    private static string TextsOf(AutomationElement element) => string.Join(
+        ", ",
+        element.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text))
+            .Cast<AutomationElement>().Select(text => text.Current.Name).Where(name => name.Length > 0));
+
+    /// <summary>Invokes an item of the open context menu (it lives in a popup window of the process).</summary>
+    public void InvokeMenuItem(string automationId)
+    {
+        var item = WaitFor(() => InAppWindows(new PropertyCondition(AutomationElement.AutomationIdProperty, automationId)), automationId);
+        ((InvokePattern)item.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        Settle();
+    }
+
+    /// <summary>Invokes a button through UI Automation: works when the window is in the background too.</summary>
+    public void Invoke(string automationId)
+    {
+        ((InvokePattern)ById(automationId).GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        Settle();
+    }
 
     public void Click(string file, string list = ContentList)
     {
@@ -68,17 +161,54 @@ internal sealed class AppSession : IDisposable
         Settle();
     }
 
-    public void ControlClick(string file)
+    /// <summary>
+    /// A single click first (it may only activate the window, and then the double click is not recognized), then a quick
+    /// double click on the same point.
+    /// </summary>
+    public void DoubleClick(string file, string list = ContentList)
+    {
+        Click(file, list);
+        PointAt(list, file);
+        Mouse.LeftClick();
+        Thread.Sleep(30);
+        Mouse.LeftClick();
+        Settle();
+    }
+
+    public void ControlClick(string file, string list = ContentList)
     {
         Mouse.KeyDown(Mouse.Control);
         try
         {
-            Click(file);
+            Click(file, list);
         }
         finally
         {
             Mouse.KeyRelease(Mouse.Control);
         }
+    }
+
+    /// <summary>
+    /// Clicks the header of column <paramref name="column"/> (0-based) of a table (sorting, FR-LIST-02, FR-LIST-04). The headers
+    /// of a TableView are not in the UI Automation tree: the click goes just above the column's cell in the first row.
+    /// </summary>
+    public void ClickHeader(string list, int column)
+    {
+        var firstRow = WaitFor(
+            () => ById(list).FindAll(TreeScope.Descendants, RowCondition).Cast<AutomationElement>()
+                .Where(row => !row.Current.IsOffscreen)
+                .OrderBy(row => row.Current.BoundingRectangle.Top)
+                .FirstOrDefault(),
+            "first row of " + list);
+        var cell = firstRow.FindAll(TreeScope.Children, Condition.TrueCondition).Cast<AutomationElement>()
+            .OrderBy(c => c.Current.BoundingRectangle.Left)
+            .ElementAt(column).Current.BoundingRectangle;
+        var point = new System.Windows.Point(cell.Left + (cell.Width / 2), firstRow.Current.BoundingRectangle.Top - 12);
+        Assert.AreEqual(_process.Id, AutomationElement.FromPoint(point).Current.ProcessId, "Another window covers the tested app.");
+        Mouse.MoveTo(point);
+        Thread.Sleep(100);
+        Mouse.LeftClick();
+        Settle();
     }
 
     /// <summary>Right click on the row; returns when the context menu is open.</summary>
@@ -92,17 +222,19 @@ internal sealed class AppSession : IDisposable
 
     public void CloseMenu()
     {
-        Mouse.KeyDown(Mouse.Escape);
-        Mouse.KeyRelease(Mouse.Escape);
+        Press(Mouse.Escape);
         WaitFor(() => MenuItem() is null ? _window : null, "context menu closed");
         Settle();
     }
 
+    /// <summary>Enabled state of the items of the open context menu, by AutomationId.</summary>
+    public IReadOnlyDictionary<string, bool> MenuItemsEnabled(IEnumerable<string> ids) => ids.ToDictionary(
+        id => id,
+        id => WaitFor(() => InAppWindows(new PropertyCondition(AutomationElement.AutomationIdProperty, id)), id).Current.IsEnabled);
+
     /// <summary>"Delete" of an open context menu; a menu may live in a separate popup window of the process.</summary>
-    private AutomationElement? MenuItem() => AutomationElement.RootElement
-        .FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, _process.Id))
-        .Cast<AutomationElement>()
-        .SelectMany(window => DeleteItems.Select(id => window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, id))))
+    private AutomationElement? MenuItem() => DeleteItems
+        .Select(id => InAppWindows(new PropertyCondition(AutomationElement.AutomationIdProperty, id)))
         .FirstOrDefault(item => item is not null);
 
     /// <summary>Opens a details tab and waits until the user could see it.</summary>
@@ -126,7 +258,24 @@ internal sealed class AppSession : IDisposable
         Settle();
     }
 
-    public bool FileExists(string file) => File.Exists(Path.Combine(_folder, file));
+    /// <summary>Ctrl+A in the focused list.</summary>
+    public void SelectAll()
+    {
+        BringToTop();
+        Mouse.KeyDown(Mouse.Control);
+        Mouse.Press(Mouse.A);
+        Mouse.KeyRelease(Mouse.Control);
+        Settle();
+    }
+
+    public void Press(byte key)
+    {
+        BringToTop();
+        Mouse.Press(key);
+        Settle();
+    }
+
+    public bool FileExists(string file) => _ownFolder is not null && File.Exists(Path.Combine(_ownFolder, file));
 
     /// <summary>Del; returns when the app's own question is open.</summary>
     public void PressDelete()
@@ -136,12 +285,109 @@ internal sealed class AppSession : IDisposable
         Settle();
     }
 
+    /// <summary>The app's question is open (ADR-019).</summary>
+    public bool IsDialogOpen => Find("PrimaryButton") is not null;
+
     /// <summary>"Cancel" of the app's dialog.</summary>
-    public void CancelDialog()
+    public void CancelDialog() => Invoke("CloseButton");
+
+    /// <summary>
+    /// Del and "Delete" in the app's question (ADR-019). With the Windows confirmation on Windows asks instead, which these
+    /// tests do not answer: they need it off.
+    /// </summary>
+    public void DeleteSelection()
     {
-        ((InvokePattern)ById("CloseButton").GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        if (WindowsShell.ConfirmsRecycle)
+        {
+            Assert.Inconclusive("The Windows delete confirmation is on: these tests answer the app's question (ADR-019), turn it off.");
+        }
+
+        PressDelete();
+        Invoke("PrimaryButton");
+    }
+
+    /// <summary>
+    /// Waits for a Windows window of the deletion (IFileOperation, ADR-017) that has a button with one of the AutomationIds
+    /// <paramref name="buttons"/> (names follow the Windows language, ids do not); such windows are top-level windows of the
+    /// app process.
+    /// </summary>
+    public AutomationElement WaitWindowsButton(TimeSpan timeout, params string[] buttons)
+    {
+        var condition = new AndCondition(
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+            new OrCondition([.. buttons.Select(b => new PropertyCondition(AutomationElement.AutomationIdProperty, b)), Condition.FalseCondition]));
+        try
+        {
+            return WaitFor(() => OtherWindows().Select(w => w.FindFirst(TreeScope.Descendants, condition)).FirstOrDefault(b => b is not null), "Windows button " + string.Join("/", buttons), timeout);
+        }
+        catch (TimeoutException ex)
+        {
+            throw new TimeoutException(ex.Message + Environment.NewLine + DumpWindows(), ex);
+        }
+    }
+
+    public static void PressButton(AutomationElement button)
+    {
+        if (button.TryGetCurrentPattern(InvokePattern.Pattern, out object pattern))
+        {
+            ((InvokePattern)pattern).Invoke();
+        }
+        else
+        {
+            var bounds = button.Current.BoundingRectangle;
+            Mouse.MoveTo(new System.Windows.Point(bounds.Left + (bounds.Width / 2), bounds.Top + (bounds.Height / 2)));
+            Mouse.LeftClick();
+        }
+
         Settle();
     }
+
+    /// <summary>Top-level windows of the app process other than the main window, and dialogs inside it.</summary>
+    private List<AutomationElement> OtherWindows()
+    {
+        int main = _window.Current.NativeWindowHandle;
+        var processWindows = AutomationElement.RootElement
+            .FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, _process.Id))
+            .Cast<AutomationElement>()
+            .Where(w => w.Current.NativeWindowHandle != main);
+        var ownedDialogs = _window
+            .FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Window))
+            .Cast<AutomationElement>();
+        return processWindows.Concat(ownedDialogs).ToList();
+    }
+
+    /// <summary>For a failure message: what windows the app has and what is in them.</summary>
+    public string DumpWindows()
+    {
+        var text = new StringBuilder();
+        foreach (var window in OtherWindows())
+        {
+            text.AppendLine(CultureInfo.InvariantCulture, $"Window '{window.Current.Name}' class={window.Current.ClassName}");
+            foreach (AutomationElement e in window.FindAll(TreeScope.Descendants, Condition.TrueCondition))
+            {
+                text.AppendLine(CultureInfo.InvariantCulture, $"  {e.Current.ControlType.ProgrammaticName} id='{e.Current.AutomationId}' name='{e.Current.Name}'");
+            }
+        }
+
+        return text.Length == 0 ? "(no other windows)" : text.ToString();
+    }
+
+    /// <summary>The window is the foreground (active) one: only an active window polls the volume (ARC-07).</summary>
+    public bool IsForeground => Mouse.ForegroundWindow == _window.Current.NativeWindowHandle;
+
+    public void BringToTop() => Mouse.BringToTop(_window.Current.NativeWindowHandle);
+
+    public void Minimize() => Mouse.Minimize(_window.Current.NativeWindowHandle);
+
+    /// <summary>Restores and activates the window: the volume is probed on activation (ARC-07).</summary>
+    public void Restore()
+    {
+        Mouse.Restore(_window.Current.NativeWindowHandle);
+        BringToTop();
+    }
+
+    /// <summary>The start screen is shown (UX-03), e.g. after F5 on a vanished volume.</summary>
+    public bool IsStartScreen => Find("PathBox") is not null;
 
     public void Dispose()
     {
@@ -158,11 +404,11 @@ internal sealed class AppSession : IDisposable
         _process.Dispose();
 
         // An antivirus/indexer may briefly hold just-written files.
-        for (int attempt = 1; Directory.Exists(_folder); attempt++)
+        for (int attempt = 1; _ownFolder is not null && Directory.Exists(_ownFolder); attempt++)
         {
             try
             {
-                Directory.Delete(_folder, recursive: true);
+                Directory.Delete(_ownFolder, recursive: true);
             }
             catch (Exception ex) when (attempt < 20 && ex is IOException or UnauthorizedAccessException)
             {
@@ -171,21 +417,42 @@ internal sealed class AppSession : IDisposable
         }
     }
 
-    private AutomationElement ById(string automationId) => WaitFor(
-        () => _window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, automationId)),
-        automationId);
+    private static string CreateOwnFolder(string[] files)
+    {
+        RequireUiTests();
+        string folder = Path.Combine(Path.GetTempPath(), "FsmTest-" + Guid.NewGuid().ToString("D"));
+        Directory.CreateDirectory(Path.Combine(folder, Subfolder));
+        for (int i = 0; i < files.Length; i++)
+        {
+            File.WriteAllBytes(Path.Combine(folder, files[i]), new byte[(files.Length - i) * 100_000]);
+        }
+
+        return folder;
+    }
+
+    private AutomationElement? Find(string automationId) =>
+        _window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, automationId));
+
+    /// <summary>Searches every top-level window of the process: menus and dialogs may be popups.</summary>
+    private AutomationElement? InAppWindows(Condition condition) => AutomationElement.RootElement
+        .FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, _process.Id))
+        .Cast<AutomationElement>()
+        .Select(window => window.FindFirst(TreeScope.Descendants, condition))
+        .FirstOrDefault(item => item is not null);
+
+    private AutomationElement ById(string automationId) => WaitFor(() => Find(automationId), automationId);
 
     /// <summary>
     /// A list row: its accessible name starts with "name, " (NFR-A11Y-01); a table row is named "Row N", so it is found by
     /// the text of its name cell.
     /// </summary>
-    private AutomationElement Row(string list, string name) => WaitFor(
-        () => ById(list)
-            .FindAll(TreeScope.Descendants, RowCondition)
-            .Cast<AutomationElement>()
-            .FirstOrDefault(row => row.Current.Name.StartsWith(name + ",", StringComparison.Ordinal)
-                || row.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)) is not null),
-        $"row {name} in {list}");
+    private AutomationElement Row(string list, string name) => WaitFor(() => FindRow(list, name), $"row {name} in {list}");
+
+    private AutomationElement? FindRow(string list, string name) => ById(list)
+        .FindAll(TreeScope.Descendants, RowCondition)
+        .Cast<AutomationElement>()
+        .FirstOrDefault(row => row.Current.Name.StartsWith(name + ",", StringComparison.Ordinal)
+            || row.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, name)) is not null);
 
     /// <summary>Moves the cursor over the row and makes sure the tested app is under it before anything is clicked.</summary>
     private void PointAt(string list, string file)
@@ -198,13 +465,13 @@ internal sealed class AppSession : IDisposable
     }
 
     /// <summary>Lets the app process the input; there is no event to wait for when "nothing changes" is the expectation.</summary>
-    private static void Settle() => Thread.Sleep(700);
+    public static void Settle() => Thread.Sleep(700);
 
-    private static T WaitFor<T>(Func<T?> find, string what)
+    public static T WaitFor<T>(Func<T?> find, string what, TimeSpan? timeout = null)
         where T : class
     {
         var watch = Stopwatch.StartNew();
-        while (watch.Elapsed < Timeout)
+        while (watch.Elapsed < (timeout ?? Timeout))
         {
             if (find() is { } found)
             {

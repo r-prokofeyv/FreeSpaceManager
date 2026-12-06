@@ -71,16 +71,19 @@
             <!-- The scanned volume is gone (NFR-REL-03, UX-05): stays until a new scan, cannot be closed. -->
             <InfoBar
                 x:Uid="Results_VolumeUnavailableBar"
+                AutomationProperties.AutomationId="VolumeUnavailableBar"
                 IsClosable="False"
                 IsOpen="{x:Bind ViewModel.Volume.IsUnavailable, Mode=OneWay, FallbackValue=False}"
                 Severity="Warning" />
             <!-- A file action failed (FR-ACT-01..04): reason from Windows. -->
             <InfoBar
+                AutomationProperties.AutomationId="ActionErrorBar"
                 IsOpen="{x:Bind ViewModel.Actions.IsActionErrorOpen, Mode=TwoWay, FallbackValue=False}"
                 Message="{x:Bind ViewModel.Actions.ActionErrorMessage, Mode=OneWay, FallbackValue=''}"
                 Severity="Error" />
             <!-- Deletion result (ADR-010, UX-08): no promise of free space while files are in the Recycle Bin. -->
             <InfoBar
+                AutomationProperties.AutomationId="DeleteMessageBar"
                 IsOpen="{x:Bind ViewModel.Actions.IsDeleteMessageOpen, Mode=TwoWay, FallbackValue=False}"
                 Message="{x:Bind ViewModel.Actions.DeleteMessage, Mode=OneWay, FallbackValue=''}"
                 Severity="Success">
@@ -242,13 +245,15 @@
                 VerticalAlignment="Center"
                 Spacing="4">
                 <TextBlock
+                    AutomationProperties.AutomationId="FocusName"
                     HorizontalAlignment="Center"
                     Style="{StaticResource SubtitleTextBlockStyle}"
                     Text="{x:Bind ViewModel.FocusName, Mode=OneWay}"
                     TextAlignment="Center"
                     TextWrapping="Wrap" />
-                <TextBlock HorizontalAlignment="Center" Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind ViewModel.FocusSizeText, Mode=OneWay}" />
+                <TextBlock AutomationProperties.AutomationId="FocusSize" HorizontalAlignment="Center" Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind ViewModel.FocusSizeText, Mode=OneWay}" />
                 <TextBlock
+                    AutomationProperties.AutomationId="FocusFiles"
                     HorizontalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
@@ -326,9 +331,9 @@
                                 </Button.KeyboardAccelerators>
                                 <FontIcon FontSize="14" Glyph="&#xE946;" />
                             </Button>
-                            <!-- Del (UX-09): to the Recycle Bin as in File Explorer (ADR-017). A disabled button shows no tooltip: the hint is on the wrapper. -->
+                            <!-- Del (UX-09): to the Recycle Bin as in File Explorer (ADR-017). A disabled button shows no tooltip: the hint is on the wrapper and, for Narrator, in HelpText. -->
                             <Border Background="Transparent" ToolTipService.ToolTip="{x:Bind ViewModel.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}">
-                                <Button x:Uid="Card_Delete" AutomationProperties.AutomationId="CardDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <Button x:Uid="Card_Delete" AutomationProperties.AutomationId="CardDelete" AutomationProperties.HelpText="{x:Bind ViewModel.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
                                     <Button.KeyboardAccelerators>
                                         <KeyboardAccelerator Key="Delete" />
                                     </Button.KeyboardAccelerators>
@@ -339,10 +344,10 @@
                     </StackPanel>
                 </Border>
                 <SelectorBar Grid.Row="1" b:DetailsTabBehavior.Results="{x:Bind ViewModel, Mode=OneWay}">
-                    <SelectorBarItem x:Uid="Results_ContentTab" IsSelected="True" />
+                    <SelectorBarItem x:Uid="Results_ContentTab" AutomationProperties.AutomationId="ContentTab" IsSelected="True" />
                     <SelectorBarItem x:Uid="Results_LargeFilesTab" AutomationProperties.AutomationId="LargeFilesTab" />
-                    <SelectorBarItem x:Uid="Results_CategoriesTab" />
-                    <SelectorBarItem x:Uid="Results_ExtensionsTab" />
+                    <SelectorBarItem x:Uid="Results_CategoriesTab" AutomationProperties.AutomationId="CategoriesTab" />
+                    <SelectorBarItem x:Uid="Results_ExtensionsTab" AutomationProperties.AutomationId="ExtensionsTab" />
                 </SelectorBar>
                 <!-- "Large files": "at least N MB" filter (UX-07) and "N of M files". -->
                 <Grid Grid.Row="2" Padding="8,0" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}">
@@ -547,6 +552,7 @@
                 <!-- "Extensions" (FR-LIST-04, UX-07): sorting lives in the view model; click → "Large files" of the extension. -->
                 <tv:TableView
                     x:Uid="Results_ExtensionsList"
+                    AutomationProperties.AutomationId="ExtensionsList"
                     Grid.Row="2"
                     Grid.RowSpan="2"
                     AutoGenerateColumns="False"
