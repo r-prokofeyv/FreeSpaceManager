@@ -38,7 +38,7 @@ public sealed partial class StringKeysTests
         var used = Directory.EnumerateFiles(Path.Combine(root, "src", "FreeSpaceManager.Presentation"), "*.cs", SearchOption.AllDirectories)
             .SelectMany(f => KeyUse().Matches(File.ReadAllText(f)).Select(m => m.Groups["key"].Value))
             .ToHashSet(StringComparer.Ordinal);
-        Assert.IsTrue(used.Contains("Chart_SmallItemsFormat"), "the scan must see the keys");
+        Assert.Contains("Chart_SmallItemsFormat", used, "the scan must see the keys");
 
         foreach (string language in new[] { "en-US", "ru-RU" })
         {
