@@ -17,7 +17,7 @@ public sealed class SupportTests
         Assert.IsNull(CommandLine.Parse([]).Path);
         var c = CommandLine.Parse(["", "--unregister-shell", @"D:\A", @"E:\B"]);
         Assert.AreEqual(@"D:\A", c.Path);
-        CollectionAssert.AreEqual(new[] { "--unregister-shell" }, c.IgnoredOptions.ToArray());
+        Assert.AreSequenceEqual(["--unregister-shell"], c.IgnoredOptions);
     }
 
     [TestMethod]
@@ -33,12 +33,12 @@ public sealed class SupportTests
         progress.Report("c");
         Assert.AreEqual(1, dispatcher.Count);
         dispatcher.RunAll();
-        CollectionAssert.AreEqual(new[] { "c" }, applied);
+        Assert.AreSequenceEqual(["c"], applied);
 
         progress.Report("d");
         progress.Stop();
         dispatcher.RunAll();
-        CollectionAssert.AreEqual(new[] { "c" }, applied);
+        Assert.AreSequenceEqual(["c"], applied);
         Assert.IsTrue(progress.Stopped);
     }
 
@@ -53,7 +53,7 @@ public sealed class SupportTests
         dispatcher.Accept = true;
         progress.Report("b");
         dispatcher.RunAll();
-        CollectionAssert.AreEqual(new[] { "b" }, applied);
+        Assert.AreSequenceEqual(["b"], applied);
     }
 
     [TestMethod]
@@ -149,15 +149,15 @@ public sealed class SupportTests
 
         actions.Clear();
         c.InsertRange(1, [.. Enumerable.Range(100, 100)]);
-        CollectionAssert.AreEqual(new[] { NotifyCollectionChangedAction.Reset }, actions);
+        Assert.AreSequenceEqual([NotifyCollectionChangedAction.Reset], actions);
         Assert.HasCount(103, c);
         Assert.AreEqual(100, c[1]);
         Assert.AreEqual(2, c[101]);
 
         actions.Clear();
         c.RemoveRange(1, 100);
-        CollectionAssert.AreEqual(new[] { NotifyCollectionChangedAction.Reset }, actions);
-        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, c);
+        Assert.AreSequenceEqual([NotifyCollectionChangedAction.Reset], actions);
+        Assert.AreSequenceEqual([1, 2, 3], c);
 
         actions.Clear();
         c.RemoveRange(0, 2);
@@ -165,8 +165,8 @@ public sealed class SupportTests
 
         actions.Clear();
         c.ReplaceAll([7, 8]);
-        CollectionAssert.AreEqual(new[] { NotifyCollectionChangedAction.Reset }, actions);
-        CollectionAssert.AreEqual(new[] { 7, 8 }, c);
+        Assert.AreSequenceEqual([NotifyCollectionChangedAction.Reset], actions);
+        Assert.AreSequenceEqual([7, 8], c);
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => c.RemoveRange(0, -1));
     }
 

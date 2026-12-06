@@ -30,7 +30,7 @@ public sealed class StartViewModelTests
         var load = vm.Start.LoadVolumesAsync();
 
         // First frame: drive letters are already there, details are loading (FR-SCAN-01 AC1).
-        CollectionAssert.AreEqual(new[] { "C:", "E:", "Z:" }, vm.Start.Volumes.Select(v => v.Letter).ToArray());
+        Assert.AreSequenceEqual(["C:", "E:", "Z:"], vm.Start.Volumes.Select(v => v.Letter));
         var c = vm.Start.Volumes[0];
         Assert.IsTrue(c.IsLoading);
         Assert.AreEqual("Volume_Loading", c.StatusText);

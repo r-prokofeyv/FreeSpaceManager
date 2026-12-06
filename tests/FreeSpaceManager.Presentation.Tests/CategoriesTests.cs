@@ -29,7 +29,7 @@ public sealed class CategoriesTests
     {
         var r = await CreateAsync();
 
-        CollectionAssert.AreEqual(new[] { "Other:750:3", "Documents:250:1" }, Rows(r));
+        Assert.AreSequenceEqual(["Other:750:3", "Documents:250:1"], Rows(r));
         var other = r.Categories.Items[0];
         Assert.AreEqual("Category_Other", other.Name);
         Assert.AreEqual(0.75, other.Fraction, 1e-9);
@@ -55,7 +55,7 @@ public sealed class CategoriesTests
         r.SelectedTab = DetailsTab.Categories;
         await r.CategoriesLoad;
 
-        CollectionAssert.AreEqual(new[] { "Other:700:2" }, Rows(r));
+        Assert.AreSequenceEqual(["Other:700:2"], Rows(r));
     }
 
     [TestMethod]
@@ -69,7 +69,7 @@ public sealed class CategoriesTests
 
         var r = await CreateAsync(tree);
 
-        CollectionAssert.AreEqual(new[] { "System:90:1", "Documents:10:1" }, Rows(r));
+        Assert.AreSequenceEqual(["System:90:1", "Documents:10:1"], Rows(r));
     }
 
     [TestMethod]
@@ -85,7 +85,7 @@ public sealed class CategoriesTests
         Assert.AreEqual(FileCategory.Documents, r.LargeFiles.CategoryFilter);
         Assert.IsTrue(r.LargeFiles.HasFilter);
         Assert.AreEqual("Category_Documents", r.LargeFiles.FilterText);
-        CollectionAssert.AreEqual(new[] { "z.txt" }, r.LargeFiles.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["z.txt"], r.LargeFiles.Items.Select(i => i.Name));
         Assert.AreEqual("Category_Documents", r.LargeFiles.Items[0].Type);
         Assert.AreEqual("LargeFiles_SummaryFormat(1|1)", r.LargeFiles.SummaryText);
 
@@ -107,7 +107,7 @@ public sealed class CategoriesTests
         r.NavigateTo(Trees.Find(r.Tree, "small"));
         await r.LargeFilesLoad;
 
-        CollectionAssert.AreEqual(new[] { "b.bin" }, r.LargeFiles.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["b.bin"], r.LargeFiles.Items.Select(i => i.Name));
     }
 
     [TestMethod]

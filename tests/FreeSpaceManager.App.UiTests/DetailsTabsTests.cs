@@ -25,14 +25,14 @@ public sealed class DetailsTabsTests
 
         app.SelectTab("LargeFilesTab");
         var rows = AppSession.WaitFor(() => app.RowTexts(AppSession.LargeFilesList) is { Count: 2 } r ? r : null, "two large files");
-        StringAssert.StartsWith(rows[0], large, "the larger file, from a subfolder, comes first");
-        StringAssert.StartsWith(rows[1], small);
+        Assert.StartsWith(large, rows[0], "the larger file, from a subfolder, comes first");
+        Assert.StartsWith(small, rows[1]);
 
         app.RightClick(large, AppSession.LargeFilesList);
         var enabled = app.MenuItemsEnabled(LargeFilesMenu);
         app.CloseMenu();
 
-        CollectionAssert.AreEqual(LargeFilesMenu.Select(_ => true).ToList(), enabled.Values.ToList(), string.Join(", ", enabled));
+        Assert.AreSequenceEqual(LargeFilesMenu.Select(_ => true), enabled.Values, string.Join(", ", enabled));
         Assert.AreEqual(large, app.CardTitle, "the menu acts on the clicked row");
     }
 
@@ -99,16 +99,16 @@ public sealed class DetailsTabsTests
         const int Extension = 0, Size = 2, Count = 3; // columns: extension, category, size, count, average
 
         app.ClickHeader(AppSession.ExtensionsList, Count);
-        CollectionAssert.AreEqual(new[] { ".fsmaaa", ".fsmccc", ".fsmbbb" }, Extensions(app), "count, descending");
+        Assert.AreSequenceEqual([".fsmaaa", ".fsmccc", ".fsmbbb"], Extensions(app), "count, descending");
 
         app.ClickHeader(AppSession.ExtensionsList, Count);
-        CollectionAssert.AreEqual(new[] { ".fsmbbb", ".fsmccc", ".fsmaaa" }, Extensions(app), "count, ascending");
+        Assert.AreSequenceEqual([".fsmbbb", ".fsmccc", ".fsmaaa"], Extensions(app), "count, ascending");
 
         app.ClickHeader(AppSession.ExtensionsList, Size);
-        CollectionAssert.AreEqual(new[] { ".fsmbbb", ".fsmccc", ".fsmaaa" }, Extensions(app), "size, descending");
+        Assert.AreSequenceEqual([".fsmbbb", ".fsmccc", ".fsmaaa"], Extensions(app), "size, descending");
 
         app.ClickHeader(AppSession.ExtensionsList, Extension);
-        CollectionAssert.AreEqual(new[] { ".fsmaaa", ".fsmbbb", ".fsmccc" }, Extensions(app), "extension, ascending");
+        Assert.AreSequenceEqual([".fsmaaa", ".fsmbbb", ".fsmccc"], Extensions(app), "extension, ascending");
     }
 
     /// <summary>I4.3: a row click shows "Large files" of that extension with a chip; the chip click removes the filter.</summary>
@@ -126,7 +126,7 @@ public sealed class DetailsTabsTests
         app.Click(".fsmccc", AppSession.ExtensionsList);
 
         app.WaitShown("LargeFilesFilterButton", TimeSpan.FromSeconds(10));
-        StringAssert.Contains(app.Texts("LargeFilesFilterButton"), ".fsmccc", "the chip names the extension");
+        Assert.Contains(".fsmccc", app.Texts("LargeFilesFilterButton"), "the chip names the extension");
         var filtered = AppSession.WaitFor(() => app.RowTexts(AppSession.LargeFilesList) is { Count: 2 } r ? r : null, "the two .fsmccc files");
         Assert.IsTrue(filtered.All(row => row.Contains(".fsmccc", StringComparison.Ordinal)), string.Join(" | ", filtered));
 

@@ -59,7 +59,7 @@ public sealed class UnaccountedSpaceTests
         var info = tree.GetInfo(node);
         Assert.AreEqual(500, info.Allocated);
         Assert.AreEqual(0, info.Logical);
-        Assert.IsTrue((info.Flags & NodeTraits.Virtual) != 0);
+        Assert.IsTrue(info.Flags.HasFlag(NodeTraits.Virtual));
         var root = tree.GetInfo(tree.Root);
         Assert.AreEqual(1000, root.Allocated);
         Assert.AreEqual(500, root.Logical);

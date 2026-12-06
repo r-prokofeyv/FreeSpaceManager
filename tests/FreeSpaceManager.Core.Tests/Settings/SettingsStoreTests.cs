@@ -58,7 +58,7 @@ public sealed class SettingsStoreTests
         Assert.AreEqual(SampleWindow, result.Settings.Window);
         string json = File.ReadAllText(store.FilePath);
         Assert.Contains("\"schemaVersion\": 1", json);
-        Assert.AreEqual(1, Directory.GetFiles(store.Directory).Length, "temporary file must not remain");
+        Assert.HasCount(1, Directory.GetFiles(store.Directory), "temporary file must not remain");
     }
 
     [TestMethod]
@@ -121,7 +121,7 @@ public sealed class SettingsStoreTests
 
         Assert.AreEqual(2, delays);
         Assert.AreEqual("{}", File.ReadAllText(store.FilePath), "last good file is kept");
-        Assert.AreEqual(1, Directory.GetFiles(_dir).Length, "temporary files are cleaned up");
+        Assert.HasCount(1, Directory.GetFiles(_dir), "temporary files are cleaned up");
     }
 
     [TestMethod]

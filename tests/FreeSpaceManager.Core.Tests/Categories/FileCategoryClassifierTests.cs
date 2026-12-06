@@ -127,7 +127,7 @@ public sealed class FileCategoryClassifierTests
 
         var map = c.MapExtensions(tree);
 
-        Assert.AreEqual(tree.ExtensionCount, map.Length);
+        Assert.HasCount(tree.ExtensionCount, map);
         Assert.AreEqual(FileCategory.Video, FileCategoryClassifier.Classify(map, tree.GetExtensionId(movie), tree.GetInfo(movie).Attributes));
         Assert.AreEqual(FileCategory.System, FileCategoryClassifier.Classify(map, tree.GetExtensionId(sys), tree.GetInfo(sys).Attributes));
         Assert.AreEqual(FileCategory.Other, FileCategoryClassifier.Classify(map, tree.GetExtensionId(none), 0));

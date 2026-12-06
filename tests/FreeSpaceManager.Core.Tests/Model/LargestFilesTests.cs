@@ -92,8 +92,8 @@ public sealed class LargestFilesTests
     {
         var tree = Build(out _);
 
-        Assert.AreEqual(0, tree.GetLargestFiles(Child(tree, tree.Root, "Empty"), 10, SizeMode.Logical, TestContext.CancellationToken).Count);
-        Assert.AreEqual(0, tree.GetLargestFiles(Child(tree, tree.Root, "big.iso"), 10, SizeMode.Logical, TestContext.CancellationToken).Count);
+        Assert.IsEmpty(tree.GetLargestFiles(Child(tree, tree.Root, "Empty"), 10, SizeMode.Logical, TestContext.CancellationToken));
+        Assert.IsEmpty(tree.GetLargestFiles(Child(tree, tree.Root, "big.iso"), 10, SizeMode.Logical, TestContext.CancellationToken));
     }
 
     [TestMethod]
@@ -111,7 +111,7 @@ public sealed class LargestFilesTests
 
         var top = tree.GetLargestFiles(tree.Root, 5, SizeMode.Allocated, TestContext.CancellationToken);
 
-        CollectionAssert.AreEqual(ids.Take(5).ToList(), top.ToList());
+        Assert.AreSequenceEqual(ids.Take(5), top);
     }
 
     [TestMethod]
@@ -133,7 +133,7 @@ public sealed class LargestFilesTests
 
         var top = tree.GetLargestFiles(tree.Root, 10, SizeMode.Allocated, TestContext.CancellationToken);
 
-        Assert.AreEqual(2, top.Count);
+        Assert.HasCount(2, top);
         Assert.AreEqual(inA, top[0]);
         Assert.AreEqual("small.txt", tree.GetName(top[1]).ToString());
     }
