@@ -20,6 +20,15 @@
 
 **I5.1. Diagram — confirmed 2026-12-06.** Own Win2D drawing, no chart library (ADR-004). Core `Charts/`: `SunburstLayout` (ring by ring, "N small items" below 1°, a lone small child keeps its own segment), geometry, hit test, provisional 7-color palette (FR-VIZ-05 updated). `ChartViewModel` built in the background via `TabBuild`; `SunburstChart` caches the scene in a `CanvasCommandList`; labels bent along the arc glyph by glyph, right-to-left scripts included, drawn only where they fit (FR-VIZ-06 updated: inner edge of the line); center per UX-06. Layout ≤ 15 ms on model L, 1.2 ms for 100,000 small items; replay frame 0.57 ms, scene 9.7 ms; the first scene after start 40–49 ms (ARC-16 partially, I7.5). ☁ and ⓘ marks moved to I5.4. 603 tests, Core coverage 96%. Created and deleted only `%TEMP%\FsmRtl-<GUID>` folders.
 
+## I5.2 Hover and link with the lists — awaiting confirmation
+- **Owner decision (2026-12-06):** no percentages in the tooltip and the "Under cursor" card — "% of folder / % of all" read ambiguously (of which folder?) and are not needed there; they show name, size, file count (folders) and date. FR-VIZ-03, UX-02 and plan I5.2 updated. The "%" column of "Contents" is unchanged.
+- Core: `SunburstHighlight` — path to the center (one binary search per ring) and the segment of a list row (own, "N small items", or nearest drawn ancestor; none for a stale layout). Hover colors in `ChartPalette` (provisional, I5.4).
+- `ChartViewModel`: `HoveredIndex`, `Hover` (title, details, glyph), `HoverAt`/`HoverNode`/`ClearHover`, `HoverRowCommand`; cleared on every new layout. The card shows the item under the chart pointer with an "Under cursor" caption and returns to the selection; buttons always act on the selection. Row hover highlights the sector only.
+- `SunburstChart`: pointer → hit test → view model; the highlight is drawn over the replayed scene; own tooltip that follows the pointer (`ChartToolTip`). `HoverBehaviors` on the tree, "Contents" and "Large files".
+- Fixed during the owner's check: hovering a sector crashed with `NamedResource Not Found` — the new strings were missing from `.resw`. New guard `StringKeysTests`: every key the ViewModels use exists in both languages (`FakeStrings` answers any key, so unit tests could not see it).
+- Code review fixes: a hovered row's sector is found again in the new layout after a folder change (was lost until the pointer left the row); scrolling a list drops the old row's highlight; no chart hover while the layout is missing or stale (was an empty tooltip with "0 B"); UX-02 tooltip line points to FR-VIZ-03.
+- Checks: build 0 warnings; tests 617 passed, 23 skipped (opt-in UI tests), 0 failed. Not measured by the agent: hover frame time (`FSM_FRAME_PROBE=1`, NFR-PERF-05) and UI lag — need the app on `C:\`.
+
 ## Owner decision (2026-12-05): memory budget
 NFR-PERF-02 raised from 450 to 600 MB: a guard against leaks and bloat. `NodeTraits` is a plain `int` enum (ARC-05), a node grew from 88 to 96 bytes. Memory on `C:\` not re-measured.
 

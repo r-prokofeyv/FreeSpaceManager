@@ -111,6 +111,7 @@
   <data name="Focus_Empty" xml:space="preserve"><value>Пусто</value></data>
   <data name="Chart_SmallItemsFormat" xml:space="preserve"><value>Мелких объектов: {0}</value></data>
   <data name="Chart_AutomationName" xml:space="preserve"><value>Диаграмма занятого места</value></data>
+  <data name="Card_UnderCursor.Text" xml:space="preserve"><value>Под курсором</value></data>
   <data name="Node_Unaccounted" xml:space="preserve"><value>Системное / неучтённое</value></data>
   <data name="Node_UnaccountedHint" xml:space="preserve"><value>Занятое место тома, не покрытое сканом: метаданные NTFS, теневые копии, недоступные папки, зарезервированное хранилище.</value></data>
   <data name="Node_LinkHint" xml:space="preserve"><value>Ссылка на другую папку (junction или символическая ссылка) — не обходится.</value></data>

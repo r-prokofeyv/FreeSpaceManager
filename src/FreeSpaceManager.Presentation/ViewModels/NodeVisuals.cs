@@ -48,6 +48,13 @@ public static class NodeVisuals
         return flags.HasFlag(NodeTraits.Virtual) ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
     }
 
+    /// <summary>Card and tooltip title (UX-02): the scan root by its path, otherwise <see cref="Name"/>.</summary>
+    public static string Title(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        return id == tree.Root ? tree.RootPath : Name(tree, id, flags, strings);
+    }
+
     /// <summary>Explanatory tooltip for special nodes or an empty string.</summary>
     public static string Hint(NodeTraits flags, IStringProvider strings)
     {

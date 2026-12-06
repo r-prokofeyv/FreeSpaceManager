@@ -17,8 +17,8 @@ Top to bottom:
 - **InfoBar** — errors and summaries (UX-05, UX-08).
 - **Three panes** (`Grid` + `GridSplitter`, widths saved in DIP):
   - left — **folder tree** (≈ 280): name, size, share bar; collapsible;
-  - center — **diagram** (Win2D); tooltip at the cursor: name · size · %;
-  - right — **details** (≈ 360): the "Under cursor / Selection" card (name, size, % of disk, file count, date; buttons Open, In Explorer, Delete), below it a `SelectorBar` — Contents | Large files | Categories | Extensions.
+  - center — **diagram** (Win2D); tooltip at the cursor — contents per FR-VIZ-03;
+  - right — **details** (≈ 360): the "Under cursor / Selection" card (name, size, file count, date — no percentages, FR-VIZ-03; buttons Open, In Explorer, Delete), below it a `SelectorBar` — Contents | Large files | Categories | Extensions.
 - **Status bar:** left — "Selected: N items · size"; right — scan summary (files · size · time · ⚠ access error count, click shows their list).
 
 Narrow window (< 1000 effective px): the tree is hidden behind a button, details are an overlay on top of the diagram (I6). Minimum — 720×520 effective px; `OverlappedPresenter.PreferredMinimumWidth/Height` are in physical pixels, recalculated by DPI. `NavigationView` is not used; future modes (Duplicates, Snapshots) — a `SelectorBar` in the title.

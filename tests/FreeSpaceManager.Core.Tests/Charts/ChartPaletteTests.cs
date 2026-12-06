@@ -10,6 +10,16 @@ public sealed class ChartPaletteTests
         new(NodeId.None, NodeId.None, ring, 0, 10, 1, kind, branch, 1, NodeTraits.None, "s");
 
     [TestMethod]
+    [TestProperty("Requirement", "FR-VIZ-03")]
+    public void Hover_OutlineIsTheThemeTextColor_VeilIsTranslucent()
+    {
+        Assert.AreEqual(0xE6000000u, ChartPalette.Light.HoverOutline);
+        Assert.AreEqual(0xF0FFFFFFu, ChartPalette.Dark.HoverOutline);
+        Assert.IsLessThan(0xFFu, ChartPalette.Light.HoverVeil >> 24);
+        Assert.IsLessThan(0xFFu, ChartPalette.Dark.HoverVeil >> 24);
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-05")]
     public void Branches_GetDifferentColors_DeeperRingsFade()
     {

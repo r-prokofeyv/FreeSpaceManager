@@ -86,7 +86,7 @@ Why this stage: see at once and visually where the "heavy" stuff is on the drive
 - Where to look: FR-VIZ-01, FR-VIZ-02, FR-VIZ-06, FR-MODEL-02, NFR-PERF-05, NFR-PERF-06; ARC-08 (`SunburstLayout`), ARC-09 (Win2D rendering), ARC-16; UX-06 (labels, center); ADR-004.
 
 #### I5.2 Hover and link with the lists
-- What: the sector under the cursor is highlighted, tooltip — name, size, % of the folder and of the drive; the "Under cursor" card; hovering a row of any list highlights its sector; the diagram, tree and lists always show the same folder.
+- What: the sector under the cursor is highlighted, tooltip — name, size, file count, date (FR-VIZ-03); the "Under cursor" card; hovering a row of any list highlights its sector; the diagram, tree and lists always show the same folder.
 - Why: understand what is under the cursor without clicking.
 - Done when: response within one frame; changing the folder anywhere changes it everywhere.
 - Where to look: FR-VIZ-03, FR-LIST-01, FR-LIST-05; ARC-08 (`SunburstHitTest`); UX-02 (card layout), UX-06, UX-07.
