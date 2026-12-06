@@ -115,7 +115,7 @@ internal sealed partial class SunburstRenderer : IDisposable
         // The geometry has as many rings as the options the layout was built with (ChartViewModel.Options).
         foreach (ref readonly var segment in layout.Segments)
         {
-            if (segment.Sweep * Math.PI / 180 * _geometry.OuterRadius(segment.Ring) * dpiScale >= MinArcPixels)
+            if (IsVisible(segment.Sweep, _geometry.OuterRadius(segment.Ring), dpiScale))
             {
                 uint fill = _palette.Fill(segment);
                 DrawSegment(ds, segment, fill);
@@ -127,11 +127,7 @@ internal sealed partial class SunburstRenderer : IDisposable
     private void DrawSegment(CanvasDrawingSession ds, in SunburstSegment segment, uint fill)
     {
         using var shape = CreateSegment(_creator, _geometry, segment);
-        ds.FillGeometry(shape, ToColor(fill));
-        if (segment.Kind == SegmentKind.SmallItems)
-        {
-            ds.FillGeometry(shape, _hatch);
-        }
+        FillShape(ds, shape, segment, fill);
 
         if ((segment.Traits & (NodeTraits.Incomplete | NodeTraits.CloudNotLoaded)) != NodeTraits.None)
         {
@@ -175,14 +171,79 @@ internal sealed partial class SunburstRenderer : IDisposable
     }
 
     /// <summary>
+    /// The file selected on the chart (FR-VIZ-04, UX-06): a thick outline over the cached scene. Provisional look — I5.4.
+    /// </summary>
+    public static void DrawSelection(CanvasDrawingSession ds, SunburstLayout layout, SunburstGeometry geometry, ChartPalette palette, int selected)
+    {
+        if (geometry.IsEmpty || selected < 0 || selected >= layout.Count)
+        {
+            return;
+        }
+
+        using var shape = CreateSegment(ds, geometry, layout[selected]);
+        ds.DrawGeometry(shape, ToColor(palette.HoverOutline), 3f);
+    }
+
+    /// <summary>
+    /// One frame of a zoom (FR-VIZ-04, ARC-09): the transition's source layout with mapped angles and radii, fills and the
+    /// small-items hatching only — labels come back with the scene of the new layout. Segments below 0.3 px are skipped.
+    /// </summary>
+    public void DrawTransition(CanvasDrawingSession ds, SunburstTransition transition, double progress, float dpiScale)
+    {
+        foreach (ref readonly var segment in transition.Source.Segments)
+        {
+            if (!transition.Map(segment, progress, out double start, out double sweep, out double inner, out double outer))
+            {
+                continue;
+            }
+
+            double innerRadius = _geometry.RadiusAt(inner) + (Gap / 2);
+            double outerRadius = Math.Min(_geometry.Radius, _geometry.RadiusAt(outer)) - (Gap / 2);
+            if (outerRadius - innerRadius < MinArcPixels || !IsVisible(sweep, outerRadius, dpiScale))
+            {
+                continue;
+            }
+
+            using var shape = CreateSector(_creator, _geometry, start, sweep, innerRadius, outerRadius);
+            FillShape(ds, shape, segment, _palette.Fill(segment));
+        }
+    }
+
+    /// <summary>An arc of <paramref name="sweep"/> degrees at <paramref name="radius"/> is at least 0.3 px long.</summary>
+    private static bool IsVisible(double sweep, double radius, float dpiScale) => sweep * Math.PI / 180 * radius * dpiScale >= MinArcPixels;
+
+    /// <summary>A segment's fill, hatched for "N small items" (FR-VIZ-02).</summary>
+    private void FillShape(CanvasDrawingSession ds, CanvasGeometry shape, in SunburstSegment segment, uint fill)
+    {
+        ds.FillGeometry(shape, ToColor(fill));
+        if (segment.Kind == SegmentKind.SmallItems)
+        {
+            ds.FillGeometry(shape, _hatch);
+        }
+    }
+
+    /// <summary>A renderer for transition frames (<see cref="DrawTransition"/>); the caller disposes it.</summary>
+    public static SunburstRenderer ForFrames(ICanvasResourceCreator creator, ChartViewModel labels, SunburstGeometry geometry, ChartPalette palette) =>
+        new(creator, labels, geometry, palette);
+
+    /// <summary>
     /// A ring sector, or a whole ring for a full circle (FR-MODEL-02: a single child), inset by half the gap on each edge — the
     /// same shape for the scene and the hover overlay.
     /// </summary>
-    private static CanvasGeometry CreateSegment(ICanvasResourceCreator creator, SunburstGeometry geometry, in SunburstSegment segment)
+    private static CanvasGeometry CreateSegment(ICanvasResourceCreator creator, SunburstGeometry geometry, in SunburstSegment segment) =>
+        CreateSector(
+            creator,
+            geometry,
+            segment.StartAngle,
+            segment.Sweep,
+            geometry.InnerRadius(segment.Ring) + (Gap / 2),
+            geometry.OuterRadius(segment.Ring) - (Gap / 2));
+
+    /// <summary>A sector between two radii (DIP), or a whole ring for a full circle; the angular gap is applied here.</summary>
+    private static CanvasGeometry CreateSector(
+        ICanvasResourceCreator creator, SunburstGeometry geometry, double start, double sweep, double inner, double outer)
     {
-        double inner = geometry.InnerRadius(segment.Ring) + (Gap / 2);
-        double outer = geometry.OuterRadius(segment.Ring) - (Gap / 2);
-        if (segment.IsFullCircle)
+        if (sweep >= 360 - SunburstLayout.AngleEpsilon)
         {
             var center = Center(geometry);
             using var outside = CanvasGeometry.CreateCircle(creator, center, (float)outer);
@@ -192,8 +253,6 @@ internal sealed partial class SunburstRenderer : IDisposable
 
         // Angular gap of about one DIP at the inner edge, unless the segment is too narrow for it.
         double gap = Gap / inner * 180 / Math.PI;
-        double start = segment.StartAngle;
-        double sweep = segment.Sweep;
         if (sweep > gap * 3)
         {
             start += gap / 2;

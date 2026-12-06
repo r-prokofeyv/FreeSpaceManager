@@ -110,7 +110,7 @@ Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeou
 - **SunburstLayout** (`src/FreeSpaceManager.Core/Charts/`): input — `FileTree`, focus, size mode, `SunburstOptions` (rings, minAngle); output — `SunburstSegment`s (NodeId | aggregate, parent, ring, startAngle, sweep, size, kind, branch — the ring-1 folder index used as the color key, name) by ring, ascending startAngle, plus the model version. Edge cases — FR-MODEL-02. Built in the background by `ChartViewModel` (Presentation) like the detail tabs (`TabBuild`).
 - **SunburstGeometry / SunburstHitTest**: the chart's center and ring width in DIP; (x, y) → polar → ring → binary search by startAngle.
 - **TreemapLayout (P2)**: squarified + cushion; hit-test — descent through rectangles.
-- **Animation**: interpolation of two layouts by NodeId; appearing/disappearing segments — from/to the parent's zero arc; clicks during animation are ignored.
+- **Animation** (`SunburstTransition`): a zoom between two layouts when one focus has a folder segment in the other — the layout that contains it is drawn with its angle range stretched from that segment's arc to the full circle (or back) and its rings shifted by the segment's ring; the new layout's scene replaces it at the end. Other focus changes are instant; clicks during animation are ignored.
 
 ## ARC-09 Rendering (App) — Win2D
 - `CanvasControl` + `Invalidate()`; during animation — `CompositionTarget.Rendering` (or `CanvasAnimatedControl` — choose by measurement).
