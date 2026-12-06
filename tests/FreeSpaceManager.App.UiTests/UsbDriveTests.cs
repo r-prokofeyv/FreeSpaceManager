@@ -67,7 +67,9 @@ public sealed class UsbDriveTests
                 for (int i = 0; i < 3; i++)
                 {
                     Console.Beep(880, 300);
+#pragma warning disable S2925 // A manual test: the pause between beeps tells the owner to plug the drive back in.
                     Thread.Sleep(200);
+#pragma warning restore S2925
                 }
 
                 try
@@ -146,7 +148,7 @@ public sealed class UsbDriveTests
         appB.Click(file);
         Check(appB.IsEnabled("CardDelete"), "9d: after F5 the actions must work again");
 
-        Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
+        Assert.IsEmpty(problems, string.Join(Environment.NewLine, problems));
     }
 
     /// <summary>9a, 9c, 9e, 9b while the volume is out.</summary>

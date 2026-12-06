@@ -220,7 +220,7 @@ public sealed class FileTreeTests
         tree.AddFlags(dir, NodeTraits.Incomplete | NodeTraits.Removed);
 
         var info = tree.GetInfo(dir);
-        Assert.IsTrue((info.Flags & NodeTraits.Incomplete) != 0);
+        Assert.IsTrue(info.Flags.HasFlag(NodeTraits.Incomplete));
         Assert.IsTrue(tree.IsValid(dir));
     }
 
@@ -320,7 +320,7 @@ public sealed class FileTreeTests
         Assert.AreEqual(8192, d.Allocated);
         Assert.AreEqual(2, d.FileCount);
         Assert.AreEqual(1, d.DirCount);
-        Assert.IsTrue((d.Flags & NodeTraits.Incomplete) != 0);
+        Assert.IsTrue(d.Flags.HasFlag(NodeTraits.Incomplete));
         var root = tree.GetInfo(tree.Root);
         Assert.AreEqual(10800, root.Logical);
         Assert.AreEqual(20480, root.Allocated);
@@ -358,7 +358,7 @@ public sealed class FileTreeTests
         Assert.AreEqual(before.Logical, root.Logical);
         Assert.AreEqual(before.FileCount, root.FileCount);
         Assert.AreEqual(v, tree.UnaccountedNode);
-        Assert.IsTrue((tree.GetInfo(v).Flags & NodeTraits.Virtual) != 0);
+        Assert.IsTrue(tree.GetInfo(v).Flags.HasFlag(NodeTraits.Virtual));
         Assert.AreEqual(v, tree.GetChildren(tree.Root).GetEnumerator() is var e && e.MoveNext() ? e.Current : NodeId.None);
 
         var v2 = tree.SetUnaccounted(5);

@@ -47,12 +47,12 @@ public sealed class SelectionActionsTests
     {
         var r = await CreateAsync();
 
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
         Assert.AreEqual(@"D:\Work", r.Actions.Title);
         Assert.AreEqual("0.98 KB · Focus_FilesFormat(4)", r.Actions.Details);
 
         r.ActivatePane(ActivePane.Content);
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
     }
 
     [TestMethod]
@@ -61,9 +61,9 @@ public sealed class SelectionActionsTests
     {
         var r = await SelectAsync(await CreateAsync(), "small", "big", "z.txt");
 
-        CollectionAssert.AreEqual(
-            new[] { Trees.Find(r.Tree, "big"), Trees.Find(r.Tree, "z.txt"), Trees.Find(r.Tree, "small") },
-            r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual(
+            [Trees.Find(r.Tree, "big"), Trees.Find(r.Tree, "z.txt"), Trees.Find(r.Tree, "small")],
+            r.Actions.Selection);
         Assert.AreEqual("Selection_CountFormat(3)", r.Actions.Title);
         Assert.AreEqual("0.98 KB", r.Actions.Details);
     }
@@ -87,7 +87,7 @@ public sealed class SelectionActionsTests
 
         r.ActivatePane(ActivePane.Tree);
 
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
     }
 
     [TestMethod]
@@ -101,7 +101,7 @@ public sealed class SelectionActionsTests
         await r.ContentLoad;
 
         Assert.IsEmpty(r.Content.SelectedRows);
-        CollectionAssert.AreEqual(new[] { big }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([big], r.Actions.Selection);
     }
 
     [TestMethod]
@@ -116,7 +116,7 @@ public sealed class SelectionActionsTests
         r.Content.SetSelectedRows([stale]);
 
         Assert.IsEmpty(r.Content.SelectedRows);
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
     }
 
     // ---------- Open (FR-ACT-01, ADR-018) ----------
@@ -129,7 +129,7 @@ public sealed class SelectionActionsTests
 
         await r.Actions.OpenCommand.ExecuteAsync(null);
 
-        CollectionAssert.AreEqual(new[] { @"D:\Work\z.txt" }, _fake.Shell.Opened);
+        Assert.AreSequenceEqual([@"D:\Work\z.txt"], _fake.Shell.Opened);
         Assert.IsEmpty(_fake.Dialogs.Requests);
         Assert.IsFalse(r.Actions.IsActionErrorOpen);
         Assert.AreEqual((FileAction.Open, 1, 0), (_fake.Log.Entries[0].Action, _fake.Log.Entries[0].Objects, _fake.Log.Entries[0].Error));
@@ -151,7 +151,7 @@ public sealed class SelectionActionsTests
 
         await r.Actions.OpenCommand.ExecuteAsync(null);
 
-        CollectionAssert.AreEqual(new[] { @"D:\Files\" + name }, _fake.Shell.Opened);
+        Assert.AreSequenceEqual([@"D:\Files\" + name], _fake.Shell.Opened);
         Assert.IsEmpty(_fake.Dialogs.Requests, "Windows decides (ADR-018)");
     }
 
@@ -163,7 +163,7 @@ public sealed class SelectionActionsTests
 
         await r.Actions.OpenCommand.ExecuteAsync(null);
 
-        CollectionAssert.AreEqual(new[] { @"D:\Work\big" }, _fake.Shell.Opened);
+        Assert.AreSequenceEqual([@"D:\Work\big"], _fake.Shell.Opened);
     }
 
     [TestMethod]
@@ -194,7 +194,7 @@ public sealed class SelectionActionsTests
 
         await r.Actions.OpenCommand.ExecuteAsync(null);
 
-        CollectionAssert.AreEqual(new[] { @"D:\Files\report.docx" }, _fake.Shell.Opened);
+        Assert.AreSequenceEqual([@"D:\Files\report.docx"], _fake.Shell.Opened);
     }
 
     [TestMethod]
@@ -219,7 +219,7 @@ public sealed class SelectionActionsTests
         await r.Content.LastActivation;
         r.Content.Activate(Row(r, "big"));
 
-        CollectionAssert.AreEqual(new[] { @"D:\Work\z.txt" }, _fake.Shell.Opened);
+        Assert.AreSequenceEqual([@"D:\Work\z.txt"], _fake.Shell.Opened);
         Assert.AreEqual(Trees.Find(r.Tree, "big"), r.Focus);
     }
 
@@ -247,7 +247,7 @@ public sealed class SelectionActionsTests
 
         Assert.HasCount(1, _fake.Shell.Explorer);
         Assert.AreEqual(@"D:\Work", _fake.Shell.Explorer[0].Folder);
-        CollectionAssert.AreEqual(new[] { @"D:\Work\big", @"D:\Work\z.txt" }, _fake.Shell.Explorer[0].Items.ToArray());
+        Assert.AreSequenceEqual([@"D:\Work\big", @"D:\Work\z.txt"], _fake.Shell.Explorer[0].Items);
         Assert.IsEmpty(_fake.Dialogs.Requests);
     }
 
@@ -341,7 +341,7 @@ public sealed class SelectionActionsTests
 
         await r.Actions.PropertiesCommand.ExecuteAsync(null);
 
-        CollectionAssert.AreEqual(new[] { @"D:\Work\big" }, _fake.Shell.Properties);
+        Assert.AreSequenceEqual([@"D:\Work\big"], _fake.Shell.Properties);
     }
 
     // ---------- Edge and error cases ----------

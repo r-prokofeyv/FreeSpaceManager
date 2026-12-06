@@ -20,7 +20,7 @@ public sealed class ResultsViewModelTests
     {
         var r = Create();
         var rows = r.FolderTree.Rows;
-        CollectionAssert.AreEqual(new[] { @"D:\Work", "big", "small", "empty" }, rows.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual([@"D:\Work", "big", "small", "empty"], rows.Select(x => x.Name));
         Assert.IsTrue(rows[0].IsExpanded);
         Assert.AreEqual(0, rows[0].Indent);
         Assert.AreEqual(TreeRowViewModel.IndentStep, rows[1].Indent);
@@ -40,7 +40,7 @@ public sealed class ResultsViewModelTests
         var r = Create();
         var big = r.FolderTree.Rows[1];
         big.Toggle();
-        CollectionAssert.AreEqual(new[] { @"D:\Work", "big", "sub", "small", "empty" }, r.FolderTree.Rows.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual([@"D:\Work", "big", "sub", "small", "empty"], r.FolderTree.Rows.Select(x => x.Name));
         Assert.AreEqual("\uE70D", big.ChevronGlyph);
         Assert.AreEqual(2, r.FolderTree.Rows[2].Depth);
 
@@ -60,7 +60,7 @@ public sealed class ResultsViewModelTests
         var r = Create();
         r.FolderTree.SelectedRow = r.FolderTree.Rows[1];
         Assert.AreEqual(Trees.Find(r.Tree, "big"), r.Focus);
-        CollectionAssert.AreEqual(new[] { @"D:\Work", "big" }, r.Breadcrumbs.Select(b => b.Name).ToArray());
+        Assert.AreSequenceEqual([@"D:\Work", "big"], r.Breadcrumbs.Select(b => b.Name));
         Assert.IsTrue(r.CanGoUp);
     }
 
@@ -112,7 +112,7 @@ public sealed class ResultsViewModelTests
         var r = Create();
         await r.ContentLoad;
         var items = r.Content.Items;
-        CollectionAssert.AreEqual(new[] { "big", "z.txt", "small", "empty" }, items.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual(["big", "z.txt", "small", "empty"], items.Select(x => x.Name));
         var big = items[0];
         Assert.IsTrue(big.IsDirectory);
         Assert.AreEqual("700 B", big.SizeText);
@@ -139,14 +139,14 @@ public sealed class ResultsViewModelTests
         var c = r.Content;
 
         await c.SortByAsync(ContentSortColumn.Name);
-        CollectionAssert.AreEqual(new[] { "big", "empty", "small", "z.txt" }, c.Items.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual(["big", "empty", "small", "z.txt"], c.Items.Select(x => x.Name));
         Assert.AreEqual("\uE70E", c.NameSortGlyph);
 
         await c.SortByAsync(ContentSortColumn.Name);
-        CollectionAssert.AreEqual(new[] { "z.txt", "small", "empty", "big" }, c.Items.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual(["z.txt", "small", "empty", "big"], c.Items.Select(x => x.Name));
 
         await c.SortByAsync(ContentSortColumn.Files);
-        CollectionAssert.AreEqual(new[] { "big", "small", "empty", "z.txt" }, c.Items.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual(["big", "small", "empty", "z.txt"], c.Items.Select(x => x.Name));
         Assert.AreEqual("\uE70D", c.FilesSortGlyph);
 
         await c.SortByAsync(ContentSortColumn.Modified);
@@ -155,7 +155,7 @@ public sealed class ResultsViewModelTests
 
         await c.SortByAsync(ContentSortColumn.Size);
         await c.SortByAsync(ContentSortColumn.Size);
-        CollectionAssert.AreEqual(new[] { "empty", "small", "z.txt", "big" }, c.Items.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual(["empty", "small", "z.txt", "big"], c.Items.Select(x => x.Name));
     }
 
     [TestMethod]
@@ -175,7 +175,7 @@ public sealed class ResultsViewModelTests
         Assert.AreEqual(big.Id, r.Focus);
         Assert.AreSame(r.FolderTree.Rows[1], r.FolderTree.SelectedRow, "tree follows focus");
         await r.ContentLoad;
-        CollectionAssert.AreEqual(new[] { "a.bin", "sub" }, r.Content.Items.Select(x => x.Name).ToArray());
+        Assert.AreSequenceEqual(["a.bin", "sub"], r.Content.Items.Select(x => x.Name));
     }
 
     [TestMethod]
@@ -188,7 +188,7 @@ public sealed class ResultsViewModelTests
 
         Assert.AreEqual(sub, r.Focus);
         Assert.AreEqual("sub", r.FolderTree.SelectedRow!.Name);
-        CollectionAssert.AreEqual(new[] { @"D:\Work", "big", "sub" }, r.Breadcrumbs.Select(b => b.ToString()).ToArray());
+        Assert.AreSequenceEqual([@"D:\Work", "big", "sub"], r.Breadcrumbs.Select(b => b.ToString()));
 
         r.NavigateToBreadcrumb(0);
         Assert.AreEqual(r.Tree.Root, r.Focus);
@@ -266,7 +266,7 @@ public sealed class ResultsViewModelTests
         Assert.AreEqual("Node_Unaccounted" + Environment.NewLine + "Node_UnaccountedHint", first.ToolTip);
         Assert.AreEqual(string.Empty, first.FilesText);
         Assert.IsFalse(first.IsDirectory);
-        Assert.IsFalse(r.FolderTree.Rows.Any(x => x.Name == "Node_Unaccounted"));
+        Assert.DoesNotContain(x => x.Name == "Node_Unaccounted", r.FolderTree.Rows);
         r.Content.Activate(first);
         Assert.AreEqual(r.Tree.Root, r.Focus);
     }

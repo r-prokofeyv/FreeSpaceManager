@@ -46,7 +46,7 @@ public sealed class DeleteTests
         await r.Actions.DeleteAsync();
 
         Assert.HasCount(1, _fake.Shell.Deletes);
-        CollectionAssert.AreEqual(new[] { @"D:\Work\z.txt", @"D:\Work\small" }, _fake.Shell.Deletes[0].ToArray());
+        Assert.AreSequenceEqual([@"D:\Work\z.txt", @"D:\Work\small"], _fake.Shell.Deletes[0]);
     }
 
     [TestMethod]
@@ -59,11 +59,11 @@ public sealed class DeleteTests
         await r.ContentLoad;
 
         Assert.AreEqual(700, RootSize(r));
-        CollectionAssert.AreEqual(new[] { "big", "empty" }, r.Content.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["big", "empty"], r.Content.Items.Select(i => i.Name));
         Assert.AreEqual("Delete_RecycledFormat(300 B)", r.Actions.DeleteMessage);
         Assert.IsTrue(r.Actions.IsDeleteMessageOpen);
         Assert.IsTrue(r.Actions.CanOpenRecycleBin);
-        CollectionAssert.AreEqual(new[] { r.Tree.Root }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
         Assert.HasCount(1, _fake.Log.Deletes);
         Assert.AreEqual("Focus_FilesFormat(2)", r.FocusFilesText);
     }
@@ -79,7 +79,7 @@ public sealed class DeleteTests
         await r.ContentLoad;
 
         Assert.AreEqual(750, RootSize(r));
-        CollectionAssert.AreEqual(new[] { "big", "small", "empty" }, r.Content.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["big", "small", "empty"], r.Content.Items.Select(i => i.Name));
         Assert.AreEqual("Delete_RecycledFormat(250 B) Delete_NotDeletedFormat(1)", r.Actions.DeleteMessage);
     }
 
@@ -167,7 +167,7 @@ public sealed class DeleteTests
         var sub = Trees.Find(r.Tree, @"big\sub");
         r.NavigateTo(sub);
         await r.ContentLoad;
-        CollectionAssert.AreEqual(new[] { sub }, r.Actions.Selection.ToArray());
+        Assert.AreSequenceEqual([sub], r.Actions.Selection);
 
         await r.Actions.DeleteAsync();
         await r.ContentLoad;
@@ -176,9 +176,9 @@ public sealed class DeleteTests
         Assert.AreEqual(big, r.Focus);
         Assert.AreEqual("big", r.Breadcrumbs[^1].Name);
         Assert.AreEqual(big, r.FolderTree.SelectedRow?.Id);
-        Assert.IsFalse(r.FolderTree.Rows.Any(row => row.Id == sub));
+        Assert.DoesNotContain(row => row.Id == sub, r.FolderTree.Rows);
         Assert.AreEqual(600, r.FolderTree.Rows.Single(row => row.Id == big).Size);
-        CollectionAssert.AreEqual(new[] { "a.bin" }, r.Content.Items.Select(i => i.Name).ToArray());
+        Assert.AreSequenceEqual(["a.bin"], r.Content.Items.Select(i => i.Name));
         Assert.AreEqual("600 B", r.FocusSizeText);
     }
 
@@ -195,9 +195,9 @@ public sealed class DeleteTests
         await r.Actions.DeleteAsync();
 
         // big 700 → 100: the order under the root is now big (100), small (50), empty.
-        CollectionAssert.AreEqual(
-            new[] { @"D:\Work", "big", "sub", "small", "empty" },
-            r.FolderTree.Rows.Select(row => row.Name).ToArray());
+        Assert.AreSequenceEqual(
+            [@"D:\Work", "big", "sub", "small", "empty"],
+            r.FolderTree.Rows.Select(row => row.Name));
         Assert.IsTrue(r.FolderTree.Rows[1].IsExpanded);
         Assert.AreEqual(400, RootSize(r));
         Assert.AreEqual(NodeTraits.None, r.Tree.GetInfo(big).Flags & NodeTraits.Incomplete);
@@ -282,7 +282,7 @@ public sealed class DeleteTests
 
         Assert.AreEqual(version, r.Tree.ModelVersion);
         Assert.IsTrue(r.Actions.IsActionErrorOpen);
-        StringAssert.StartsWith(r.Actions.ActionErrorMessage, "Action_FailedFormat(Action_Delete|");
+        Assert.StartsWith("Action_FailedFormat(Action_Delete|", r.Actions.ActionErrorMessage);
         Assert.AreEqual(FileAction.Delete, _fake.Log.Entries.Single().Action);
         Assert.IsFalse(r.Actions.IsDeleting);
     }
@@ -322,8 +322,8 @@ public sealed class DeleteTests
 
         var dialog = _fake.Dialogs.Requests.Single();
         Assert.AreEqual(DialogChoice.Close, dialog.DefaultChoice);
-        StringAssert.StartsWith(dialog.Content, "DeleteConfirm_FileFormat(z.txt|250 B)");
-        StringAssert.EndsWith(dialog.Content, @"D:\Work\z.txt");
+        Assert.StartsWith("DeleteConfirm_FileFormat(z.txt|250 B)", dialog.Content);
+        Assert.EndsWith(@"D:\Work\z.txt", dialog.Content);
         Assert.IsEmpty(_fake.Shell.Deletes);
         Assert.IsFalse(r.Actions.IsDeleting);
         Assert.HasCount(1, r.Actions.Selection);
@@ -340,8 +340,8 @@ public sealed class DeleteTests
         await r.Actions.DeleteAsync();
 
         var dialog = _fake.Dialogs.Requests.Single();
-        StringAssert.StartsWith(dialog.Content, "DeleteConfirm_ManyFormat(2|");
-        StringAssert.Contains(dialog.Content, @"D:\Work\big");
+        Assert.StartsWith("DeleteConfirm_ManyFormat(2|", dialog.Content);
+        Assert.Contains(@"D:\Work\big", dialog.Content);
         Assert.HasCount(1, _fake.Shell.Deletes);
     }
 
@@ -354,7 +354,7 @@ public sealed class DeleteTests
 
         await r.Actions.DeleteAsync();
 
-        StringAssert.StartsWith(_fake.Dialogs.Requests.Single().Content, "DeleteConfirm_FolderFormat(big|");
+        Assert.StartsWith("DeleteConfirm_FolderFormat(big|", _fake.Dialogs.Requests.Single().Content);
     }
 
     [TestMethod]
@@ -371,7 +371,7 @@ public sealed class DeleteTests
         // Total of all selected, not the largest; at most five paths, then "and N more".
         string[] lines = _fake.Dialogs.Requests.Single().Content.Split(Environment.NewLine);
         Assert.AreEqual($"DeleteConfirm_ManyFormat({count}|{total} B)", lines[0]);
-        Assert.AreEqual(2 + 5 + (more ? 1 : 0), lines.Length);
+        Assert.HasCount(2 + 5 + (more ? 1 : 0), lines);
         Assert.IsTrue(lines.Skip(2).Take(5).All(l => l.StartsWith(@"D:\Flat\f", StringComparison.Ordinal)));
         if (more)
         {
