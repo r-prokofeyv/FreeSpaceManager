@@ -19,7 +19,7 @@ namespace FreeSpaceManager.App.Controls;
 /// incomplete and not-downloaded cloud folders with a dashed outline (UX-06); segments below 0.3 px along the arc are skipped
 /// (FR-VIZ-02); a label is drawn where it fits (FR-VIZ-06).
 /// </summary>
-internal sealed class SunburstRenderer : IDisposable
+internal sealed partial class SunburstRenderer : IDisposable
 {
     private const float Gap = 1f;
     private const double MinArcPixels = 0.3;

@@ -8,6 +8,8 @@ public sealed class SunburstLayoutTests
 {
     private const double Tolerance = 1e-6;
 
+    public TestContext TestContext { get; set; } = null!;
+
     [TestMethod]
     [TestProperty("Requirement", "FR-MODEL-02")]
     public void ZeroSizedFocus_HasNoRings()
@@ -17,7 +19,7 @@ public sealed class SunburstLayoutTests
         tree.AddChild(tree.Root, "zero.txt", NodeData.File(0, 0));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.IsTrue(layout.IsEmpty);
         Assert.AreEqual(0, layout.FocusSize);
@@ -35,7 +37,7 @@ public sealed class SunburstLayoutTests
         var data = tree.AddChild(tree.Root, "data.bin", NodeData.File(10, 4096));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(1, layout.Count);
         Assert.AreEqual(data, layout[0].Node);
@@ -50,7 +52,7 @@ public sealed class SunburstLayoutTests
         tree.AddChild(only, "a.bin", NodeData.File(10, 4096));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(2, layout.RingCount);
         Assert.AreEqual(0, layout[0].StartAngle, Tolerance);
@@ -72,7 +74,7 @@ public sealed class SunburstLayoutTests
 
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(1, layout.Count);
         var aggregate = layout[0];
@@ -98,7 +100,7 @@ public sealed class SunburstLayoutTests
 
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(2, layout.Count);
         Assert.AreEqual(big, layout[0].Node);
@@ -118,7 +120,7 @@ public sealed class SunburstLayoutTests
         var small = tree.AddChild(tree.Root, "small", NodeData.File(0, 1));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(2, layout.Count);
         Assert.AreEqual(small, layout[1].Node);
@@ -135,8 +137,8 @@ public sealed class SunburstLayoutTests
         tree.AddChild(tree.Root, "b", NodeData.File(0, 5));
         tree.Complete(false);
 
-        var byDefault = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
-        var coarse = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(MinAngle: 3));
+        var byDefault = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
+        var coarse = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(MinAngle: 3), TestContext.CancellationToken);
 
         Assert.AreEqual(3, byDefault.Count);
         Assert.AreEqual(2, coarse.Count);
@@ -153,7 +155,7 @@ public sealed class SunburstLayoutTests
         var large = tree.AddChild(tree.Root, "large", NodeData.File(0, 3000));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(large, layout[0].Node);
         Assert.AreEqual(0, layout[0].StartAngle, Tolerance);
@@ -182,13 +184,13 @@ public sealed class SunburstLayoutTests
         var side = tree.AddChild(tree.Root, "side", NodeData.File(0, 6 * 4096));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
-        var three = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(Rings: 3));
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
+        var three = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(Rings: 3), TestContext.CancellationToken);
 
         Assert.AreEqual(5, layout.RingCount);
         Assert.AreEqual(3, three.RingCount);
         var ring1 = layout.Ring(1);
-        Assert.AreEqual(2, ring1.Length);
+        Assert.HasCount(2, ring1);
         Assert.AreEqual(180, ring1[0].Sweep, Tolerance); // d0 and side are equal; d0 first by name
         Assert.AreEqual(folders[0], ring1[0].Node);
         Assert.AreEqual(side, ring1[1].Node);
@@ -223,7 +225,7 @@ public sealed class SunburstLayoutTests
 
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         for (int ring = 1; ring <= layout.RingCount; ring++)
         {
@@ -251,7 +253,7 @@ public sealed class SunburstLayoutTests
         var file = tree.AddChild(tree.Root, "z", NodeData.File(0, 2500));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(0, layout[layout.IndexOf(a)].Branch);
         Assert.AreEqual(1, layout[layout.IndexOf(b)].Branch);
@@ -270,8 +272,8 @@ public sealed class SunburstLayoutTests
         tree.Complete(false);
         var unaccounted = tree.SetUnaccounted(4096);
 
-        var onDisk = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
-        var logical = SunburstLayout.Build(tree, tree.Root, SizeMode.Logical);
+        var onDisk = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
+        var logical = SunburstLayout.Build(tree, tree.Root, SizeMode.Logical, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(SegmentKind.Unaccounted, onDisk[onDisk.IndexOf(unaccounted)].Kind);
         Assert.AreEqual(-1, logical.IndexOf(unaccounted));
@@ -293,9 +295,9 @@ public sealed class SunburstLayoutTests
         tree.RegisterHardLink(inB);
         tree.Complete(true);
 
-        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
-        Assert.AreEqual(1, layout.Ring(2).Length);
+        Assert.HasCount(1, layout.Ring(2));
         Assert.AreEqual(inA, layout.Ring(2)[0].Node);
         Assert.AreEqual(-1, layout.IndexOf(b)); // its only file is counted at A
     }
@@ -309,7 +311,7 @@ public sealed class SunburstLayoutTests
         var sparse = tree.AddChild(tree.Root, "plain", NodeData.File(2000, 4000));
         tree.Complete(false, SizeMode.Allocated);
 
-        var logical = SunburstLayout.Build(tree, tree.Root, SizeMode.Logical);
+        var logical = SunburstLayout.Build(tree, tree.Root, SizeMode.Logical, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(compressed, logical[0].Node);
         Assert.AreEqual(sparse, logical[1].Node);
@@ -326,7 +328,7 @@ public sealed class SunburstLayoutTests
         tree.AddChild(dir, "f", NodeData.File(0, 10));
         tree.Complete(false);
 
-        var layout = SunburstLayout.Build(tree, dir, SizeMode.Allocated);
+        var layout = SunburstLayout.Build(tree, dir, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(tree.ModelVersion, layout.ModelVersion);
         Assert.AreEqual(dir, layout.Focus);
@@ -341,7 +343,7 @@ public sealed class SunburstLayoutTests
         var file = tree.AddChild(tree.Root, "f", NodeData.File(0, 10));
         tree.Complete(false);
 
-        Assert.IsTrue(SunburstLayout.Build(tree, file, SizeMode.Allocated).IsEmpty);
+        Assert.IsTrue(SunburstLayout.Build(tree, file, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken).IsEmpty);
     }
 
     [TestMethod]
@@ -362,7 +364,7 @@ public sealed class SunburstLayoutTests
         Assert.IsTrue(SunburstLayout.Empty.IsEmpty);
         Assert.AreEqual(0, SunburstLayout.Empty.RingCount);
         Assert.IsTrue(SunburstLayout.Empty.Focus.IsNone);
-        Assert.AreEqual(0, SunburstLayout.Empty.Ring(1).Length);
+        Assert.IsEmpty(SunburstLayout.Empty.Ring(1));
     }
 
     [TestMethod]

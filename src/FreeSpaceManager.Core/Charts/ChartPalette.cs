@@ -86,7 +86,7 @@ public sealed class ChartPalette
     private static uint Mix(uint a, uint b, double t)
     {
         static uint Channel(uint x, uint y, int shift, double t) =>
-            (uint)Math.Round((((x >> shift) & 0xFF) * (1 - t)) + (((y >> shift) & 0xFF) * t)) << shift;
+            (uint)Math.Round((((x >> shift) & 0xFF) * (1 - t)) + (((y >> shift) & 0xFF) * t), MidpointRounding.ToEven) << shift;
 
         return 0xFF000000 | Channel(a, b, 16, t) | Channel(a, b, 8, t) | Channel(a, b, 0, t);
     }
