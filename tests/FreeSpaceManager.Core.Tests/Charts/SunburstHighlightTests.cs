@@ -7,6 +7,8 @@ namespace FreeSpaceManager.Core.Tests.Charts;
 [TestClass]
 public sealed class SunburstHighlightTests
 {
+    public TestContext TestContext { get; set; } = null!;
+
     /// <summary>
     /// root: "a" (folder: "x" folder with "deep" folder with "f", plus "y"), "b" file, 3 tiny files (merged), "zero" (0 B).
     /// Two rings, so "deep" and "f" are beyond the chart.
@@ -77,7 +79,7 @@ public sealed class SunburstHighlightTests
     public void Locate_NotDrawn_OutsideFocus_StaleOrEmptyLayout_IsNone()
     {
         var s = Build();
-        var inA = SunburstLayout.Build(s.Tree, s.A, SizeMode.Allocated);
+        var inA = SunburstLayout.Build(s.Tree, s.A, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(SunburstHitTest.None, SunburstHighlight.Locate(s.Layout, s.Tree, s.Zero));
         Assert.AreEqual(SunburstHitTest.None, SunburstHighlight.Locate(inA, s.Tree, s.B));
