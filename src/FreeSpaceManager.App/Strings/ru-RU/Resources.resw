@@ -92,6 +92,8 @@
   <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Типы файлов</value></data>
   <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Снять фильтр</value></data>
   <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать все файлы</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Снять фильтр</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать все объекты</value></data>
   <data name="Categories_FilesFormat" xml:space="preserve"><value>Файлов: {0}</value></data>
   <data name="Category_Video" xml:space="preserve"><value>Видео</value></data>
   <data name="Category_Audio" xml:space="preserve"><value>Музыка и звук</value></data>

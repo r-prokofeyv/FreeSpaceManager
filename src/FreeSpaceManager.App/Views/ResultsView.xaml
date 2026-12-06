@@ -408,38 +408,53 @@
                         Height="16"
                         IsActive="{x:Bind ViewModel.LargeFiles.IsLoading, Mode=OneWay, FallbackValue=False}" />
                 </Grid>
-                <Grid Grid.Row="2" ColumnSpacing="2" Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.AutomationId="ContentSortByName" Command="{x:Bind ViewModel.Content.SortByNameCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock x:Uid="Content_NameHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.NameSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                <StackPanel Grid.Row="2" Spacing="4" Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}">
+                    <!-- Click on the chart's "N small items" (FR-VIZ-02, UX-06): only those items are listed; click removes the filter. -->
+                    <Button
+                        x:Uid="Content_Filter"
+                        Margin="8,0,0,0"
+                        Padding="8,2"
+                        AutomationProperties.AutomationId="ContentFilterButton"
+                        Command="{x:Bind ViewModel.Content.ClearFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                        Visibility="{x:Bind ViewModel.Content.IsSmallItemsFilter, Mode=OneWay, FallbackValue=Collapsed}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{x:Bind ViewModel.Content.FilterText, Mode=OneWay, FallbackValue=''}" />
+                            <FontIcon FontSize="10" Glyph="&#xE711;" />
                         </StackPanel>
                     </Button>
-                    <Button Grid.Column="1" AutomationProperties.AutomationId="ContentSortBySize" Command="{x:Bind ViewModel.Content.SortBySizeCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock x:Uid="Content_SizeHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SizeSortGlyph, Mode=OneWay, FallbackValue=''}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Grid.Column="2" AutomationProperties.AutomationId="ContentSortByFiles" Command="{x:Bind ViewModel.Content.SortByFilesCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock x:Uid="Content_FilesHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.FilesSortGlyph, Mode=OneWay, FallbackValue=''}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Grid.Column="3" AutomationProperties.AutomationId="ContentSortByModified" Command="{x:Bind ViewModel.Content.SortByModifiedCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock x:Uid="Content_ModifiedHeader" />
-                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.ModifiedSortGlyph, Mode=OneWay, FallbackValue=''}" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
+                    <Grid ColumnSpacing="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.AutomationId="ContentSortByName" Command="{x:Bind ViewModel.Content.SortByNameCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock x:Uid="Content_NameHeader" />
+                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.NameSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1" AutomationProperties.AutomationId="ContentSortBySize" Command="{x:Bind ViewModel.Content.SortBySizeCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock x:Uid="Content_SizeHeader" />
+                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SizeSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" AutomationProperties.AutomationId="ContentSortByFiles" Command="{x:Bind ViewModel.Content.SortByFilesCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock x:Uid="Content_FilesHeader" />
+                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.FilesSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="3" AutomationProperties.AutomationId="ContentSortByModified" Command="{x:Bind ViewModel.Content.SortByModifiedCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock x:Uid="Content_ModifiedHeader" />
+                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.ModifiedSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
                 <ListView
                     x:Uid="Results_ContentList"
                     Grid.Row="3"

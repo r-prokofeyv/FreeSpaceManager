@@ -85,6 +85,10 @@ internal sealed class AppSession : IDisposable
     /// <summary>Chart center (UX-06): the current folder, its size and file count.</summary>
     public string FocusName => ById("FocusName").Current.Name;
 
+    /// <summary>Waits until the current folder (the focus) is <paramref name="name"/>.</summary>
+    public void WaitFocus(string name, TimeSpan? timeout = null) =>
+        WaitFor(() => FocusName == name ? name : null, $"focus {name}", timeout);
+
     public string FocusSize => ById("FocusSize").Current.Name;
 
     public string FocusFiles => ById("FocusFiles").Current.Name;
@@ -458,10 +462,64 @@ internal sealed class AppSession : IDisposable
     private void PointAt(string list, string file)
     {
         var bounds = Row(list, file).Current.BoundingRectangle;
-        var point = new System.Windows.Point(bounds.Left + (bounds.Width / 3), bounds.Top + (bounds.Height / 2));
+        PointAt(new System.Windows.Point(bounds.Left + (bounds.Width / 3), bounds.Top + (bounds.Height / 2)));
+    }
+
+    /// <summary>Moves the cursor to <paramref name="point"/> once the tested app is under it.</summary>
+    private void PointAt(System.Windows.Point point)
+    {
         Assert.AreEqual(_process.Id, AutomationElement.FromPoint(point).Current.ProcessId, "Another window covers the tested app.");
         Mouse.MoveTo(point);
         Thread.Sleep(100);
+    }
+
+    /// <summary>
+    /// A point of the sunburst (SunburstGeometry.Fit, ARC-08): <paramref name="angle"/> degrees clockwise from 12 o'clock, in
+    /// the middle of ring <paramref name="ring"/> (0 — the center circle). Padding and DPI are approximated: the middle of a ring
+    /// is far from its edges.
+    /// </summary>
+    public System.Windows.Point ChartPoint(double angle, int ring)
+    {
+        var bounds = ById("SunburstCanvas").Current.BoundingRectangle;
+        double radius = (Math.Min(bounds.Width, bounds.Height) / 2) - 10;
+        double center = radius * 0.3;
+        double r = ring == 0 ? 0 : center + ((ring - 0.5) * (radius - center) / 5);
+        double a = angle * Math.PI / 180;
+        return new System.Windows.Point(
+            bounds.Left + (bounds.Width / 2) + (r * Math.Sin(a)),
+            bounds.Top + (bounds.Height / 2) - (r * Math.Cos(a)));
+    }
+
+    /// <summary>A click on the chart (FR-VIZ-04); <paramref name="clicks"/> 2 — a quick double click.</summary>
+    public void ClickChart(double angle, int ring, int clicks = 1)
+    {
+        PointAt(ChartPoint(angle, ring));
+        for (int i = 0; i < clicks; i++)
+        {
+            Mouse.LeftClick();
+        }
+
+        Settle();
+    }
+
+    /// <summary>
+    /// The rings are drawn: of 72 points round the middle of ring 1, most differ from the chart's empty corner.
+    /// </summary>
+    public bool IsChartDrawn()
+    {
+        var bounds = ById("SunburstCanvas").Current.BoundingRectangle;
+        uint background = Screen.Pixel((int)bounds.Left + 3, (int)bounds.Top + 3);
+        int drawn = 0;
+        for (int angle = 0; angle < 360; angle += 5)
+        {
+            var p = ChartPoint(angle + 2.5, 1);
+            if (Screen.Pixel((int)p.X, (int)p.Y) != background)
+            {
+                drawn++;
+            }
+        }
+
+        return drawn > 36;
     }
 
     /// <summary>Lets the app process the input; there is no event to wait for when "nothing changes" is the expectation.</summary>

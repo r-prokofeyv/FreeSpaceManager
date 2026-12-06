@@ -19,16 +19,24 @@ public sealed partial class ChartViewModel : ObservableObject
     private readonly TabBuild<SunburstLayout> _build;
     private FileTree _tree;
     private readonly Action<ChartHover?>? _hoverChanged;
+    private readonly IChartHost? _host;
     private NodeId _hoveredNode = NodeId.None; // the hovered list row's node (FR-VIZ-03), kept across layouts
 
     /// <param name="hoverChanged">Receives every new <see cref="Hover"/> (the "Under cursor" card, UX-02).</param>
+    /// <param name="host">Navigation, selection and "Contents" for clicks (FR-VIZ-04).</param>
     internal ChartViewModel(
-        FileTree tree, DisplayContext display, SizeMode mode, Action<ChartHover?>? hoverChanged = null, SunburstOptions? options = null)
+        FileTree tree,
+        DisplayContext display,
+        SizeMode mode,
+        Action<ChartHover?>? hoverChanged = null,
+        SunburstOptions? options = null,
+        IChartHost? host = null)
     {
         _tree = tree;
         _display = display;
         _mode = mode;
         _hoverChanged = hoverChanged;
+        _host = host;
         Options = (options ?? SunburstOptions.Default).Clamped();
         _build = new(
             () => _tree,
@@ -54,10 +62,74 @@ public sealed partial class ChartViewModel : ObservableObject
 
     public Task LoadAsync(NodeId focus) => _build.LoadAsync(focus);
 
+    /// <summary>The file selected on the chart (FR-VIZ-04, UX-06); <see cref="NodeId.None"/> — nothing.</summary>
+    [ObservableProperty]
+    public partial NodeId SelectedNode { get; private set; } = NodeId.None;
+
+    /// <summary>Index of <see cref="SelectedNode"/>'s segment in <see cref="Layout"/>, or -1 (drawn with an outline).</summary>
+    [ObservableProperty]
+    public partial int SelectedIndex { get; private set; } = -1;
+
+    /// <summary>
+    /// A click on segment <paramref name="index"/> (a <see cref="SunburstHitTest"/> result; FR-VIZ-04, FR-VIZ-02): a folder
+    /// becomes the focus, the center goes one level up, a file is selected, "N small items" are listed in "Contents".
+    /// Ignored while the layout of a new focus is still being built (the click would hit the previous picture) and on a
+    /// layout older than the tree; the control ignores clicks during a transition. Returns whether the click did something.
+    /// </summary>
+    public bool ClickAt(int index)
+    {
+        if (_host is null || !IsCurrent || Layout.Focus != _build.Focus)
+        {
+            return false;
+        }
+
+        if (index == SunburstHitTest.Center)
+        {
+            _host.GoUp();
+            return true;
+        }
+
+        return index >= 0 && index < Layout.Count && Click(_host, Layout[index]);
+    }
+
+    private bool Click(IChartHost host, in SunburstSegment segment)
+    {
+        switch (segment.Kind)
+        {
+            case SegmentKind.Folder:
+                host.NavigateTo(segment.Node);
+                return true;
+            case SegmentKind.File:
+                SelectedNode = segment.Node;
+                host.ChartSelectionChanged();
+                return true;
+            case SegmentKind.SmallItems:
+                host.ShowSmallItems(segment.Parent);
+                return true;
+            default:
+                return false; // unaccounted space: nothing to act on
+        }
+    }
+
+    /// <summary>
+    /// Members of the ring-1 "N small items" of <paramref name="folder"/>'s own chart (FR-VIZ-02): the same size mode and
+    /// options as the chart. Any thread; the caller keeps the tree unchanged (ARC-04).
+    /// </summary>
+    internal IReadOnlyList<NodeId> SmallItemsOf(NodeId folder) => SunburstLayout.SmallChildren(_tree, folder, _mode, Options);
+
+    /// <summary>Another pane took the selection, or the focus changed.</summary>
+    internal void ClearSelection() => SelectedNode = NodeId.None;
+
+    partial void OnSelectedNodeChanged(NodeId value) => SelectedIndex = Layout.IndexOf(value);
+
+    /// <summary>"N small items" (FR-VIZ-02): the chart's aggregate label and the "Contents" filter chip.</summary>
+    internal static string SmallItemsText(DisplayContext display, long count) =>
+        display.Strings.Format("Chart_SmallItemsFormat", display.Count(count));
+
     /// <summary>Label of a segment (FR-VIZ-06): the name; "System / unaccounted"; "N small items".</summary>
     public string Label(in SunburstSegment segment) => segment.Kind switch
     {
-        SegmentKind.SmallItems => _display.Strings.Format("Chart_SmallItemsFormat", _display.Count(segment.ItemCount)),
+        SegmentKind.SmallItems => SmallItemsText(_display, segment.ItemCount),
         SegmentKind.Unaccounted => _display.Strings.GetString("Node_Unaccounted"),
         _ => segment.Name ?? string.Empty,
     };
@@ -141,6 +213,7 @@ public sealed partial class ChartViewModel : ObservableObject
     {
         Hover = null;
         HoveredIndex = Locate(value);
+        SelectedIndex = value.IndexOf(SelectedNode);
     }
 
     /// <summary>Only for a current layout (<see cref="HoverAt"/>).</summary>
@@ -180,6 +253,7 @@ public sealed partial class ChartViewModel : ObservableObject
     {
         _build.Detach();
         ClearHover();
+        ClearSelection();
         Layout = SunburstLayout.Empty;
         _tree = ResultsViewModel.DetachedTree;
     }

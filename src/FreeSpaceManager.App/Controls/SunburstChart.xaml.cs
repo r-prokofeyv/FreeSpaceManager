@@ -14,8 +14,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 using Windows.Foundation;
+using Windows.UI.ViewManagement;
 
 namespace FreeSpaceManager.App.Controls;
 
@@ -25,7 +27,11 @@ namespace FreeSpaceManager.App.Controls;
 /// <c>FSM_FRAME_PROBE=1</c> draws the frame and scene times in the corner (NFR-PERF-05, Release builds too).
 /// Hover (FR-VIZ-03): the pointer is hit-tested (ARC-08) and handed to <see cref="ChartViewModel"/>; the highlight is drawn on
 /// top of the replayed scene, so a hover frame costs a replay plus a few geometries (NFR-PERF-05).
-/// Code-behind is rendering and pointer events only (fsm-code); clicks, menu and keys come with I5.3–I5.5.
+/// Clicks (FR-VIZ-04): <c>Tapped</c> is hit-tested and handed to <see cref="ChartViewModel.ClickAt"/> — the second click of a
+/// double click raises <c>DoubleTapped</c>, not <c>Tapped</c>, so it never acts twice. A new layout whose focus is inside the
+/// old one or contains it is reached by a 250 ms zoom (<see cref="SunburstTransition"/>), driven by
+/// <c>CompositionTarget.Rendering</c>, unless Windows animations are off.
+/// Code-behind is rendering and pointer events only (fsm-code); menu and keys come with I5.5.
 /// </summary>
 public sealed partial class SunburstChart : UserControl
 {
@@ -43,18 +49,27 @@ public sealed partial class SunburstChart : UserControl
     private const double TipOffset = 16;
 
     private readonly int[] _path = new int[SunburstOptions.MaxRings];
+    private readonly UISettings _uiSettings = new();
     private Point _pointer;
     private CanvasCommandList? _scene;
     private double _sceneMs;
     private double _frameMs;
     private int _sceneSegments;
+    private SunburstLayout _shown = SunburstLayout.Empty; // the layout the picture shows (the start of a transition)
+    private SunburstTransition? _transition;
+    private SunburstRenderer? _frames;
+    private long _transitionStart;
 
     public SunburstChart()
     {
         InitializeComponent();
         SizeChanged += (_, _) => Reset();
         ActualThemeChanged += (_, _) => Reset();
-        Unloaded += (_, _) => DropScene();
+        Unloaded += (_, _) =>
+        {
+            StopTransition();
+            DropScene();
+        };
     }
 
     public ChartViewModel? ViewModel
@@ -78,10 +93,13 @@ public sealed partial class SunburstChart : UserControl
             old.PropertyChanged -= chart.OnViewModelPropertyChanged;
         }
 
+        chart.StopTransition();
+        chart._shown = (e.NewValue as ChartViewModel)?.Layout ?? SunburstLayout.Empty;
         if (e.NewValue is ChartViewModel model)
         {
             model.PropertyChanged += chart.OnViewModelPropertyChanged;
             AutomationProperties.SetName(chart.Canvas, model.AutomationName);
+            AutomationProperties.SetName(chart, model.AutomationName); // the control is a tab stop (focus on click): FR-VIZ-07
         }
 
         chart.Reset();
@@ -92,9 +110,10 @@ public sealed partial class SunburstChart : UserControl
         switch (e.PropertyName)
         {
             case nameof(ChartViewModel.Layout):
-                Reset();
+                OnLayoutChanged();
                 break;
             case nameof(ChartViewModel.HoveredIndex):
+            case nameof(ChartViewModel.SelectedIndex):
                 Canvas.Invalidate(); // only the overlay changes: the scene is replayed
                 break;
             case nameof(ChartViewModel.Hover):
@@ -114,11 +133,86 @@ public sealed partial class SunburstChart : UserControl
         }
 
         _pointer = e.GetCurrentPoint(Canvas).Position;
+        if (_transition is not null)
+        {
+            return; // the picture is moving: hit tests of the new layout would not match it
+        }
+
         model.HoverAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), _pointer.X, _pointer.Y));
         PlaceTip();
     }
 
     private void OnPointerLeft(object sender, PointerRoutedEventArgs e) => ViewModel?.ClearHover();
+
+    /// <summary>A click (FR-VIZ-04): left button, touch or pen; the right button raises <c>RightTapped</c> instead (I5.5).</summary>
+    private void OnTapped(object sender, TappedRoutedEventArgs e)
+    {
+        var model = ViewModel;
+        if (model is null || _transition is not null) // the picture is moving: a double click on a folder makes one transition
+        {
+            return;
+        }
+
+        var point = e.GetPosition(Canvas);
+        if (model.ClickAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), point.X, point.Y)))
+        {
+            // Keyboard focus moves here, so a later click in a list raises its GotFocus and takes the selection (UX-06).
+            Focus(FocusState.Pointer);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// A new layout: zoom to it from the shown one if one focus is inside the other (FR-VIZ-04), otherwise replace it at once.
+    /// Off when Windows animations are off (FR-VIZ-04 AC1) and after a deletion (another model version).
+    /// </summary>
+    private void OnLayoutChanged()
+    {
+        var model = ViewModel;
+        StopTransition();
+        if (model is null)
+        {
+            return;
+        }
+
+        var layout = model.Layout;
+        var transition = _uiSettings.AnimationsEnabled && !CurrentGeometry().IsEmpty ? SunburstTransition.Between(_shown, layout) : null;
+        _shown = layout;
+        if (transition is not null)
+        {
+            _transition = transition;
+            _transitionStart = Stopwatch.GetTimestamp();
+            model.ClearHover();
+            CompositionTarget.Rendering += OnRendering;
+        }
+
+        Reset();
+    }
+
+    private void OnRendering(object? sender, object e)
+    {
+        if (Stopwatch.GetElapsedTime(_transitionStart) >= SunburstTransition.Duration)
+        {
+            StopTransition();
+        }
+
+        Canvas.Invalidate();
+    }
+
+    private void StopTransition()
+    {
+        if (_transition is null)
+        {
+            return;
+        }
+
+        CompositionTarget.Rendering -= OnRendering;
+        _transition = null;
+        _frames?.Dispose();
+        _frames = null;
+
+        Canvas.Invalidate();
+    }
 
     private void UpdateTip()
     {
@@ -180,10 +274,13 @@ public sealed partial class SunburstChart : UserControl
     private SunburstGeometry CurrentGeometry() =>
         SunburstGeometry.Fit(ActualWidth, ActualHeight, ViewModel?.Options.Rings ?? SunburstOptions.DefaultRings);
 
+    /// <summary>The scene and the transition renderer (its geometry, palette and device) are out of date.</summary>
     private void DropScene()
     {
         _scene?.Dispose();
         _scene = null;
+        _frames?.Dispose();
+        _frames = null;
     }
 
     private void OnCreateResources(CanvasControl sender, CanvasCreateResourcesEventArgs args) => DropScene(); // new device
@@ -200,6 +297,20 @@ public sealed partial class SunburstChart : UserControl
         bool rebuilt = false;
         var geometry = CurrentGeometry();
         var palette = ChartPalette.For(ActualTheme == ElementTheme.Dark);
+        if (_transition is { } transition)
+        {
+            _frames ??= SunburstRenderer.ForFrames(sender, model, geometry, palette);
+            double t = Stopwatch.GetElapsedTime(_transitionStart) / SunburstTransition.Duration;
+            _frames.DrawTransition(args.DrawingSession, transition, SunburstTransition.Ease(t), sender.Dpi / 96f);
+            if (FrameProbe)
+            {
+                _frameMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                DrawProbe(args.DrawingSession, "transition");
+            }
+
+            return;
+        }
+
         if (_scene is null)
         {
             var layout = model.Layout;
@@ -211,6 +322,7 @@ public sealed partial class SunburstChart : UserControl
 
         var ds = args.DrawingSession;
         ds.DrawImage(_scene);
+        SunburstRenderer.DrawSelection(ds, model.Layout, geometry, palette, model.SelectedIndex);
         DrawHover(ds, model, geometry, palette);
         if (FrameProbe)
         {
@@ -224,7 +336,7 @@ public sealed partial class SunburstChart : UserControl
                 _frameMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds; // the probe's own text is not part of the frame
             }
 
-            DrawProbe(ds);
+            DrawProbe(ds, "replay");
         }
     }
 
@@ -242,11 +354,11 @@ public sealed partial class SunburstChart : UserControl
         SunburstRenderer.DrawHover(ds, layout, geometry, palette, hovered, _path.AsSpan(0, count));
     }
 
-    private void DrawProbe(CanvasDrawingSession ds)
+    private void DrawProbe(CanvasDrawingSession ds, string kind)
     {
         string text = string.Create(
             CultureInfo.InvariantCulture,
-            $"frame {_frameMs:F2} ms (replay) · scene {_sceneMs:F1} ms · {_sceneSegments} segments");
+            $"frame {_frameMs:F2} ms ({kind}) · scene {_sceneMs:F1} ms · {_sceneSegments} segments");
         using var format = new CanvasTextFormat { FontSize = 11, FontFamily = "Consolas" };
         ds.DrawText(text, new Vector2(4, 4), ActualTheme == ElementTheme.Dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black, format);
     }

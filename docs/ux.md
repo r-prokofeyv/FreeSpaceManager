@@ -39,8 +39,8 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 |---|---|
 | Hover over a segment | Highlight of the segment and its path to the center, tooltip, "Under cursor" card |
 | Click on a folder | Zoom: the folder becomes the center (250 ms, ease-out); clicks during the animation are ignored |
-| Click on a file | Selection |
-| Click on the "N small" aggregate | "Contents" is filtered by the aggregate |
+| Click on a file | Selection: the chart becomes the active pane, the "Selected" card and Del act on the file |
+| Click on the "N small" aggregate | "Contents" is filtered by the aggregate (chip clears it); deeper than ring 1 — its folder becomes the focus first |
 | Click on the center | Up one level |
 | Double-click on a file | Open (ADR-018; warning for cloud files not downloaded) |
 | Right-click | Context menu (FR-VIZ-08) |
