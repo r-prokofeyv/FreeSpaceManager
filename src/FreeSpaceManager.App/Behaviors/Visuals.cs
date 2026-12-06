@@ -13,10 +13,14 @@ public static class Visuals
     {
         if (!Brushes.TryGetValue(argb, out var brush))
         {
-            brush = new(global::Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
+            brush = new(Color(argb));
             Brushes[argb] = brush;
         }
 
         return brush;
     }
+
+    /// <summary>Color from 0xAARRGGBB (category and chart colors, ARC-10, ARC-09).</summary>
+    public static global::Windows.UI.Color Color(uint argb) =>
+        global::Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
 }

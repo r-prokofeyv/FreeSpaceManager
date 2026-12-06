@@ -10,11 +10,11 @@
 
 ## Phase 1 — first complete version
 
-**Done:** I0 — setup and library checks; I1 — model and scanner (≈ 10 s on the system drive); I2 — main window, start screen, progress, tree and "Contents"; I3.1 — safe actions (confirmed 2026-12-04). Results — `docs/progress.md`.
+**Done:** I0 — setup and library checks; I1 — model and scanner (≈ 10 s on the system drive); I2 — main window, start screen, progress, tree and "Contents"; I3 — file actions and deletion (confirmed 2026-12-06); I4.1–I4.3 — details panel items (confirmed 2026-12-04/06); I5.1 — sunburst diagram (confirmed 2026-12-06). Results — `docs/progress.md`.
 
 ---
 
-### 🔄 I3 File actions and deletion
+### ✅ I3 File actions and deletion — done (confirmed 2026-12-06)
 Why this stage: finding the "heavy" stuff is not enough — you need to be able to remove it. Actions work from the tree and the list; the diagram (I5) will get the same menu.
 
 #### ✅ I3.1 Safe actions — done (confirmed 2026-12-04)
@@ -23,7 +23,7 @@ Why this stage: finding the "heavy" stuff is not enough — you need to be able 
 - Done when: "Open" works as in File Explorer (Windows decides, owner decision 2026-12-04); before opening a file that will be downloaded from the cloud — a warning, default "Cancel" (test); when opening more than 5 File Explorer windows — a question (test); in "Contents" several rows can be selected.
 - Where to look: FR-ACT-01, FR-ACT-02, FR-ACT-03, FR-ACT-04, FR-VIZ-08 (menu contents); ARC-11 (shell operations table); UX-02 ("Selection" card in the layout), UX-09 (Enter, Ctrl+E, Ctrl+Shift+C, Alt+Enter, Menu/Shift+F10); ADR-008, ADR-018 ("Open" as in File Explorer).
 
-#### 🔄 I3.2 Deletion to the Recycle Bin — as in File Explorer
+#### ✅ I3.2 Deletion to the Recycle Bin — as in File Explorer — done (confirmed 2026-12-06)
 - What: the "Delete" button, the menu item and Del send the selected items to the Windows Recycle Bin exactly as File Explorer does: Windows asks for confirmation if the user has it turned on (otherwise the app asks, ADR-019), shows progress, "File in use — Try again / Skip", and asks "Delete permanently?" when an item cannot go to the Recycle Bin (owner decision 2026-12-04).
 - Why: free up space simply and reversibly, with the familiar Windows behavior.
 - Done when:
@@ -39,7 +39,7 @@ System folders are protected by Windows permissions; the program runs without ad
 #### ⛔ I3.4 Drives without a Recycle Bin — excluded (owner, 2026-12-04): Windows decides
 Windows itself asks "Delete permanently?" (ADR-017).
 
-#### 🔄 I3.5 Drive disconnected after the scan
+#### ✅ I3.5 Drive disconnected after the scan — done (confirmed 2026-12-06)
 - What: the result can be viewed, all file actions are disabled (Copy path too), a "Volume unavailable" message at the top; it stays until a new scan even if the drive comes back; F5 without the drive — as now (owner decisions 2026-12-04).
 - Why: do not try to act on files that are not there right now; deleting on a vanished drive must not corrupt the numbers.
 - Done when: the message appears within 5 s with the window active and at once when the window is reactivated; no action (button, menu, key, double-click) reaches Windows without the drive — tests; deletion with the drive gone changes nothing in the result — tests; manual check `checklists/deletion.md` item 9 with a USB drive is passed.
@@ -52,7 +52,7 @@ Windows itself asks "Delete permanently?" (ADR-017).
 ### 🔄 I4 Details panel
 Why this stage: answer the question "which files exactly take up the space" without walking folders by hand.
 
-#### 🔄 I4.1 Large files
+#### ✅ I4.1 Large files — done (confirmed 2026-12-06)
 - What: the 1000 largest files inside the current folder — sorting, "at least N MB" filter, multi-row selection; deletion is also possible from here (I3). No name search; the "Type" column shows the extension until I4.2; the number 1000 becomes a setting with the settings window; a file with hard links is listed once (owner decisions 2026-12-04).
 - Why: the largest files often sit deep, and finding them folder by folder takes long.
 - Done when: the list is built in no more than 0.2 s on model L and is recalculated in the background when the folder changes.
@@ -65,7 +65,7 @@ Why this stage: answer the question "which files exactly take up the space" with
 - Done when: classification tests (system attribute → table → Windows hint → "Other").
 - Where to look: FR-LIST-03; ARC-10 (`AssocGetPerceivedType`, `categories.json` corrections); UX-07 "Categories".
 
-#### I4.3 Extensions
+#### ✅ I4.3 Extensions — done (confirmed 2026-12-06)
 - What: the same by extension (.mp4, .zip …) with file count and average size; clicking shows the files with that extension.
 - Why: more precise than types — e.g. to tell .iso from .vhdx.
 - Done when: sums by extension match the sum of the folder's files (tests).
@@ -75,13 +75,14 @@ Why this stage: answer the question "which files exactly take up the space" with
 
 ---
 
-### I5 Sunburst diagram — the key feature
+### 🔄 I5 Sunburst diagram — the key feature
 Why this stage: see at once and visually where the "heavy" stuff is on the drive.
 
-#### I5.1 Diagram
+#### ✅ I5.1 Diagram — done (confirmed 2026-12-06)
 - What: in the center — the current folder (name, size, file count), around it in rings — subfolders and files; sector size is proportional to space; small items are merged into "N small items"; labels — where they fit.
 - Why: the program's main feature — see the structure of used space at a glance.
-- Done when: smooth (frame ≤ 8 ms) on the system drive and on a folder with 100,000 small files; layout of a new folder ≤ 50 ms on model L; an empty folder, a single child and a folder of only small items are shown correctly (tests); Core coverage ≥ 80%.
+- Rendering: own drawing on Win2D, no chart library (ADR-004, confirmed by the owner 2026-12-06).
+- Done when: smooth (frame ≤ 8 ms) on the system drive; a folder with 100,000 small files — layout only, in memory (owner 2026-12-06); layout of a new folder ≤ 50 ms on model L; an empty folder, a single child and a folder of only small items are shown correctly (tests); Core coverage ≥ 80%.
 - Where to look: FR-VIZ-01, FR-VIZ-02, FR-VIZ-06, FR-MODEL-02, NFR-PERF-05, NFR-PERF-06; ARC-08 (`SunburstLayout`), ARC-09 (Win2D rendering), ARC-16; UX-06 (labels, center); ADR-004.
 
 #### I5.2 Hover and link with the lists
@@ -100,7 +101,7 @@ Why this stage: see at once and visually where the "heavy" stuff is on the drive
 - What: coloring by branch (a palette distinguishable with color vision deficiencies), by file type (from I4) and by age; light, dark and high-contrast themes.
 - Why: tell branches and file types apart at first glance.
 - From the owner: approve the colors.
-- Done when: colors approved; in the high-contrast theme — system colors and outlines.
+- Done when: colors approved; marks ☁ (cloud, not downloaded) and ⓘ (unaccounted space) drawn on the chart (UX-06); in the high-contrast theme — system colors and outlines.
 - Where to look: FR-VIZ-05, NFR-UX-01; ARC-10 (category colors); UX-06 "Colors". From design: exact palettes (Okabe-Ito by branch, category colors, age scale) for the light and dark theme, contrast check and color-blindness simulation.
 
 #### I5.5 Menu and keyboard
@@ -199,10 +200,7 @@ Why this stage: make what already works more convenient. No new features.
 The single list; the log and checklists only link here.
 | What | When |
 |---|---|
-| Confirm I3.2 (`checklists/deletion.md` items 1–8 passed by UI tests 2026-12-06) | now |
-| Confirm I3.5 (items 9a–9e passed by UI tests on a `subst` drive 2026-12-06; a real USB eject — optional) | now |
-| Confirm I4.1 ("Large files": menu and double click covered by UI tests 2026-12-06; double click and Enter fixed) | now |
-| Confirm I4.3 ("Extensions": sorting, click → files, chip covered by UI tests 2026-12-06; row click fixed) | now |
+| I4 stage check: "find the 5 largest items and delete one" ≤ 30 s, stopwatch, 3 runs on `C:\` after a scan (VIS-04); owner started I5 first (2026-12-06) | during I5 |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | Diagram colors | I5 |
