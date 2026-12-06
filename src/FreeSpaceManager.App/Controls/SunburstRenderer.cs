@@ -192,10 +192,12 @@ internal sealed partial class SunburstRenderer : IDisposable
     {
         foreach (ref readonly var segment in transition.Source.Segments)
         {
-            if (!transition.Map(segment, progress, out double start, out double sweep, out double inner, out double outer))
+            if (transition.Map(segment, progress) is not { } sector)
             {
                 continue;
             }
+
+            var (start, sweep, inner, outer) = sector;
 
             double innerRadius = _geometry.RadiusAt(inner) + (Gap / 2);
             double outerRadius = Math.Min(_geometry.Radius, _geometry.RadiusAt(outer)) - (Gap / 2);

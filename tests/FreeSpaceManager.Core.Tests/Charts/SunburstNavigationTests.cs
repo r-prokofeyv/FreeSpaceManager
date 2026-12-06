@@ -9,6 +9,13 @@ public sealed class SunburstNavigationTests
 {
     private const double Tolerance = 1e-6;
 
+    /// <summary>The segment is drawn in that frame.</summary>
+    private static SunburstSector Drawn(SunburstSector? sector)
+    {
+        Assert.IsTrue(sector.HasValue, "the segment is drawn");
+        return sector.GetValueOrDefault();
+    }
+
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -25,7 +32,7 @@ public sealed class SunburstNavigationTests
         var members = SunburstLayout.SmallChildren(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
         var aggregate = layout.Ring(1).ToArray().Single(s => s.Kind == SegmentKind.SmallItems);
-        Assert.AreEqual(aggregate.ItemCount, members.Count);
+        Assert.HasCount(aggregate.ItemCount, members);
         Assert.IsTrue(small.SetEquals(members));
     }
 
@@ -50,9 +57,9 @@ public sealed class SunburstNavigationTests
         var empty = tree.AddChild(tree.Root, "empty", NodeData.Directory());
         tree.Complete(false);
 
-        Assert.IsEmpty(SunburstLayout.SmallChildren(tree, file, SizeMode.Allocated));
-        Assert.IsEmpty(SunburstLayout.SmallChildren(tree, empty, SizeMode.Allocated));
-        Assert.IsEmpty(SunburstLayout.SmallChildren(tree, NodeId.None, SizeMode.Allocated));
+        Assert.IsEmpty(SunburstLayout.SmallChildren(tree, file, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken));
+        Assert.IsEmpty(SunburstLayout.SmallChildren(tree, empty, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken));
+        Assert.IsEmpty(SunburstLayout.SmallChildren(tree, NodeId.None, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken));
     }
 
     [TestMethod]
@@ -71,22 +78,22 @@ public sealed class SunburstNavigationTests
         var folder = from[from.IndexOf(a)];
 
         // Start: drawn as it is.
-        Assert.IsTrue(transition.Map(folder, 0, out double start, out double sweep, out double inner, out double outer));
+        var (start, sweep, inner, outer) = Drawn(transition.Map(folder, 0));
         Assert.AreEqual(folder.StartAngle, start, Tolerance);
         Assert.AreEqual(folder.Sweep, sweep, Tolerance);
         Assert.AreEqual(0, inner, Tolerance);
         Assert.AreEqual(1, outer, Tolerance);
 
         // End: the folder is the center, its child is ring 1 over the whole circle, the sibling is squeezed out.
-        Assert.IsFalse(transition.Map(folder, 1, out _, out _, out _, out _));
+        Assert.IsNull(transition.Map(folder, 1));
         var child = from.Ring(2).ToArray().Single(s => tree.GetParent(s.Node) == a);
-        Assert.IsTrue(transition.Map(child, 1, out start, out sweep, out inner, out outer));
+        (start, sweep, inner, outer) = Drawn(transition.Map(child, 1));
         Assert.AreEqual(0, start, Tolerance);
         Assert.AreEqual(360, sweep, Tolerance);
         Assert.AreEqual(0, inner, Tolerance);
         Assert.AreEqual(1, outer, Tolerance);
         var sibling = from.Ring(1).ToArray().Single(s => s.Node != a);
-        Assert.IsFalse(transition.Map(sibling, 1, out _, out _, out _, out _));
+        Assert.IsNull(transition.Map(sibling, 1));
     }
 
     [TestMethod]
@@ -103,8 +110,8 @@ public sealed class SunburstNavigationTests
         Assert.IsFalse(transition.ZoomIn);
         Assert.AreSame(outer, transition.Source);
         var folder = outer[outer.IndexOf(a)];
-        Assert.IsFalse(transition.Map(folder, 0, out _, out _, out _, out _)); // starts as the center
-        Assert.IsTrue(transition.Map(folder, 1, out double start, out double sweep, out _, out double ringOuter));
+        Assert.IsNull(transition.Map(folder, 0)); // starts as the center
+        var (start, sweep, _, ringOuter) = Drawn(transition.Map(folder, 1));
         Assert.AreEqual(folder.StartAngle, start, Tolerance);
         Assert.AreEqual(folder.Sweep, sweep, Tolerance);
         Assert.AreEqual(1, ringOuter, Tolerance);
@@ -120,7 +127,7 @@ public sealed class SunburstNavigationTests
         var transition = SunburstTransition.Between(from, to)!;
         var folder = from[from.IndexOf(a)];
 
-        Assert.IsTrue(transition.Map(folder, 0.5, out _, out double sweep, out double inner, out double outer));
+        var (_, sweep, inner, outer) = Drawn(transition.Map(folder, 0.5));
         Assert.IsTrue(sweep > folder.Sweep && sweep < 360);
         Assert.AreEqual(0, inner, Tolerance);
         Assert.AreEqual(0.5, outer, Tolerance);
