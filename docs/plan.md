@@ -85,13 +85,13 @@ Why this stage: see at once and visually where the "heavy" stuff is on the drive
 - Done when: smooth (frame ≤ 8 ms) on the system drive; a folder with 100,000 small files — layout only, in memory (owner 2026-12-06); layout of a new folder ≤ 50 ms on model L; an empty folder, a single child and a folder of only small items are shown correctly (tests); Core coverage ≥ 80%.
 - Where to look: FR-VIZ-01, FR-VIZ-02, FR-VIZ-06, FR-MODEL-02, NFR-PERF-05, NFR-PERF-06; ARC-08 (`SunburstLayout`), ARC-09 (Win2D rendering), ARC-16; UX-06 (labels, center); ADR-004.
 
-#### I5.2 Hover and link with the lists
+#### ✅ I5.2 Hover and link with the lists — done (confirmed 2026-12-06)
 - What: the sector under the cursor is highlighted, tooltip — name, size, file count, date (FR-VIZ-03); the "Under cursor" card; hovering a row of any list highlights its sector; the diagram, tree and lists always show the same folder.
 - Why: understand what is under the cursor without clicking.
 - Done when: response within one frame; changing the folder anywhere changes it everywhere.
 - Where to look: FR-VIZ-03, FR-LIST-01, FR-LIST-05; ARC-08 (`SunburstHitTest`); UX-02 (card layout), UX-06, UX-07.
 
-#### I5.3 Navigation by click
+#### ✅ I5.3 Navigation by click — done (confirmed 2026-12-06)
 - What: click on a folder — smooth transition into it, on the center — one step up, on a file — selection, on small items — their contents in the list.
 - Why: "drill down" into the needed folder right on the diagram.
 - Done when: a double click does not "skip" two levels; animation is disabled if it is turned off in Windows.
