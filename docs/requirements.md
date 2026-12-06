@@ -110,7 +110,7 @@ Center — **focus**: name, size, file count. Rings — nesting levels (5 by def
 - AC1: Budgets — NFR-PERF-05 (frame) and NFR-PERF-06 (layout).
 
 ### FR-VIZ-02 Small item aggregation (P1)
-Children with angle < 1° (setting 0.5–3°) are merged into an "N small items" segment (semi-transparent, hatched). Segments < 0.3 px along the arc are not drawn. Clicking the aggregate — the right panel shows the list of these items (the "Contents" tab, filtered by the aggregate).
+Children with angle < 1° (setting 0.5–3°) are merged into an "N small items" segment (semi-transparent, hatched). Segments < 0.3 px along the arc are not drawn. Clicking the aggregate — the right panel shows the list of these items (the "Contents" tab, filtered by the aggregate); an aggregate deeper than ring 1 first makes its folder the focus (owner, 2026-12-06).
 - AC1: A folder with 100,000 small files: its layout fits NFR-PERF-06 — an in-memory test, no such folder is created on disk (owner, 2026-12-06).
 
 ### FR-VIZ-03 Hover (P1)
@@ -118,7 +118,7 @@ Hover highlights the segment and the path to the center, shows a tooltip (name, 
 - AC1: Response fits in one frame (hit-test is math, ARC-08).
 
 ### FR-VIZ-04 Navigation (P1)
-Click on a folder → focus (250 ms animation, ease-out). Clicks during the animation are ignored (a double click on a folder = one transition). Click on the center → one level up. `BreadcrumbBar` — jump to any ancestor. Back/Forward — focus history. Click on a file — selection. Keys — UX-09.
+Click on a folder → focus (250 ms animation, ease-out). Clicks during the animation are ignored (a double click on a folder = one transition). Click on the center → one level up. `BreadcrumbBar` — jump to any ancestor. Back/Forward — focus history. Click on a file — selection; the chart is a selection pane of its own, like the tree and the lists (owner, 2026-12-06). Keys — UX-09.
 - AC1: Animation can be turned off and is turned off automatically when `UISettings.AnimationsEnabled == false`.
 
 ### FR-VIZ-05 Color schemes (P1)

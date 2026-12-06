@@ -99,6 +99,64 @@ public sealed class SunburstLayout
         return new Builder(tree, mode, o, cancellationToken).Run(focus, focusSize, version);
     }
 
+    /// <summary>
+    /// Children of <paramref name="folder"/> that its own layout merges into the ring-1 "N small items" segment (FR-VIZ-02):
+    /// the same rule as <see cref="Build"/> — below the minimum angle of the whole circle, a single small child keeps its own
+    /// segment (then the result is empty). Order — the tree's child order.
+    /// </summary>
+    public static IReadOnlyList<NodeId> SmallChildren(
+        FileTree tree, NodeId folder, SizeMode mode, SunburstOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        var o = (options ?? SunburstOptions.Default).Clamped();
+        if (!tree.IsValid(folder))
+        {
+            return [];
+        }
+
+        var info = tree.GetInfo(folder);
+        long folderSize = info.Size(mode);
+        if (!info.IsDirectory || folderSize <= 0)
+        {
+            return [];
+        }
+
+        double scale = 360.0 / folderSize;
+        var small = new List<NodeId>();
+        int visited = 0;
+        for (int c = tree.NodeAt(folder.Index).FirstChild; c >= 0; c = tree.NodeAt(c).NextSibling)
+        {
+            if ((++visited & 0xFFFF) == 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            ref Node n = ref tree.NodeAt(c);
+            long size = SizeOf(in n, mode);
+            if (size > 0 && IsSmall(size, scale, o))
+            {
+                small.Add(new NodeId(c, n.Generation));
+            }
+        }
+
+        return small.Count > 1 ? small : []; // a lone small child keeps its own segment, as in LayOutChildren
+    }
+
+    /// <summary>A child of <paramref name="size"/> bytes is merged into "N small items" (FR-VIZ-02): its arc is below the minimum angle.</summary>
+    private static bool IsSmall(long size, double scale, SunburstOptions options) => size * scale < options.MinAngle;
+
+    /// <summary>A node's size on the chart; 0 — not drawn (see the class remarks).</summary>
+    private static long SizeOf(in Node n, SizeMode mode)
+    {
+        if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Removed)) != NodeTraits.None
+            || (mode == SizeMode.Logical && n.Flags.HasFlag(NodeTraits.Virtual)))
+        {
+            return 0;
+        }
+
+        return mode == SizeMode.Logical ? n.Logical : n.Allocated;
+    }
+
     /// <summary>One run of <see cref="Build"/>.</summary>
     private sealed class Builder(FileTree tree, SizeMode mode, SunburstOptions options, CancellationToken cancellationToken)
     {
@@ -161,13 +219,13 @@ public sealed class SunburstLayout
                 }
 
                 ref Node n = ref tree.NodeAt(c);
-                long size = SizeOf(in n);
+                long size = SizeOf(in n, mode);
                 if (size <= 0)
                 {
                     continue;
                 }
 
-                if (size * scale >= options.MinAngle)
+                if (!IsSmall(size, scale, options))
                 {
                     _large.Add((c, size));
                 }
@@ -234,17 +292,6 @@ public sealed class SunburstLayout
         {
             double start = parent.StartAngle + (done * scale);
             return (start, Math.Min(size * scale, parent.EndAngle - start));
-        }
-
-        private long SizeOf(in Node n)
-        {
-            if ((n.Flags & (NodeTraits.HardLinkDup | NodeTraits.Removed)) != NodeTraits.None
-                || (mode == SizeMode.Logical && n.Flags.HasFlag(NodeTraits.Virtual)))
-            {
-                return 0;
-            }
-
-            return mode == SizeMode.Logical ? n.Logical : n.Allocated;
         }
     }
 }

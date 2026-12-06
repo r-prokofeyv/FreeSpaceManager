@@ -14,9 +14,9 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
 /// Results screen: folder tree, "Contents", breadcrumbs, "Up", status bar and error InfoBar (UX-02, UX-05).
-/// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart shows the focus (FR-VIZ-01), its interaction — I5.2–I5.5.
+/// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart shows the focus (FR-VIZ-01), its clicks navigate and select (FR-VIZ-04).
 /// </summary>
-public sealed partial class ResultsViewModel : ObservableObject
+public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 {
     private readonly DisplayContext _display;
     private bool _navigating;
@@ -37,14 +37,14 @@ public sealed partial class ResultsViewModel : ObservableObject
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
         Volume = volume ?? VolumeWatch.CreateNone();
         Actions = new SelectionActionsViewModel(() => Tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
-        Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync);
+        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, hover => Actions.ShowHover(hover), host: this); // "Under cursor" card (UX-02)
+        Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync, folder => Chart.SmallItemsOf(folder));
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
         var classifier = categories ?? FileCategoryClassifier.Default;
         LargeFiles = new LargeFilesViewModel(Tree, display, classifier, SizeMode.Allocated, Actions.OpenNodeAsync); // "On disk" as `size` above
         LargeFiles.SelectedRowsChanged += (_, _) => UpdateSelection();
         Categories = new CategoriesViewModel(Tree, display, classifier, SizeMode.Allocated, ShowCategoryFiles);
         Extensions = new ExtensionsViewModel(Tree, display, classifier, SizeMode.Allocated, ShowExtensionFiles);
-        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, hover => Actions.ShowHover(hover)); // "Under cursor" card (UX-02)
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
 
@@ -167,14 +167,42 @@ public sealed partial class ResultsViewModel : ObservableObject
     /// <summary>Last "Large files" load (for tests and diagnostics).</summary>
     internal Task LargeFilesLoad { get; private set; }
 
-    /// <summary>A pane received input focus (behavior in App).</summary>
+    /// <summary>A pane received input focus (behavior in App); another pane drops the chart selection (UX-06).</summary>
     public void ActivatePane(ActivePane pane)
     {
         if (pane != ActivePane)
         {
             ActivePane = pane;
+            if (pane != ActivePane.Chart)
+            {
+                Chart.ClearSelection();
+            }
+
             UpdateSelection();
         }
+    }
+
+    /// <summary>A file was clicked on the chart: the chart is the active pane, the file is the selection (FR-VIZ-04, UX-06).</summary>
+    void IChartHost.ChartSelectionChanged()
+    {
+        ActivePane = ActivePane.Chart;
+        UpdateSelection();
+    }
+
+    /// <summary>
+    /// "N small items" of <paramref name="folder"/> were clicked (FR-VIZ-02): an aggregate deeper than ring 1 first makes its
+    /// folder the focus (owner, 2026-12-06), then "Contents" lists only the focus's small items.
+    /// </summary>
+    void IChartHost.ShowSmallItems(NodeId folder)
+    {
+        NavigateTo(folder);
+        if (Focus != folder)
+        {
+            return;
+        }
+
+        ContentLoad = Content.ShowSmallItemsAsync();
+        SelectedTab = DetailsTab.Content;
     }
 
     public ObservableCollection<BreadcrumbItem> Breadcrumbs { get; } = [];
@@ -384,6 +412,7 @@ public sealed partial class ResultsViewModel : ObservableObject
         {
             ActivePane.Content when Content.SelectedRows.Count > 0 => [.. Content.SelectedRows.Select(r => r.Id)],
             ActivePane.LargeFiles when LargeFiles.SelectedRows.Count > 0 => [.. LargeFiles.SelectedRows.Select(r => r.Id)],
+            ActivePane.Chart when Tree.IsValid(Chart.SelectedNode) => [Chart.SelectedNode],
             _ => Focus.IsNone ? [] : [Focus],
         };
         Actions.SetSelection(selection);
@@ -411,6 +440,7 @@ public sealed partial class ResultsViewModel : ObservableObject
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(ContentLoad), nameof(LargeFilesLoad), nameof(CategoriesLoad), nameof(ExtensionsLoad), nameof(ChartLoad))]
     private void ShowFocus()
     {
+        Chart.ClearSelection(); // a file selected on the chart belongs to the previous picture
         UpdateBreadcrumbs();
         UpdateFocusSummary();
         UpdateSelection();

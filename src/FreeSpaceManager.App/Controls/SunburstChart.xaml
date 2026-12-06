@@ -3,7 +3,8 @@
     x:Class="FreeSpaceManager.App.Controls.SunburstChart"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml">
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    IsTabStop="True">
 
     <!-- Sunburst (FR-VIZ-01, ARC-09): Win2D rings; the center (name, size, file count — UX-06) is XAML on top. -->
     <Grid>
@@ -16,7 +17,8 @@
             PointerCanceled="OnPointerLeft"
             PointerCaptureLost="OnPointerLeft"
             PointerExited="OnPointerLeft"
-            PointerMoved="OnPointerMoved" />
+            PointerMoved="OnPointerMoved"
+            Tapped="OnTapped" />
         <!-- A square inside the center circle (the chart is centered in the control, SunburstGeometry.Fit); the text is centered
              in it and only scaled down (a Viewbox alone keeps it top-left). -->
         <Grid

@@ -92,6 +92,8 @@ Details are written to the log: {1}</value></data>
   <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File types</value></data>
   <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove the filter</value></data>
   <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show all files</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Remove the filter</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show all items</value></data>
   <data name="Categories_FilesFormat" xml:space="preserve"><value>{0} files</value></data>
   <data name="Category_Video" xml:space="preserve"><value>Video</value></data>
   <data name="Category_Audio" xml:space="preserve"><value>Audio</value></data>

@@ -114,8 +114,6 @@ public sealed class ChartTests
         Assert.AreEqual("30 B", r.Chart.SizeText(r.Chart.Layout.Ring(1)[2]));
     }
 
-    private static int IndexOf(ResultsViewModel r, string relative) => r.Chart.Layout.IndexOf(Trees.Find(r.Tree, relative));
-
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-03")]
     public async Task PointerOverSegment_TooltipAndCard_ThenBackToTheSelection()
