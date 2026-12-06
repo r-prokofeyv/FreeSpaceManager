@@ -19,20 +19,25 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
     private readonly Action<NodeId> _navigate;
     private readonly Func<NodeId, Task>? _open;
     private readonly Action<int, TimeSpan>? _applied;
+    private readonly Func<NodeId, IReadOnlyList<NodeId>>? _smallItems;
+    private bool _filterRequested; // asked for; the chip (IsSmallItemsFilter) shows only once the filtered list is built
     private FileTree _tree;
     private int _request;
     private Task _builds = Task.CompletedTask;
 
+    /// <param name="smallItems">The members of a folder's "N small items" on the chart (FR-VIZ-02); called in the background.</param>
     internal ContentListViewModel(
         FileTree tree,
         DisplayContext display,
         SizeModeSelector size,
         Action<NodeId> navigate,
         Action<int, TimeSpan>? applied = null,
-        Func<NodeId, Task>? open = null)
+        Func<NodeId, Task>? open = null,
+        Func<NodeId, IReadOnlyList<NodeId>>? smallItems = null)
     {
         _applied = applied;
         _open = open;
+        _smallItems = smallItems;
         _tree = tree;
         _display = display;
         _size = size;
@@ -105,11 +110,54 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
 
     public string ModifiedSortGlyph => GlyphFor(ContentSortColumn.Modified);
 
-    /// <summary>Shows the children of <paramref name="focus"/>.</summary>
+    /// <summary>
+    /// Only the focus's "N small items" of the chart are listed (FR-VIZ-02, UX-06); the chip shows <see cref="FilterText"/>
+    /// and removes the filter. Dropped when the focus changes, or when the focus has no such items.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsSmallItemsFilter { get; private set; }
+
+    /// <summary>Chip text: "N small items" ("" — no filter).</summary>
+    [ObservableProperty]
+    public partial string FilterText { get; private set; } = string.Empty;
+
+    /// <summary>Shows the children of <paramref name="focus"/>; a new focus drops the small-items filter.</summary>
     public Task LoadAsync(NodeId focus)
     {
+        if (focus != Focus)
+        {
+            DropFilter();
+        }
+
         Focus = focus;
         return RefreshAsync();
+    }
+
+    /// <summary>A click on the chart's "N small items" of the focus (FR-VIZ-02); the chip appears with the filtered list.</summary>
+    public Task ShowSmallItemsAsync()
+    {
+        _filterRequested = _smallItems is not null;
+        return RefreshAsync();
+    }
+
+    /// <summary>The chip: all children again.</summary>
+    [RelayCommand]
+    public Task ClearFilterAsync()
+    {
+        if (!_filterRequested) // the chip is shown only while the filter is requested
+        {
+            return Task.CompletedTask;
+        }
+
+        DropFilter();
+        return RefreshAsync();
+    }
+
+    private void DropFilter()
+    {
+        _filterRequested = false;
+        IsSmallItemsFilter = false;
+        FilterText = string.Empty;
     }
 
     /// <summary>Header click: same column — toggle direction; another one — default (size, files, date — descending; name — ascending).</summary>
@@ -177,6 +225,7 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
     {
         _request++;
         Focus = NodeId.None;
+        DropFilter();
         Items = [];
         SelectedItem = null;
         ClearSelectedRows();
@@ -189,6 +238,7 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         var focus = Focus;
         var column = SortColumn;
         bool descending = SortDescending;
+        var smallItems = _filterRequested ? _smallItems : null;
         long version = _tree.ModelVersion;
         if (!_tree.IsValid(focus))
         {
@@ -197,12 +247,24 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
             return;
         }
 
-        var build = Task.Run(() => Build(focus, column, descending));
+        var build = Task.Run(() =>
+        {
+            var only = smallItems?.Invoke(focus);
+            if (only is { Count: 0 })
+            {
+                only = null; // the focus has no small items: the whole list
+            }
+
+            return (Rows: Build(focus, column, descending, only), Filtered: only is not null);
+        });
         _builds = _builds.IsCompleted ? build : Task.WhenAll(_builds, build);
-        var rows = await build;
+        var (rows, filtered) = await build;
         if (request == _request && version == _tree.ModelVersion)
         {
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            _filterRequested = filtered; // the focus has no small items: the request and the chip go, the list is whole
+            IsSmallItemsFilter = filtered;
+            FilterText = filtered ? ChartViewModel.SmallItemsText(_display, rows.Count) : string.Empty;
             Items = rows; // the bound ListView gets the new source synchronously — measurement of its cost on the UI thread
             SelectedItem = null;
             ClearSelectedRows();
@@ -210,16 +272,10 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         }
     }
 
-    internal List<ContentRowViewModel> Build(NodeId focus, ContentSortColumn column, bool descending)
+    /// <param name="only">Only these children (the chart's "N small items", FR-VIZ-02); <see langword="null"/> — all.</param>
+    internal List<ContentRowViewModel> Build(NodeId focus, ContentSortColumn column, bool descending, IReadOnlyList<NodeId>? only = null)
     {
-        var focusInfo = _tree.GetInfo(focus);
-        long focusSize = _size(focusInfo);
-        var rows = new List<ContentRowViewModel>(_tree.GetChildCount(focus));
-        foreach (var child in _tree.GetChildren(focus))
-        {
-            rows.Add(new ContentRowViewModel(_tree, child, focusSize, _display, _size));
-        }
-
+        var rows = CreateRows(focus, only);
         if (column == ContentSortColumn.Size && descending)
         {
             return Indexed(rows); // model order: size ↓, name, index
@@ -247,6 +303,24 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
             return c != 0 ? c : x.index.CompareTo(y.index);
         });
         return Indexed([.. indexed.Select(p => p.row)]);
+    }
+
+    /// <summary>Rows of the focus's children in model order, or only of <paramref name="only"/>.</summary>
+    private List<ContentRowViewModel> CreateRows(NodeId focus, IReadOnlyList<NodeId>? only)
+    {
+        long focusSize = _size(_tree.GetInfo(focus));
+        if (only is not null) // children of the focus, in the tree's order
+        {
+            return [.. only.Select(child => new ContentRowViewModel(_tree, child, focusSize, _display, _size))];
+        }
+
+        var rows = new List<ContentRowViewModel>(_tree.GetChildCount(focus));
+        foreach (var child in _tree.GetChildren(focus))
+        {
+            rows.Add(new ContentRowViewModel(_tree, child, focusSize, _display, _size));
+        }
+
+        return rows;
     }
 
     private static List<ContentRowViewModel> Indexed(List<ContentRowViewModel> rows)

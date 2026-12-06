@@ -248,6 +248,9 @@ internal static class ResultsTestHelpers
     }
 
     public static long RootSize(ResultsViewModel r) => r.Tree.GetInfo(r.Tree.Root).Allocated;
+
+    /// <summary>Index of the chart segment of the node at <paramref name="relative"/> (-1 — not drawn).</summary>
+    public static int IndexOf(ResultsViewModel r, string relative) => r.Chart.Layout.IndexOf(Trees.Find(r.Tree, relative));
 }
 
 internal static class Trees

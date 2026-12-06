@@ -32,9 +32,12 @@ public readonly record struct SunburstGeometry(double CenterX, double CenterY, d
         return new SunburstGeometry(width / 2, height / 2, center, (radius - center) / rings, rings);
     }
 
-    public double InnerRadius(int ring) => CenterRadius + ((ring - 1) * RingWidth);
+    public double InnerRadius(int ring) => RadiusAt(ring - 1);
 
-    public double OuterRadius(int ring) => CenterRadius + (ring * RingWidth);
+    public double OuterRadius(int ring) => RadiusAt(ring);
+
+    /// <summary>Radius <paramref name="rings"/> ring widths out from the center circle; fractional during a zoom (FR-VIZ-04).</summary>
+    public double RadiusAt(double rings) => CenterRadius + (rings * RingWidth);
 
     /// <summary>Point at <paramref name="angle"/> degrees (clockwise from 12 o'clock) and <paramref name="radius"/>.</summary>
     public (double X, double Y) PointAt(double angle, double radius)

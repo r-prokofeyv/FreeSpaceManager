@@ -112,7 +112,7 @@ public sealed class DeletionTests
         Assert.AreEqual(sub, app.FocusName, "precondition: the folder is the current one");
         app.DeleteSelection();
 
-        AppSession.WaitFor(() => app.FocusName == root ? root : null, "focus back on the scan root");
+        app.WaitFocus(root);
         Assert.IsFalse(folder.FolderExists(sub));
         app.WaitRowGone(AppSession.FolderTree, sub);
     }
