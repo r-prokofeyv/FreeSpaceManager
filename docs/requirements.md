@@ -111,7 +111,7 @@ Center — **focus**: name, size, file count. Rings — nesting levels (5 by def
 
 ### FR-VIZ-02 Small item aggregation (P1)
 Children with angle < 1° (setting 0.5–3°) are merged into an "N small items" segment (semi-transparent, hatched). Segments < 0.3 px along the arc are not drawn. Clicking the aggregate — the right panel shows the list of these items (the "Contents" tab, filtered by the aggregate).
-- AC1: A folder with 100,000 small files fits NFR-PERF-05.
+- AC1: A folder with 100,000 small files: its layout fits NFR-PERF-06 — an in-memory test, no such folder is created on disk (owner, 2026-12-06).
 
 ### FR-VIZ-03 Hover (P1)
 Hover highlights the segment and the path to the center, shows a tooltip (name, size, % of focus, % of root, file count) and updates the "Under cursor" card. Hovering a list row highlights the corresponding segment.
@@ -122,10 +122,10 @@ Click on a folder → focus (250 ms animation, ease-out). Clicks during the anim
 - AC1: Animation can be turned off and is turned off automatically when `UISettings.AnimationsEnabled == false`.
 
 ### FR-VIZ-05 Color schemes (P1)
-1) **By branch** (default): first-ring folders from the focus get colors from the Okabe-Ito palette (8 colors, color-blind safe) in size order; 9th and beyond — the same colors cyclically with a lightness shift; deeper — lighter and less saturated; files — neutral gray. 2) **By file type** — category colors from `categories.json` (FR-LIST-03). 3) **By age** — single-hue scale by modification date. Separate sets for light and dark themes; High Contrast — system colors + outlines. Exact values — item I5.4.
+1) **By branch** (default): first-ring folders from the focus get colors from the Okabe-Ito palette without black (7 colors, color-blind safe; black is lost on the dark theme — owner, 2026-12-06) in size order; 8th and beyond — the same colors cyclically with a lightness shift; deeper — lighter and less saturated; files — neutral gray. 2) **By file type** — category colors from `categories.json` (FR-LIST-03). 3) **By age** — single-hue scale by modification date. Separate sets for light and dark themes; High Contrast — system colors + outlines. Exact values — item I5.4.
 
 ### FR-VIZ-06 Labels (P1)
-The name (and size, if it fits) is drawn on the segment if the arc width at the mid radius ≥ text width + 8 px; otherwise — only in the tooltip and list.
+The name (and size, if it fits) is drawn on the segment along the arc if the arc length at the inner edge of its line ≥ text width + 8 px (owner, 2026-12-06); otherwise — only in the tooltip and list.
 
 ### FR-VIZ-07 Chart keyboard and accessibility (P1)
 The chart is focusable; keyboard navigation across segments (UX-09). P1: `AutomationProperties.Name` of the chart + `AutomationPeer.RaiseNotificationEvent` with name and size when the selected segment changes. P2: full navigation across segments as UIA elements (fragment providers).

@@ -301,6 +301,7 @@ namespace ScanBench
 
             Console.WriteLine($"Median aggregation + sort: {Median(completes):F0} ms");
             TopFiles(tree, o.Runs);
+            Sunburst(tree, o.Runs);
             long after = PrivateBytesAfterGc();
             long nodes = fileCount + dirCount;
             Console.WriteLine($"Private Bytes: {Mb(after)} (model delta {Mb(after - baseline)}, {(after - baseline) / (double)nodes:F0} B/node)");
@@ -315,18 +316,8 @@ namespace ScanBench
         /// </summary>
         private static void TopFiles(FileTree tree, int runs)
         {
-            NodeId deep = tree.Root;
-            int most = -1;
-            foreach (var child in tree.GetChildren(tree.Root))
-            {
-                var info = tree.GetInfo(child);
-                if (info.IsDirectory && info.FileCount > most)
-                {
-                    (deep, most) = (child, info.FileCount);
-                }
-            }
-
-            var other = tree.SortMode == SizeMode.Allocated ? SizeMode.Logical : SizeMode.Allocated;
+            var (deep, most) = BiggestFirstLevelFolder(tree);
+            var other = OtherMode(tree);
             foreach (var (label, focus, mode) in new[] { ("root, sorted", tree.Root, tree.SortMode), ("root, other", tree.Root, other), ($"folder ({most:N0} files), sorted", deep, tree.SortMode) })
             {
                 var times = new List<double>();
@@ -371,6 +362,45 @@ namespace ScanBench
 
             Console.WriteLine($"Types (root): median {Median(typeTimes):F1} ms, max {typeTimes.Max():F1} ms ({runs} runs)");
             Console.WriteLine($"Top-1000 Documents (root): median {Median(filteredTimes):F1} ms, max {filteredTimes.Max():F1} ms ({runs} runs)");
+        }
+
+        /// <summary>
+        /// Sunburst layout of a new focus (FR-VIZ-01, NFR-PERF-06 ≤ 50 ms): the root in both size modes, the first-level folder
+        /// with the most files, and a separate in-memory folder of 100,000 small files next to one large file (FR-VIZ-02 AC1).
+        /// </summary>
+        private static void Sunburst(FileTree tree, int runs)
+        {
+            var (deep, most) = BiggestFirstLevelFolder(tree);
+            var flat = new FileTree(@"X:\Flat", NodeData.Directory());
+            flat.AddChild(flat.Root, "big.iso", NodeData.File(400_000_000, 400_000_000));
+            for (int i = 0; i < 100_000; i++)
+            {
+                flat.AddChild(flat.Root, $"f{i:D6}.txt", NodeData.File(1000, 4096));
+            }
+
+            flat.Complete(attributeHardLinks: false);
+            var other = OtherMode(tree);
+            foreach (var (label, source, focus, mode) in new[]
+            {
+                ("root, sorted", tree, tree.Root, tree.SortMode),
+                ("root, other", tree, tree.Root, other),
+                ($"folder ({most:N0} files), sorted", tree, deep, tree.SortMode),
+                ("100,000 small files", flat, flat.Root, flat.SortMode),
+            })
+            {
+                var times = new List<double>();
+                int segments = 0;
+                for (int run = 1; run <= runs; run++)
+                {
+                    var stopwatch = Stopwatch.StartNew();
+                    var layout = FreeSpaceManager.Core.Charts.SunburstLayout.Build(source, focus, mode);
+                    stopwatch.Stop();
+                    times.Add(stopwatch.Elapsed.TotalMilliseconds);
+                    segments = layout.Count;
+                }
+
+                Console.WriteLine($"Sunburst layout {label}: median {Median(times):F1} ms, max {times.Max():F1} ms, {segments:N0} segments ({runs} runs)");
+            }
         }
 
         public static int Generate(Options o)
@@ -455,6 +485,26 @@ namespace ScanBench
             using var process = Process.GetCurrentProcess();
             return process.PrivateMemorySize64;
         }
+
+        /// <summary>The first-level folder with the most files (the root if there is none) and that count.</summary>
+        private static (NodeId Folder, int Files) BiggestFirstLevelFolder(FileTree tree)
+        {
+            NodeId deep = tree.Root;
+            int most = -1;
+            foreach (var child in tree.GetChildren(tree.Root))
+            {
+                var info = tree.GetInfo(child);
+                if (info.IsDirectory && info.FileCount > most)
+                {
+                    (deep, most) = (child, info.FileCount);
+                }
+            }
+
+            return (deep, most);
+        }
+
+        /// <summary>The size mode the tree's children are not sorted by.</summary>
+        private static SizeMode OtherMode(FileTree tree) => tree.SortMode == SizeMode.Allocated ? SizeMode.Logical : SizeMode.Allocated;
 
         private static double Median(List<double> values)
         {
