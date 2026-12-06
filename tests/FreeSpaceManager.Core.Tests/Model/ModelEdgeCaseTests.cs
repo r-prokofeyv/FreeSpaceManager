@@ -4,7 +4,7 @@ namespace FreeSpaceManager.Core.Tests.Model;
 
 /// <summary>
 /// FR-MODEL-02: the model part of the edge cases. Rows that check the chart
-/// ("Empty" center, full ring, small-items aggregate) are in the SunburstLayout tests (I3).
+/// ("Empty" center, full ring, small-items aggregate) are in the SunburstLayout tests (I5.1).
 /// </summary>
 [TestClass]
 public sealed class ModelEdgeCaseTests

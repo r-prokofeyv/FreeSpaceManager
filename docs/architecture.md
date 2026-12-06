@@ -107,15 +107,15 @@ Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeou
 - Deletion: probe before (unavailable → nothing is called); if the volume is gone after the operation, objects Windows did not report stay in the model (no `Missing` removal).
 
 ## ARC-08 Layouts (Core, pure functions)
-- **SunburstLayout**: input — `FileTree`, focus, size mode, maxDepth, minAngle; output — `SunburstSegment[]` (NodeId | aggregate, ring, startAngle, sweep, colorKey) by ring, ascending startAngle. Edge cases — FR-MODEL-02.
-- **SunburstHitTest**: (x, y) → polar → ring → binary search by startAngle.
+- **SunburstLayout** (`src/FreeSpaceManager.Core/Charts/`): input — `FileTree`, focus, size mode, `SunburstOptions` (rings, minAngle); output — `SunburstSegment`s (NodeId | aggregate, parent, ring, startAngle, sweep, size, kind, branch — the ring-1 folder index used as the color key, name) by ring, ascending startAngle, plus the model version. Edge cases — FR-MODEL-02. Built in the background by `ChartViewModel` (Presentation) like the detail tabs (`TabBuild`).
+- **SunburstGeometry / SunburstHitTest**: the chart's center and ring width in DIP; (x, y) → polar → ring → binary search by startAngle.
 - **TreemapLayout (P2)**: squarified + cushion; hit-test — descent through rectangles.
 - **Animation**: interpolation of two layouts by NodeId; appearing/disappearing segments — from/to the parent's zero arc; clicks during animation are ignored.
 
 ## ARC-09 Rendering (App) — Win2D
 - `CanvasControl` + `Invalidate()`; during animation — `CompositionTarget.Rendering` (or `CanvasAnimatedControl` — choose by measurement).
 - Static rings — in a `CanvasCommandList`, hover/selection on top.
-- Segments < 0.3 px are not drawn; text — `CanvasTextLayout` with fit check (FR-VIZ-06).
+- Segments < 0.3 px are not drawn; text — shaped by `CanvasTextLayout`, its glyphs placed one by one along the arc (`GlyphCollector`), fit checked by the arc length at the line's inner edge (FR-VIZ-06).
 - Palettes — `ChartPalette` (Core) per theme/HC; theme change → redraw. Device loss (`CreateResources`), DPI.
 - Accessibility (P1): `AutomationProperties.Name` + `RaiseNotificationEvent` on selection change (FR-VIZ-07).
 

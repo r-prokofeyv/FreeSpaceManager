@@ -12,8 +12,8 @@ Laptop: Intel Core i7-11800H (8 cores / 16 threads), 31.7 GB RAM, NVMe KIOXIA KB
 | NFR-PERF-02 | `C:\`, 1.8–1.9 M nodes | 273 MB in ScanBench (148 B/node); 335–361 MB in the app, 436 MB after ≈ 3 h of use (all with 88-byte nodes; now 96, ≈ +15 MB on `C:\`, not re-measured) | ≤ 600 MB | ✅ |
 | NFR-PERF-03 | publish R2R | warm 325 ms (empty window, I0); 737–844 ms with start screen without R2R (I2); cold — awaiting owner | ≤ 1.5 s cold | ⏳ |
 | NFR-PERF-04 | scan `C:\` | during scan ✅; outside scan — up to 250 ms (see below), accepted by owner, optimization — I7.5 | ≤ 50 ms | ⚠ |
-| NFR-PERF-05 | — | — (I5) | ≤ 8 ms frame | — |
-| NFR-PERF-06 | Model L, 2.2 M nodes | aggregation + sorting 498 ms; top-1000 ≤ 113 ms (14 ms in the sort mode); layout — I5 | ≤ 1 s / 50 ms / 200 ms | ✅ partially |
+| NFR-PERF-05 | `C:\`, Release, 188 segments | static chart: replay frame 0.57 ms, scene 9.7 ms (first after start ≈ 45 ms); hover and animation — I5.2, I5.3 | ≤ 8 ms frame | ✅ partially |
+| NFR-PERF-06 | Model L, 2.2 M nodes | aggregation + sorting 498 ms; top-1000 ≤ 113 ms (14 ms in the sort mode); sunburst layout ≤ 15 ms | ≤ 1 s / 50 ms / 200 ms | ✅ |
 
 ## ScanBench
 Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\Release\net10.0-windows10.0.26100.0\ScanBench.exe <command>` (help — no arguments). Commands: `scan <path> [--runs N] [--no-expand-cloud]`, `links <path> --runs N`, `compare <path>`, `model L`, `generate S|L [--dry-run]`, `clean`. Real paths are only read; `generate` writes to `%TEMP%\FsmBench-<GUID>` (not needed for measurements), `clean` deletes only those. Private Bytes — after `GCCollectionMode.Aggressive`.
@@ -55,6 +55,13 @@ Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\
 |---|---|---|---|---|
 | `C:\Windows\WinSxS` (152,059 files, I1) | 2.45 s | 9.14 s | 18.28 s | all metrics equal |
 | `C:\Program Files` (97,925 files, I3.1) | — | — | — | equal |
+
+**Sunburst layout (FR-VIZ-01, FR-VIZ-02 AC1; I5.1, 2026-12-06)** — same command, 5 runs, `SunburstLayout.Build` with 5 rings and 1°: from the root in the sort mode — median **13.9 ms** (max 20.1, 61 segments); in the other size mode — 15.0 ms (max 18.6); from a folder with 1,000,000 files — 8.3 ms (max 8.7, 118 segments); a separate in-memory folder of 100,000 small files next to one large file — 1.2 ms (max 1.7, 2 segments: the file and "100,000 small items").
+
+## Chart frame (NFR-PERF-05)
+**Method:** `FSM_FRAME_PROBE=1` draws in the chart's top-left corner the time of the previous frame (`Draw` handler, CPU on the UI thread) and of the last scene build (all rings and labels into a `CanvasCommandList`). A scene is rebuilt on a new layout, resize, theme or device change; other frames only replay it.
+
+**I5.1 (2026-12-06, Release, `C:\`: 520 K files, 649 K nodes, 188 segments, window 1440 × 860):** first scene after the scan 40.6–48.9 ms (JIT and DirectWrite warm-up), after a resize — scene 6.3 ms with straight labels, 9.7 ms with labels bent along the arc glyph by glyph (ARC-16 ≤ 16 ms ⚠ partially: met after warm-up, the first scene after start exceeds it and runs on the UI thread — I7.5); a frame that only replays the scene — 0.57 ms (≤ 8 ms ✅). UI lag probe in the same run: 139 and 268 ms on the first showing of the results screen (known I2/I4.1 cost, I7.5), 0 pauses afterwards. Hover and animation frames — I5.2, I5.3.
 
 ## UI thread (NFR-PERF-04)
 **Method:** `FSM_UI_LAG_PROBE=1` enables `UiLagProbe` (App): 16 ms `DispatcherQueueTimer` on the UI thread; pause > 50 ms → line `UI stall: … during '<screen>'` in the log; on screen change — `UI lag summary`. Key presses — via `SetForegroundWindow` + `SendKeys`, without UI Automation: UIA traversal of large lists itself causes 0.2–1.8 s pauses.

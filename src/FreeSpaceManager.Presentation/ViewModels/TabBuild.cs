@@ -3,8 +3,8 @@ using FreeSpaceManager.Core.Model;
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
-/// Background build of a details tab for the focus ("Large files", "Types", "Extensions"; FR-LIST-02…04). Computed only while
-/// the tab is shown — a hidden tab is marked stale and rebuilt when shown. A new request cancels the previous build; a result
+/// Background build of a view of the focus (details tabs "Large files", "Types", "Extensions", FR-LIST-02…04; the chart,
+/// FR-VIZ-01). Computed only while the view is shown — a hidden one is marked stale and rebuilt when shown. A new request cancels the previous build; a result
 /// is applied only if no newer request was made and the model version did not change (FR-MODEL-01). UI thread only.
 /// </summary>
 /// <typeparam name="TResult">What one build produces.</typeparam>
@@ -15,12 +15,14 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 /// <param name="apply">Shows a current result.</param>
 /// <param name="clear">Shows nothing: the focus is not in the tree.</param>
 /// <param name="setLoading">The tab's busy indicator.</param>
+/// <param name="active">Shown from the start (the chart is always shown).</param>
 internal sealed class TabBuild<TResult>(
     Func<FileTree> tree,
     Func<FileTree, NodeId, Func<CancellationToken, TResult>> start,
     Action<TResult> apply,
     Action clear,
-    Action<bool> setLoading)
+    Action<bool> setLoading,
+    bool active = false)
 {
     private readonly Func<FileTree> _tree = tree;
     private readonly Func<FileTree, NodeId, Func<CancellationToken, TResult>> _start = start;
@@ -36,7 +38,7 @@ internal sealed class TabBuild<TResult>(
     public NodeId Focus { get; private set; } = NodeId.None;
 
     /// <summary>The tab is shown: only then the result is computed.</summary>
-    public bool IsActive { get; private set; }
+    public bool IsActive { get; private set; } = active;
 
     /// <summary>Last build (for tests and diagnostics).</summary>
     public Task LastLoad { get; private set; } = Task.CompletedTask;
