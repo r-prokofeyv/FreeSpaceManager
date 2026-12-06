@@ -38,7 +38,6 @@ internal sealed partial class SunburstRenderer : IDisposable
     private readonly ChartViewModel _labels;
     private readonly SunburstGeometry _geometry;
     private readonly ChartPalette _palette;
-    private readonly Vector2 _center;
     private readonly float _lineHeight;
     private readonly CanvasCommandList _hatchTile;
     private readonly CanvasImageBrush _hatch;
@@ -62,7 +61,6 @@ internal sealed partial class SunburstRenderer : IDisposable
         _labels = labels;
         _geometry = geometry;
         _palette = palette;
-        _center = new Vector2((float)geometry.CenterX, (float)geometry.CenterY);
         using (var probe = new CanvasTextLayout(creator, "Ag", _format, 0, 0))
         {
             _lineHeight = (float)probe.LayoutBounds.Height;
@@ -128,9 +126,7 @@ internal sealed partial class SunburstRenderer : IDisposable
 
     private void DrawSegment(CanvasDrawingSession ds, in SunburstSegment segment, uint fill)
     {
-        double inner = _geometry.InnerRadius(segment.Ring) + (Gap / 2);
-        double outer = _geometry.OuterRadius(segment.Ring) - (Gap / 2);
-        using var shape = CreateSegment(segment, inner, outer);
+        using var shape = CreateSegment(_creator, _geometry, segment);
         ds.FillGeometry(shape, ToColor(fill));
         if (segment.Kind == SegmentKind.SmallItems)
         {
@@ -143,13 +139,54 @@ internal sealed partial class SunburstRenderer : IDisposable
         }
     }
 
-    /// <summary>A ring sector, or a whole ring for a full circle (FR-MODEL-02: a single child).</summary>
-    private CanvasGeometry CreateSegment(in SunburstSegment segment, double inner, double outer)
+    /// <summary>
+    /// Hover overlay (FR-VIZ-03, ARC-09), drawn every frame on top of the cached scene: a veil and an outline on the hovered
+    /// segment (<paramref name="path"/>[0]), a thinner outline on its ancestors down to ring 1; the center — an outline of the
+    /// center circle. A handful of geometries: well within the frame budget (NFR-PERF-05).
+    /// </summary>
+    public static void DrawHover(
+        CanvasDrawingSession ds, SunburstLayout layout, SunburstGeometry geometry, ChartPalette palette, int hovered, ReadOnlySpan<int> path)
     {
+        if (geometry.IsEmpty)
+        {
+            return;
+        }
+
+        var outline = ToColor(palette.HoverOutline);
+        if (hovered == SunburstHitTest.Center)
+        {
+            ds.DrawCircle(Center(geometry), (float)geometry.CenterRadius - 1, outline, 2f);
+            return;
+        }
+
+        for (int i = path.Length - 1; i >= 0; i--)
+        {
+            using var shape = CreateSegment(ds, geometry, layout[path[i]]);
+            if (i == 0)
+            {
+                ds.FillGeometry(shape, ToColor(palette.HoverVeil));
+                ds.DrawGeometry(shape, outline, 2f);
+            }
+            else
+            {
+                ds.DrawGeometry(shape, outline, 1f);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A ring sector, or a whole ring for a full circle (FR-MODEL-02: a single child), inset by half the gap on each edge — the
+    /// same shape for the scene and the hover overlay.
+    /// </summary>
+    private static CanvasGeometry CreateSegment(ICanvasResourceCreator creator, SunburstGeometry geometry, in SunburstSegment segment)
+    {
+        double inner = geometry.InnerRadius(segment.Ring) + (Gap / 2);
+        double outer = geometry.OuterRadius(segment.Ring) - (Gap / 2);
         if (segment.IsFullCircle)
         {
-            using var outside = CanvasGeometry.CreateCircle(_creator, _center, (float)outer);
-            using var inside = CanvasGeometry.CreateCircle(_creator, _center, (float)inner);
+            var center = Center(geometry);
+            using var outside = CanvasGeometry.CreateCircle(creator, center, (float)outer);
+            using var inside = CanvasGeometry.CreateCircle(creator, center, (float)inner);
             return outside.CombineWith(inside, Matrix3x2.Identity, CanvasGeometryCombine.Exclude);
         }
 
@@ -165,11 +202,11 @@ internal sealed partial class SunburstRenderer : IDisposable
 
         double end = start + sweep;
         var arcSize = sweep > 180 ? CanvasArcSize.Large : CanvasArcSize.Small;
-        using var path = new CanvasPathBuilder(_creator);
-        path.BeginFigure(Point(start, outer));
-        path.AddArc(Point(end, outer), (float)outer, (float)outer, 0, CanvasSweepDirection.Clockwise, arcSize);
-        path.AddLine(Point(end, inner));
-        path.AddArc(Point(start, inner), (float)inner, (float)inner, 0, CanvasSweepDirection.CounterClockwise, arcSize);
+        using var path = new CanvasPathBuilder(creator);
+        path.BeginFigure(Point(geometry, start, outer));
+        path.AddArc(Point(geometry, end, outer), (float)outer, (float)outer, 0, CanvasSweepDirection.Clockwise, arcSize);
+        path.AddLine(Point(geometry, end, inner));
+        path.AddArc(Point(geometry, start, inner), (float)inner, (float)inner, 0, CanvasSweepDirection.CounterClockwise, arcSize);
         path.EndFigure(CanvasFigureLoop.Closed);
         return CanvasGeometry.CreatePath(path);
     }
@@ -255,7 +292,7 @@ internal sealed partial class SunburstRenderer : IDisposable
             // Arc length from the line's center to the glyph's center → angle; the lower half runs counterclockwise.
             double offset = (g.Left + (g.Glyph.Advance / 2) - middle) / radius * 180 / Math.PI;
             double at = lower ? angle - offset : angle + offset;
-            var point = Point(at, radius);
+            var point = Point(_geometry, at, radius);
             double turn = lower ? at + 180 : at;
             ds.Transform = Matrix3x2.CreateRotation((float)(turn * Math.PI / 180), point) * saved;
             single[0] = g.Glyph;
@@ -292,9 +329,11 @@ internal sealed partial class SunburstRenderer : IDisposable
         }
     }
 
-    private Vector2 Point(double angle, double radius)
+    private static Vector2 Center(SunburstGeometry geometry) => new((float)geometry.CenterX, (float)geometry.CenterY);
+
+    private static Vector2 Point(SunburstGeometry geometry, double angle, double radius)
     {
-        var (x, y) = _geometry.PointAt(angle, radius);
+        var (x, y) = geometry.PointAt(angle, radius);
         return new Vector2((float)x, (float)y);
     }
 

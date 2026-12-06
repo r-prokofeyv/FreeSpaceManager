@@ -45,7 +45,8 @@ public static class SunburstHitTest
         return angle < 0 ? angle + 360 : angle;
     }
 
-    private static int FindInRing(SunburstLayout layout, int ring, double angle)
+    /// <summary>Index of the segment of <paramref name="ring"/> that contains <paramref name="angle"/>, or <see cref="None"/>.</summary>
+    internal static int FindInRing(SunburstLayout layout, int ring, double angle)
     {
         var segments = layout.Ring(ring);
         int lo = 0;

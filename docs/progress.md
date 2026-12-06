@@ -20,6 +20,8 @@
 
 **I5.1. Diagram — confirmed 2026-12-06.** Own Win2D drawing, no chart library (ADR-004). Core `Charts/`: `SunburstLayout` (ring by ring, "N small items" below 1°, a lone small child keeps its own segment), geometry, hit test, provisional 7-color palette (FR-VIZ-05 updated). `ChartViewModel` built in the background via `TabBuild`; `SunburstChart` caches the scene in a `CanvasCommandList`; labels bent along the arc glyph by glyph, right-to-left scripts included, drawn only where they fit (FR-VIZ-06 updated: inner edge of the line); center per UX-06. Layout ≤ 15 ms on model L, 1.2 ms for 100,000 small items; replay frame 0.57 ms, scene 9.7 ms; the first scene after start 40–49 ms (ARC-16 partially, I7.5). ☁ and ⓘ marks moved to I5.4. 603 tests, Core coverage 96%. Created and deleted only `%TEMP%\FsmRtl-<GUID>` folders.
 
+**I5.2. Hover and link with the lists — confirmed 2026-12-06.** `SunburstHighlight` (path to the center; the segment of a list row: own, "N small items" or nearest drawn ancestor), hover overlay over the cached scene, own tooltip at the cursor, "Under cursor" card (buttons still act on the selection — revisit in I5.3), `HoverBehaviors` on the tree, "Contents" and "Large files". Owner decision: no percentages in the tooltip and the card (FR-VIZ-03, UX-02). A hover crash from missing `.resw` keys fixed; `StringKeysTests` guards every ViewModel key in both languages. Chart size is always "on disk" — must follow the size mode in I7. 617 tests passed, 23 skipped. Hover frame time and UI lag not measured.
+
 ## Owner decision (2026-12-05): memory budget
 NFR-PERF-02 raised from 450 to 600 MB: a guard against leaks and bloat. `NodeTraits` is a plain `int` enum (ARC-05), a node grew from 88 to 96 bytes. Memory on `C:\` not re-measured.
 
