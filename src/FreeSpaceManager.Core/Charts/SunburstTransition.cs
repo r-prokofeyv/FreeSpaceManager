@@ -70,20 +70,19 @@ public sealed class SunburstTransition
     /// <summary>
     /// Where <paramref name="segment"/> of <see cref="Source"/> is drawn at <paramref name="progress"/> (eased, 0 — start,
     /// 1 — end): angles in degrees, radii in rings from the center circle (0 — its edge; ring <c>k</c> normally spans
-    /// [k − 1, k]). <see langword="false"/> — nothing to draw (squeezed to an edge or inside the center).
+    /// [k − 1, k]). <see langword="null"/> — nothing to draw (squeezed to an edge or inside the center).
     /// </summary>
-    public bool Map(in SunburstSegment segment, double progress, out double start, out double sweep, out double inner, out double outer)
+    public SunburstSector? Map(in SunburstSegment segment, double progress)
     {
         double zoom = ZoomIn ? Math.Clamp(progress, 0, 1) : 1 - Math.Clamp(progress, 0, 1);
         double low = _start * zoom;
         double high = 360 + ((_end - 360) * zoom);
         double scale = 360 / (high - low);
-        start = Math.Clamp((segment.StartAngle - low) * scale, 0, 360);
-        double end = Math.Clamp((segment.EndAngle - low) * scale, 0, 360);
-        sweep = end - start;
-        double shift = _ring * zoom;
-        outer = segment.Ring - shift;
-        inner = Math.Max(0, outer - 1);
-        return sweep > SunburstLayout.AngleEpsilon && outer > SunburstLayout.AngleEpsilon;
+        double start = Math.Clamp((segment.StartAngle - low) * scale, 0, 360);
+        double sweep = Math.Clamp((segment.EndAngle - low) * scale, 0, 360) - start;
+        double outer = segment.Ring - (_ring * zoom);
+        return sweep > SunburstLayout.AngleEpsilon && outer > SunburstLayout.AngleEpsilon
+            ? new SunburstSector(start, sweep, Math.Max(0, outer - 1), outer)
+            : null;
     }
 }

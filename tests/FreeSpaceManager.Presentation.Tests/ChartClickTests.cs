@@ -190,7 +190,7 @@ public sealed class ChartClickTests
         Assert.AreEqual(r.Tree.Root, r.Focus);
         Assert.IsTrue(r.Content.IsSmallItemsFilter);
         Assert.AreEqual("Chart_SmallItemsFormat(5)", r.Content.FilterText);
-        Assert.AreSequenceEqual(["r0", "r1", "r2", "r3", "r4"], Names(r).Order().ToArray());
+        Assert.AreSequenceEqual(["r0", "r1", "r2", "r3", "r4"], [.. Names(r).Order()]);
 
         await r.Content.ClearFilterAsync();
 
@@ -231,7 +231,7 @@ public sealed class ChartClickTests
 
         Assert.AreEqual(Trees.Find(r.Tree, @"data\deep"), r.Focus);
         Assert.IsTrue(r.Content.IsSmallItemsFilter);
-        Assert.AreSequenceEqual(["s0", "s1", "s2", "s3", "s4"], Names(r).Order().ToArray());
+        Assert.AreSequenceEqual(["s0", "s1", "s2", "s3", "s4"], [.. Names(r).Order()]);
     }
 
     [TestMethod]
