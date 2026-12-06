@@ -199,10 +199,10 @@ Why this stage: make what already works more convenient. No new features.
 The single list; the log and checklists only link here.
 | What | When |
 |---|---|
-| Confirm I3.2; manual list `checklists/deletion.md` (item 2 passed 2026-12-05) | now |
-| Confirm I3.5; `checklists/deletion.md` items 9a–9e with a USB drive | now |
-| Confirm I4.1: "Large files" tab (right-click menu and double click — by hand) | now |
-| Confirm I4.3: "Extensions" tab (sorting, click → files, chip — by hand) | now |
+| Confirm I3.2 (`checklists/deletion.md` items 1–8 passed by UI tests 2026-12-06) | now |
+| Confirm I3.5 (items 9a–9e passed by UI tests on a `subst` drive 2026-12-06; a real USB eject — optional) | now |
+| Confirm I4.1 ("Large files": menu and double click covered by UI tests 2026-12-06; double click and Enter fixed) | now |
+| Confirm I4.3 ("Extensions": sorting, click → files, chip covered by UI tests 2026-12-06; row click fixed) | now |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | Diagram colors | I5 |

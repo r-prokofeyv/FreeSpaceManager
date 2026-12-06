@@ -22,6 +22,12 @@ internal static partial class Mouse
     public const byte Down = 0x28;
     public const byte F10 = 0x79;
     public const byte Delete = 0x2E;
+    public const byte Enter = 0x0D;
+    public const byte F5 = 0x74;
+    public const byte A = 0x41;
+
+    private const int ShowMinimized = 6;
+    private const int ShowRestore = 9;
 
     /// <summary>Screen coordinates of UI Automation and of the cursor must be the same physical pixels.</summary>
     public static void UsePhysicalPixels() => SetProcessDpiAwarenessContext(PerMonitorAwareV2);
@@ -32,6 +38,12 @@ internal static partial class Mouse
         SetWindowPos(window, TopMost, 0, 0, 0, 0, NoMoveNoSize);
         SetForegroundWindow(window);
     }
+
+    public static nint ForegroundWindow => GetForegroundWindow();
+
+    public static void Minimize(nint window) => ShowWindow(window, ShowMinimized);
+
+    public static void Restore(nint window) => ShowWindow(window, ShowRestore);
 
     public static void MoveTo(Point point) => SetCursorPos((int)point.X, (int)point.Y);
 
@@ -73,6 +85,13 @@ internal static partial class Mouse
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetCursorPos(int x, int y);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint window, int command);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetForegroundWindow();
 
     [LibraryImport("user32.dll")]
     private static partial void mouse_event(uint flags, int dx, int dy, uint data, nuint extra);
