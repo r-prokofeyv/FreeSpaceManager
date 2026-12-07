@@ -70,7 +70,7 @@ public sealed class ChartClickTests
 
             app.ClickChart(330, ring: 1);
 
-            Assert.AreEqual(file, app.CardTitle, "the \"Selected\" card shows the clicked file");
+            Assert.AreEqual(file, app.SelectedName(), "the status bar names the clicked file");
             Assert.AreEqual(folder.LocalPath, app.FocusName);
             Assert.IsTrue(app.IsChartDrawn());
         }

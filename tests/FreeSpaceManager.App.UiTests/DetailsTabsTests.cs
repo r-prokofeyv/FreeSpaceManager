@@ -33,7 +33,7 @@ public sealed class DetailsTabsTests
         app.CloseMenu();
 
         Assert.AreSequenceEqual(LargeFilesMenu.Select(_ => true), enabled.Values, string.Join(", ", enabled));
-        Assert.AreEqual(large, app.CardTitle, "the menu acts on the clicked row");
+        Assert.AreEqual(large, app.SelectedName(), "the menu acts on the clicked row");
     }
 
     /// <summary>I4.1: "Delete" from the menu of "Large files" sends the file to the Recycle Bin; the row leaves the list.</summary>

@@ -142,11 +142,11 @@ public sealed class UsbDriveTests
         Thread.Sleep(TimeSpan.FromSeconds(6)); // longer than the poll interval: the window must not "recover" by itself
         appB.BringToTop();
         Check(appB.IsShown("VolumeUnavailableBar"), "9d: the message must stay after the volume is back");
-        Check(!appB.IsEnabled("CardOpen"), "9d: actions must stay disabled until a new scan");
+        Check(!appB.IsEnabled("CommandOpen"), "9d: actions must stay disabled until a new scan");
         appB.Press(Mouse.F5);
         appB.WaitHidden("VolumeUnavailableBar");
         appB.Click(file);
-        Check(appB.IsEnabled("CardDelete"), "9d: after F5 the actions must work again");
+        Check(appB.IsEnabled("CommandDelete"), "9d: after F5 the actions must work again");
 
         Assert.IsEmpty(problems, string.Join(Environment.NewLine, problems));
     }
@@ -168,7 +168,7 @@ public sealed class UsbDriveTests
         }
 
         check(watch.Elapsed <= VolumeBudget + TimeSpan.FromSeconds(1), $"9a: the message took {watch.Elapsed.TotalSeconds:F1} s (budget 5 s)");
-        foreach (string button in AppSession.CardButtons)
+        foreach (string button in AppSession.CommandButtons)
         {
             check(!appA.IsEnabled(button), $"9a: card button {button} must be disabled");
         }
