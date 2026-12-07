@@ -32,7 +32,7 @@ namespace FreeSpaceManager.App.Controls;
 /// double click raises <c>DoubleTapped</c>, not <c>Tapped</c>, so it never zooms twice; it opens a file (UX-06). A new layout
 /// whose focus is inside the old one or contains it is reached by a 250 ms zoom (<see cref="SunburstTransition"/>), driven by
 /// <c>CompositionTarget.Rendering</c>, unless Windows animations are off. A right click selects the segment for the page's
-/// object menu (FR-VIZ-08); Narrator hears keyboard moves (FR-VIZ-07).
+/// object menu (FR-VIZ-08); Narrator hears every selection change (FR-VIZ-07).
 /// Code-behind is rendering, UI Automation and pointer events only (fsm-code); keys — <c>ChartBehaviors</c>.
 /// </summary>
 public sealed partial class SunburstChart : UserControl
@@ -249,7 +249,7 @@ public sealed partial class SunburstChart : UserControl
         }
     }
 
-    /// <summary>The selection moved by keys: Narrator reads its name and size (FR-VIZ-07 P1, ARC-09).</summary>
+    /// <summary>The user changed the chart selection (click, right click, keys): Narrator reads its name and size (FR-VIZ-07 P1, ARC-09).</summary>
     private void OnAnnounced(object? sender, ChartAnnouncementEventArgs e)
     {
         var peer = FrameworkElementAutomationPeer.FromElement(this) ?? FrameworkElementAutomationPeer.CreatePeerForElement(this);

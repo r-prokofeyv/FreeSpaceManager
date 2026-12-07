@@ -144,7 +144,32 @@ public sealed class ChartKeysTests
 
         Assert.IsTrue(r.Chart.SelectedNode.IsNone);
         Assert.AreEqual(r.Tree.Root, r.Focus);
-        Assert.HasCount(1, _announced);
+        Assert.HasCount(2, _announced, "the right click and ↑ to the center only");
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-VIZ-07")]
+    public async Task MouseSelection_IsAnnounced_OnlyWhenItChanges()
+    {
+        var r = await CreateAsync();
+        var display = new DisplayContext(new FakeStrings());
+
+        r.Chart.ClickAt(IndexOf(r, "file.bin"));
+        r.Chart.SelectAt(IndexOf(r, "file.bin")); // the same file: nothing new to say
+        r.Chart.SelectAt(IndexOf(r, "data"));
+        r.Chart.SelectAt(SunburstHitTest.Center);
+        r.Chart.SelectAt(SunburstHitTest.Center);
+        r.Chart.SelectAt(IndexOf(r, "file.bin"));
+        r.ActivatePane(ActivePane.Content); // another pane clears the chart selection: not announced
+
+        Assert.AreSequenceEqual(
+            [
+                $"Chart_AnnouncementFormat(file.bin|{display.Size(40_000)})",
+                $"Chart_AnnouncementFormat(data|{display.Size(150_050)})",
+                $@"Chart_AnnouncementFormat(D:\Keys|{display.Size(r.Chart.Layout.FocusSize)})",
+                $"Chart_AnnouncementFormat(file.bin|{display.Size(40_000)})",
+            ],
+            _announced);
     }
 
     [TestMethod]
