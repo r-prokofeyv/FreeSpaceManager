@@ -33,8 +33,8 @@ Legend: ✅ agent — checked by the agent (run, screenshot, log, UI Automation/
 | 11 | Tree: →/← expands and collapses, double-click/Enter expands, chevron — by mouse | Focus and "Contents" follow the selection | ✅ agent (keys, UI Automation) |
 | 12 | "Contents": sort by 4 columns (second click — reverse order) | Order and arrow change | ⏳ |
 | 13 | Double-click a folder in "Contents" | Navigates into the folder; on a file — "Open" (I3.1) | ⏳ |
-| 14 | Up: button, Backspace, Alt+↑; breadcrumbs | Go to parent / to ancestor | ✅ agent (Backspace) |
-| 15 | F5 — rescan; rail "Disks" — to start, then scan another drive | Same path rescanned; the start screen keeps the last result under "Analysis"; the old tree is released when the new scan starts (log `Memory compacted`) | ⏳ re-check after I6.0 (passed 2026-12-04 with the old Home button) |
+| 14 | Up: button, Backspace, Alt+↑; breadcrumbs | Go to parent / to ancestor | ✅ agent (Backspace, Alt+↑) |
+| 15 | F5 — rescan; rail "Disks" — to start, then scan another drive | Same path rescanned; the start screen keeps the last result under "Analysis"; the old tree is released when the new scan starts (log `Memory compacted`) | ✅ agent 2026-12-07 (F5 — UI test 9d; "Disks" → "Analysis" → "Disks" → scan of a folder on the same drive, log: previous tree released) |
 | 16 | Hide/show the tree (button in the Folders pane header) | Pane hides, chart area widens | ⏳ |
 | 17 | Folder with ~30K children (`C:\Windows\WinSxS`) | List scrolls with wheel and PageDown without stutter | ✅ agent (wheel and PageDown in "Contents" — 0 lags; see perf.md on focus change) |
 
