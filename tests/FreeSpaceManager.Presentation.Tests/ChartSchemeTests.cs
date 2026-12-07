@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Charts;
 using FreeSpaceManager.Core.Model;
@@ -13,6 +15,8 @@ public sealed class ChartSchemeTests
     private static readonly DateTimeOffset Now = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
 
     private readonly FakeActions _fake = new();
+
+    public TestContext TestContext { get; set; } = null!;
 
     private async Task<ResultsViewModel> CreateAsync()
     {
@@ -75,6 +79,38 @@ public sealed class ChartSchemeTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-05")]
+    public async Task SwitchWhileANewFocusIsBuilding_AppliesKeys()
+    {
+        var r = await CreateAsync();
+        await r.Chart.SetSchemeCommand.ExecuteAsync("Type");
+        await r.Chart.SetSchemeCommand.ExecuteAsync("Branch"); // the shown layout still has keys
+        var big = Trees.Find(r.Tree, "big");
+
+        await RunHeldAsync(() =>
+        {
+            r.NavigateTo(big);
+            return Task.WhenAll(r.ChartLoad, r.Chart.SetSchemeCommand.ExecuteAsync("Type"));
+        });
+
+        Assert.AreEqual(big, r.Chart.Layout.Focus);
+        Assert.IsTrue(r.Chart.Layout.HasColorKeys);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-VIZ-05")]
+    public async Task SwitchDuringTheFirstBuild_AppliesKeys()
+    {
+        var tree = Trees.Sample();
+        var chart = new ChartViewModel(tree, new DisplayContext(new FakeStrings()), SizeMode.Allocated);
+
+        await RunHeldAsync(() => Task.WhenAll(chart.LoadAsync(tree.Root), chart.SetSchemeCommand.ExecuteAsync("Age")));
+
+        Assert.AreEqual(tree.Root, chart.Layout.Focus);
+        Assert.IsTrue(chart.Layout.HasColorKeys);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-VIZ-05")]
     [DataRow(null)]
     [DataRow("")]
     [DataRow("Rainbow")]
@@ -124,6 +160,59 @@ public sealed class ChartSchemeTests
         Assert.IsNull(ChartViewModel.Mark(Segment(SegmentKind.Folder, NodeTraits.Directory | NodeTraits.Cloud))); // downloaded OneDrive folder
         Assert.IsNull(ChartViewModel.Mark(Segment(SegmentKind.File, NodeTraits.None)));
         Assert.IsNull(ChartViewModel.Mark(Segment(SegmentKind.SmallItems, NodeTraits.None)));
+    }
+
+    /// <summary>
+    /// Runs <paramref name="start"/> with continuations held back, so no build result is applied before all its calls are made
+    /// (a menu click handled before a finished build); then pumps them until the work completes.
+    /// </summary>
+    private async Task RunHeldAsync(Func<Task> start)
+    {
+        var held = new HeldContext();
+        var previous = SynchronizationContext.Current;
+        Task work;
+        SynchronizationContext.SetSynchronizationContext(held);
+        try
+        {
+            work = start();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        while (!work.IsCompleted)
+        {
+            held.Run();
+            await Task.Delay(1, TestContext.CancellationToken);
+        }
+
+        await work;
+    }
+
+    private sealed class HeldContext : SynchronizationContext
+    {
+        private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> _posted = new();
+
+        public override void Post(SendOrPostCallback d, object? state) => _posted.Enqueue((d, state));
+
+        /// <summary>Runs what was posted, with this context current as on a UI thread.</summary>
+        public void Run()
+        {
+            var previous = Current;
+            SetSynchronizationContext(this);
+            try
+            {
+                while (_posted.TryDequeue(out var item))
+                {
+                    item.Callback(item.State);
+                }
+            }
+            finally
+            {
+                SetSynchronizationContext(previous);
+            }
+        }
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
