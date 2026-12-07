@@ -255,11 +255,7 @@ internal sealed class AppSession : IDisposable
         Mouse.Press(Mouse.Down);
         Mouse.KeyRelease(Mouse.Control);
         Settle();
-        Mouse.KeyDown(Mouse.Shift);
-        Mouse.Press(Mouse.F10);
-        Mouse.KeyRelease(Mouse.Shift);
-        WaitFor(MenuItem, "context menu");
-        Settle();
+        OpenMenuByKeyboard();
     }
 
     /// <summary>Ctrl+A in the focused list.</summary>

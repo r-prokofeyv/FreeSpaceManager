@@ -275,6 +275,8 @@
                 AutomationProperties.AutomationId="SunburstChart"
                 Grid.Column="2"
                 b:ChartBehaviors.IsKeyboardEnabled="True"
+                b:SelectionBehaviors.Pane="Chart"
+                b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
                 ViewModel="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}">
                 <c:SunburstChart.ContextFlyout>
                     <!-- Object menu (FR-VIZ-08): right click on a segment or the center, Menu, Shift+F10 (the selected segment). Rescan is I7.3. -->

@@ -1,44 +1,15 @@
+using static FreeSpaceManager.App.UiTests.ChartFixture;
+
 namespace FreeSpaceManager.App.UiTests;
 
 /// <summary>
-/// Object menu and keys on the sunburst with the real mouse and keyboard (I5.5, FR-VIZ-08, UX-09). Everything lives in
-/// <c>%TEMP%\FsmCheck-&lt;GUID&gt;</c>; no menu item is invoked. Layout of the scanned folder: "A" 50% (its only child — folder
-/// "A1"), "B" 33% (one file), a file 17% → ring 1: A [0°, 180°), B [180°, 300°), the file [300°, 360°).
+/// Object menu and keys on the sunburst with the real mouse and keyboard (I5.5, FR-VIZ-08, UX-09); no menu item is invoked.
+/// The scanned folder — <see cref="ChartFixture"/>.
 /// </summary>
 [TestClass]
 public sealed class ChartMenuKeysTests
 {
-    private const string A = "A";
-    private const string B = "B";
-    private static readonly TimeSpan FocusTimeout = TimeSpan.FromSeconds(10);
-
     private static readonly string[] ChartMenuItems = ["ChartMenuOpen", "ChartMenuShowInExplorer", "ChartMenuCopyPath", "ChartMenuDelete", "ChartMenuProperties"];
-
-    private static (TestFolder Folder, string File, string FileInB) CreateFolder()
-    {
-        var folder = TestFolder.InTemp();
-        folder.AddFolder(A);
-        folder.AddFolder(Path.Combine(A, "A1"));
-        folder.AddFile(Path.Combine(A, "A1", TestFolder.NewName()), 300_000);
-        folder.AddFolder(B);
-        string inB = Path.GetFileName(folder.AddFile(Path.Combine(B, TestFolder.NewName()), 200_000));
-        string file = Path.GetFileName(folder.AddFile(TestFolder.NewName(), 100_000));
-        return (folder, file, inB);
-    }
-
-    private static AppSession ScanDrawn(TestFolder folder)
-    {
-        var app = AppSession.Scan(folder.LocalPath);
-        try
-        {
-            return AppSession.WaitFor(() => app.IsChartDrawn() ? app : null, "chart drawn after the scan");
-        }
-        catch
-        {
-            app.Dispose(); // the caller never gets it
-            throw;
-        }
-    }
 
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-08")]

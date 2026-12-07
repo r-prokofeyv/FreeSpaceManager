@@ -12,8 +12,8 @@ internal interface IChartHost
     void GoUp();
 
     /// <summary>
-    /// The chart selection changed (a file click, a right click, keys) or the chart got keyboard focus: the chart becomes the
-    /// active pane, its selection — or the focus if there is none — is the target of the actions (UX-06).
+    /// The chart selection changed (a file click, a right click, keys): the chart becomes the active pane, its selection — or
+    /// the focus if there is none — is the target of the actions (UX-06).
     /// </summary>
     void ChartSelectionChanged();
 
