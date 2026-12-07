@@ -60,6 +60,30 @@ public sealed class NavigationTests
         Assert.IsTrue(app.FileExists(File));
     }
 
+    [TestMethod]
+    [TestProperty("Requirement", "UX-09")]
+    public void Analysis_BackspaceAndAltUpGoUp_AltEnterShowsProperties()
+    {
+        using var app = new AppSession(File);
+        string root = app.FocusName;
+
+        app.DoubleClick(AppSession.Subfolder);
+        Assert.AreNotEqual(root, app.FocusName, "double click did not go into the folder");
+        app.Press(Mouse.Back);
+        app.WaitFocus(root);
+
+        app.DoubleClick(AppSession.Subfolder);
+        PressWith(app, Mouse.Alt, Mouse.Up);
+        app.WaitFocus(root);
+
+        // From the chart: a focused row of "Contents" takes Enter and Alt+Enter itself.
+        app.ClickChart(20, 1);
+        Assert.AreEqual(File, app.SelectedName());
+        PressWith(app, Mouse.Alt, Mouse.Enter);
+        var cancel = app.WaitWindowsButton(TimeSpan.FromSeconds(10), "2"); // IDCANCEL of the Windows properties window
+        AppSession.PressButton(cancel);
+    }
+
     private static void PressWith(AppSession app, byte modifier, byte key)
     {
         Mouse.KeyDown(modifier);
