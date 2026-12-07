@@ -9,23 +9,21 @@ public static class AgeScale
     /// <summary>Number of steps.</summary>
     public const int Steps = 6;
 
-    private const long TicksPerDay = TimeSpan.TicksPerDay; // FILETIME ticks are 100 ns, as TimeSpan ticks
-
     /// <summary>Upper edges of steps 0–4, days.</summary>
     private static readonly int[] EdgesDays = [30, 182, 365, 730, 1826];
 
     /// <summary>
     /// Step of a FILETIME <paramref name="lastWrite"/> at the FILETIME <paramref name="now"/>: 0 — newest, <see cref="Steps"/> − 1 —
-    /// oldest; a date in the future counts as new; -1 — no date (0 or negative).
+    /// oldest; a date in the future counts as new; <see langword="null"/> — no date (0 or negative).
     /// </summary>
-    public static int Step(long lastWrite, long now)
+    public static int? Step(long lastWrite, long now)
     {
         if (lastWrite <= 0)
         {
-            return -1;
+            return null;
         }
 
-        long days = Math.Max(0, now - lastWrite) / TicksPerDay;
+        long days = Math.Max(0, now - lastWrite) / TimeSpan.TicksPerDay; // FILETIME ticks are 100 ns, as TimeSpan ticks
         int step = 0;
         while (step < EdgesDays.Length && days >= EdgesDays[step])
         {

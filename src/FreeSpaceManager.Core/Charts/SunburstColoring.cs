@@ -34,12 +34,6 @@ public sealed class SunburstColoring
         totals.Assign();
     }
 
-    private int? Step(long lastWrite)
-    {
-        int step = AgeScale.Step(lastWrite, Now);
-        return step < 0 ? null : step;
-    }
-
     /// <summary>
     /// Bytes per category and the newest file of every folder segment. One sequential pass over the slots after the focus
     /// (a child slot is always after its parent, ADR-016) adds every file to its nearest ancestor that has a segment; then
@@ -84,6 +78,11 @@ public sealed class SunburstColoring
 
         public void Collect(int focus, CancellationToken cancellationToken)
         {
+            if (_tracked.Length == 0)
+            {
+                return; // no folder segment to total: file segments take their own node's keys
+            }
+
             int end = _tree.SlotCount;
             int[] owner = ArrayPool<int>.Shared.Rent(end - focus);
             try
@@ -169,7 +168,7 @@ public sealed class SunburstColoring
                 if (segment.Kind == SegmentKind.Folder)
                 {
                     long lastWrite = _newest[s] > 0 ? _newest[s] : _tree.NodeAt(segment.Node.Index).LastWrite; // no files: its own date
-                    _segments[s] = segment with { Category = Largest(_sizes.AsSpan(s * CategoryCount, CategoryCount)), AgeStep = _coloring.Step(lastWrite) };
+                    _segments[s] = segment with { Category = Largest(_sizes.AsSpan(s * CategoryCount, CategoryCount)), AgeStep = AgeScale.Step(lastWrite, _coloring.Now) };
                 }
                 else if (segment.Kind == SegmentKind.File)
                 {
@@ -177,7 +176,7 @@ public sealed class SunburstColoring
                     _segments[s] = segment with
                     {
                         Category = FileCategoryClassifier.Classify(_coloring.Categories, n.ExtId, n.Attributes),
-                        AgeStep = _coloring.Step(n.LastWrite),
+                        AgeStep = AgeScale.Step(n.LastWrite, _coloring.Now),
                     };
                 }
             }

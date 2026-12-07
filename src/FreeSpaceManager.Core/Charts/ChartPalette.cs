@@ -32,8 +32,6 @@ public sealed class ChartPalette
         0xFFF0E442, // yellow: last, it is the least visible on white
     ];
 
-    private static readonly uint[] CategoryColors = [.. Enum.GetValues<FileCategory>().Select(FileCategoryClassifier.Default.GetColor)];
-
     private ChartPalette()
     {
     }
@@ -51,7 +49,6 @@ public sealed class ChartPalette
         Outline = 0xFF606060,
         HoverVeil = 0x59FFFFFF,
         HoverOutline = 0xE6000000,
-        Selection = Black,
         Ages = [0xFFDBE9FC, 0xFFB4D0F5, 0xFF8AB4EA, 0xFF5D94DA, 0xFF3072C1, 0xFF0051A0],
     };
 
@@ -68,7 +65,6 @@ public sealed class ChartPalette
         Outline = 0xFFB0B0B0,
         HoverVeil = 0x40FFFFFF,
         HoverOutline = 0xF0FFFFFF,
-        Selection = White,
         Ages = [0xFF2B3E57, 0xFF385984, 0xFF4A76AE, 0xFF6598D8, 0xFF8CBAF7, 0xFFC3DDFF],
     };
 
@@ -100,7 +96,7 @@ public sealed class ChartPalette
     /// Outer outline of the selected file (FR-VIZ-04, UX-06): 3 DIP in the text color; High Contrast — the selection color. An
     /// inner 1 DIP line in <see cref="Background"/> keeps it visible on any fill.
     /// </summary>
-    public uint Selection { get; private init; }
+    public uint Selection => IsHighContrast ? HoverOutline : Text;
 
     /// <summary>High Contrast: system colors, segment outlines (<see cref="Text"/>), no scheme colors.</summary>
     public bool IsHighContrast { get; private init; }
@@ -124,14 +120,9 @@ public sealed class ChartPalette
     {
         Background = window,
         Text = windowText,
-        File = window,
-        SmallItems = window,
         Hatch = windowText,
-        Unaccounted = window,
         Outline = grayText,
-        HoverVeil = 0,
         HoverOutline = highlight,
-        Selection = highlight,
         IsHighContrast = true,
     };
 
@@ -164,7 +155,7 @@ public sealed class ChartPalette
             return File;
         }
 
-        uint color = CategoryColors[(int)category];
+        uint color = FileCategoryClassifier.Default.GetColor(category);
         return segment.Kind == SegmentKind.Folder ? Mix(color, Background, FolderMute) : color;
     }
 

@@ -12,9 +12,8 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 /// Sunburst of the focus (FR-VIZ-01, FR-VIZ-02, FR-VIZ-06): the layout is built in the background on every focus change,
 /// cancelled by a newer one and applied only if the model version did not change (FR-MODEL-01, NFR-PERF-06). The chart is
 /// always shown, so it is always built. Labels and marks are formatted here; drawing — the App control (ARC-09).
-/// Color scheme (FR-VIZ-05): "by type" and "by age" need the color keys of the layout — switching to them from a layout
-/// without keys, or while a layout is being built, rebuilds it; otherwise only the picture is redrawn. Not saved until the
-/// settings page (I6.1).
+/// Color scheme (FR-VIZ-05): "by type" and "by age" need the color keys of the layout — switching to them rebuilds it if
+/// the latest build was started without keys; otherwise only the picture is redrawn. Not saved until the settings page (I6.1).
 /// </summary>
 public sealed partial class ChartViewModel : ObservableObject
 {
@@ -26,6 +25,7 @@ public sealed partial class ChartViewModel : ObservableObject
     private readonly IChartHost? _host;
     private readonly FileCategoryClassifier _categories;
     private NodeId _hoveredNode = NodeId.None; // the hovered list row's node (FR-VIZ-03), kept across layouts
+    private bool _keysRequested; // the latest build, shown or still running, was started with the color keys
 
     /// <param name="hoverChanged">Receives every new <see cref="Hover"/> (the "Under cursor" card, UX-02).</param>
     /// <param name="host">Navigation, selection and "Contents" for clicks (FR-VIZ-04).</param>
@@ -73,9 +73,6 @@ public sealed partial class ChartViewModel : ObservableObject
     /// <summary>"Now" of the "by age" scheme (tests set their own).</summary>
     internal TimeProvider Clock { private get; init; } = TimeProvider.System;
 
-    /// <summary>Last layout build (for tests and diagnostics).</summary>
-    internal Task LastLoad => _build.LastLoad;
-
     /// <summary>Color scheme (FR-VIZ-05); "by branch" by default.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBranchScheme), nameof(IsTypeScheme), nameof(IsAgeScheme))]
@@ -97,14 +94,14 @@ public sealed partial class ChartViewModel : ObservableObject
         }
 
         Scheme = value;
-        // A build in flight may have been started without keys, whatever the shown layout has: it is replaced.
-        return value != ChartScheme.Branch && (IsLoading || !Layout.HasColorKeys) ? _build.ReloadAsync() : Task.CompletedTask;
+        return value != ChartScheme.Branch && !_keysRequested ? _build.ReloadAsync() : Task.CompletedTask;
     }
 
     /// <summary>On the UI thread: captures the scheme and "now"; the layout (and its color keys if needed) is built in the background.</summary>
     private Func<CancellationToken, SunburstLayout> StartBuild(FileTree tree, NodeId focus)
     {
         bool keys = Scheme != ChartScheme.Branch;
+        _keysRequested = keys;
         long now = Clock.GetUtcNow().UtcDateTime.ToFileTimeUtc();
         var options = Options;
         return cancellationToken => SunburstLayout.Build(

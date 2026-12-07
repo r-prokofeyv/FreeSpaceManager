@@ -60,13 +60,13 @@ internal sealed partial class SunburstRenderer : IDisposable
         VerticalAlignment = CanvasVerticalAlignment.Center,
     };
 
-    private SunburstRenderer(ICanvasResourceCreator creator, ChartViewModel labels, SunburstGeometry geometry, ChartPalette palette, ChartScheme scheme)
+    private SunburstRenderer(ICanvasResourceCreator creator, ChartViewModel labels, SunburstGeometry geometry, ChartPalette palette)
     {
         _creator = creator;
         _labels = labels;
         _geometry = geometry;
         _palette = palette;
-        _scheme = scheme;
+        _scheme = labels.Scheme;
         using (var probe = new CanvasTextLayout(creator, "Ag", _format, 0, 0))
         {
             _lineHeight = (float)probe.LayoutBounds.Height;
@@ -90,7 +90,7 @@ internal sealed partial class SunburstRenderer : IDisposable
         {
             if (!geometry.IsEmpty && !layout.IsEmpty)
             {
-                using var renderer = new SunburstRenderer(creator, labels, geometry, palette, labels.Scheme);
+                using var renderer = new SunburstRenderer(creator, labels, geometry, palette);
                 using var ds = scene.CreateDrawingSession();
                 renderer.Draw(ds, layout, dpiScale);
             }
@@ -180,11 +180,7 @@ internal sealed partial class SunburstRenderer : IDisposable
             using var shape = CreateSegment(ds, geometry, layout[path[i]]);
             if (i == 0)
             {
-                if (palette.HoverVeil >> 24 != 0) // none in High Contrast
-                {
-                    ds.FillGeometry(shape, ToColor(palette.HoverVeil));
-                }
-
+                ds.FillGeometry(shape, ToColor(palette.HoverVeil));
                 ds.DrawGeometry(shape, outline, 2f);
             }
             else
@@ -211,8 +207,9 @@ internal sealed partial class SunburstRenderer : IDisposable
             ds.DrawGeometry(shape, ToColor(palette.Selection), SelectionWidth);
         }
 
-        double inner = geometry.InnerRadius(segment.Ring) + (Gap / 2) + SelectionInset;
-        double outer = geometry.OuterRadius(segment.Ring) - (Gap / 2) - SelectionInset;
+        var (inner, outer) = DrawnRadii(geometry, segment.Ring);
+        inner += SelectionInset;
+        outer -= SelectionInset;
         double angle = segment.IsFullCircle ? 0 : SelectionInset / inner * 180 / Math.PI;
         if (outer - inner >= 1 && segment.Sweep - (2 * angle) > 0)
         {
@@ -265,20 +262,21 @@ internal sealed partial class SunburstRenderer : IDisposable
 
     /// <summary>A renderer for transition frames (<see cref="DrawTransition"/>); the caller disposes it.</summary>
     public static SunburstRenderer ForFrames(ICanvasResourceCreator creator, ChartViewModel labels, SunburstGeometry geometry, ChartPalette palette) =>
-        new(creator, labels, geometry, palette, labels.Scheme);
+        new(creator, labels, geometry, palette);
 
     /// <summary>
     /// A ring sector, or a whole ring for a full circle (FR-MODEL-02: a single child), inset by half the gap on each edge — the
     /// same shape for the scene and the hover overlay.
     /// </summary>
-    private static CanvasGeometry CreateSegment(ICanvasResourceCreator creator, SunburstGeometry geometry, in SunburstSegment segment) =>
-        CreateSector(
-            creator,
-            geometry,
-            segment.StartAngle,
-            segment.Sweep,
-            geometry.InnerRadius(segment.Ring) + (Gap / 2),
-            geometry.OuterRadius(segment.Ring) - (Gap / 2));
+    private static CanvasGeometry CreateSegment(ICanvasResourceCreator creator, SunburstGeometry geometry, in SunburstSegment segment)
+    {
+        var (inner, outer) = DrawnRadii(geometry, segment.Ring);
+        return CreateSector(creator, geometry, segment.StartAngle, segment.Sweep, inner, outer);
+    }
+
+    /// <summary>The radii a segment of <paramref name="ring"/> is drawn between: the ring less half the gap on each side.</summary>
+    private static (double Inner, double Outer) DrawnRadii(SunburstGeometry geometry, int ring) =>
+        (geometry.InnerRadius(ring) + (Gap / 2), geometry.OuterRadius(ring) - (Gap / 2));
 
     /// <summary>A sector between two radii (DIP), or a whole ring for a full circle; the angular gap is applied here.</summary>
     private static CanvasGeometry CreateSector(
@@ -360,7 +358,7 @@ internal sealed partial class SunburstRenderer : IDisposable
             return false;
         }
 
-        using var size = new CanvasTextLayout(_creator, _labels.SizeText(segment), _format, 0, 0);
+        using var size = CreateText(_labels.SizeText(segment), withMark: false);
         if (!Fits(size, sweep, center.Radius - shift))
         {
             return false;
