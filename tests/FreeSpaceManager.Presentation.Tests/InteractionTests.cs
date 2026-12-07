@@ -189,7 +189,10 @@ public sealed class InteractionTests
             Assert.IsFalse(row.IsExpanded);
 
             var second = vm.Results!;
-            await vm.GoHomeAsync();
+            vm.GoHome();
+            Assert.IsNotEmpty(second.FolderTree.Rows); // "Disks" keeps the result (UX-02)
+
+            await vm.ScanPathAsync(@"D:\Work");
             Assert.IsEmpty(second.FolderTree.Rows);
         }
     }

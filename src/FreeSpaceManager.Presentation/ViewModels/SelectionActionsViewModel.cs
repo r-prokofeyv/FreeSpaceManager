@@ -9,7 +9,7 @@ using FreeSpaceManager.Presentation.Services;
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
-/// "Selected" card and actions on the selection (FR-ACT-01..04, FR-ACT-06, FR-VIZ-08; UX-02, UX-08, UX-09): Open,
+/// Actions on the selection (FR-ACT-01..04, FR-ACT-06, FR-VIZ-08; UX-02, UX-08, UX-09): Open,
 /// Show in File Explorer, Copy path, Properties, Delete. Selection is <see cref="NodeId"/>; nodes are validated before
 /// an action (FR-MODEL-01). User paths are not written to the Info log (NFR-LOG-01).
 /// </summary>
@@ -44,26 +44,6 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     /// <summary>Selected nodes in list order.</summary>
     public IReadOnlyList<NodeId> Selection { get; private set; } = [];
 
-    /// <summary>Object name or "N objects".</summary>
-    [ObservableProperty]
-    public partial string Title { get; private set; } = string.Empty;
-
-    /// <summary>Size, file count, date (single object) or total size (several).</summary>
-    [ObservableProperty]
-    public partial string Details { get; private set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string Glyph { get; private set; } = string.Empty;
-
-    /// <summary>
-    /// The card shows what is under the chart pointer, not the selection (UX-02 "Under cursor / Selection"); the buttons still
-    /// act on the selection.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsUnderCursor { get; private set; }
-
-    private ChartHover? _hover;
-
     [ObservableProperty]
     public partial string ActionErrorMessage { get; private set; } = string.Empty;
 
@@ -74,7 +54,7 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsDeleting { get; private set; }
 
-    /// <summary>Why "Delete" is unavailable for the selection (the scan root), or an empty string.</summary>
+    /// <summary>Why "Delete" is unavailable (<see cref="UpdateDeleteHint"/>), or an empty string.</summary>
     [ObservableProperty]
     public partial string DeleteHint { get; private set; } = string.Empty;
 
@@ -91,31 +71,45 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
     private FileTree Tree => _tree();
 
-    /// <summary>New selection (from <see cref="ResultsViewModel"/>): the card and command availability.</summary>
+    /// <summary>New selection (from <see cref="ResultsViewModel"/>): command availability and the Delete hint.</summary>
     internal void SetSelection(IReadOnlyList<NodeId> selection)
     {
         Selection = selection;
-        UpdateCard();
-        var tree = Tree;
-        DeleteHint = tree.IsValid(tree.Root) && selection.Contains(tree.Root) ? _display.Strings.GetString("Delete_RootHint") : string.Empty;
+        UpdateDeleteHint();
         NotifyCommands();
     }
 
-    /// <summary>The chart pointer is over <paramref name="hover"/>, or left the chart (<see langword="null"/>) — FR-VIZ-03.</summary>
-    internal void ShowHover(ChartHover? hover)
+    partial void OnIsDeletingChanged(bool value)
     {
-        _hover = hover;
-        IsUnderCursor = hover is not null;
-        UpdateCard();
+        UpdateDeleteHint();
+        NotifyCommands();
     }
 
-    partial void OnIsDeletingChanged(bool value) => NotifyCommands();
+    /// <summary>Why "Delete" is unavailable (UX-02, UX-08): the volume is gone, a deletion runs, or the scan root is selected.</summary>
+    private void UpdateDeleteHint()
+    {
+        var strings = _display.Strings;
+        var tree = Tree;
+        if (Volume.IsUnavailable)
+        {
+            DeleteHint = strings.GetString("Delete_VolumeHint");
+        }
+        else if (IsDeleting)
+        {
+            DeleteHint = strings.GetString("Delete_RunningHint");
+        }
+        else
+        {
+            DeleteHint = tree.IsValid(tree.Root) && Selection.Contains(tree.Root) ? strings.GetString("Delete_RootHint") : string.Empty;
+        }
+    }
 
     private void OnVolumeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(VolumeWatch.IsUnavailable) && Volume.IsUnavailable)
         {
             IsActionErrorOpen = false; // the volume InfoBar explains it (UX-05)
+            UpdateDeleteHint();
             NotifyCommands();
         }
     }
@@ -479,48 +473,5 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
     {
         ActionErrorMessage = message;
         IsActionErrorOpen = true;
-    }
-
-    private void UpdateCard()
-    {
-        if (_hover is { } hover)
-        {
-            Title = hover.Title;
-            Details = hover.Details;
-            Glyph = hover.Glyph;
-            return;
-        }
-
-        var tree = Tree;
-        var valid = Selection.Where(tree.IsValid).ToList();
-        if (valid.Count == 0)
-        {
-            Title = string.Empty;
-            Details = string.Empty;
-            Glyph = string.Empty;
-            return;
-        }
-
-        var strings = _display.Strings;
-        if (valid.Count == 1)
-        {
-            var id = valid[0];
-            var info = tree.GetInfo(id);
-            Title = NodeVisuals.Title(tree, id, info.Flags, strings);
-            Glyph = NodeVisuals.Glyph(info.Flags);
-            Details = _display.Details(_size(info), info.IsDirectory ? info.FileCount : -1, info.LastWrite);
-            return;
-        }
-
-        long total = 0;
-        foreach (var id in valid)
-        {
-            var info = tree.GetInfo(id);
-            total += _size(info);
-        }
-
-        Title = strings.Format("Selection_CountFormat", _display.Count(valid.Count));
-        Glyph = NodeVisuals.FileGlyph;
-        Details = _display.Size(total);
     }
 }

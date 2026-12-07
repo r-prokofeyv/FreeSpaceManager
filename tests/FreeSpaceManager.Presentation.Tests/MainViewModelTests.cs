@@ -178,12 +178,14 @@ public sealed class MainViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-10")]
-    public async Task Folder_NotVolumeRoot_NoUnaccountedNode_NoVolumeQuery()
+    public async Task Folder_NotVolumeRoot_NoUnaccountedNode_ButItsVolumeSpace()
     {
+        _volumes.Infos[@"D:\"] = _ => Task.FromResult(FakeVolumeService.Ready(@"D:\", total: 1000, free: 300));
         using var vm = Create();
         await vm.ScanPathAsync(@"D:\Work");
         Assert.IsTrue(vm.Results!.Tree.UnaccountedNode.IsNone);
-        Assert.AreEqual(0, _volumes.InfoCalls);
+        Assert.IsTrue(vm.Results.HasVolumeSpace); // the chart header (UX-02)
+        Assert.AreEqual(1, _volumes.InfoCalls);
     }
 
     [TestMethod]
@@ -275,17 +277,33 @@ public sealed class MainViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "NFR-PERF-02")]
-    public async Task GoHome_DiscardsTree_AndCompacts()
+    public async Task GoHome_KeepsTheResult_ANewScanReleasesIt()
     {
         using var vm = Create();
-        await vm.GoHomeAsync(); // already on start: nothing
-        Assert.AreEqual(0, _compactor.Calls);
+        vm.GoHome(); // already on start: nothing
+        vm.ShowAnalysis(); // no result yet
+        Assert.AreEqual(AppScreen.Start, vm.Screen);
+        Assert.IsFalse(vm.HasResults);
 
         await vm.ScanPathAsync(@"D:\Work");
-        await vm.GoHomeAsync();
+        var first = vm.Results!;
+        vm.GoHome();
 
         Assert.AreEqual(AppScreen.Start, vm.Screen);
-        Assert.IsNull(vm.Results);
+        Assert.AreSame(first, vm.Results);
+        Assert.IsTrue(vm.HasResults);
+        Assert.AreEqual(1, _compactor.Calls);
+
+        vm.ShowAnalysis();
+        Assert.AreEqual(AppScreen.Results, vm.Screen);
+        Assert.AreSame(first, vm.Results);
+
+        vm.GoHome();
+        await vm.ScanPathAsync(@"D:\Other");
+
+        Assert.AreNotSame(first, vm.Results);
+        Assert.IsEmpty(first.Actions.Selection); // detached
+        Assert.IsEmpty(first.FolderTree.Rows);
         Assert.AreEqual(2, _compactor.Calls);
     }
 

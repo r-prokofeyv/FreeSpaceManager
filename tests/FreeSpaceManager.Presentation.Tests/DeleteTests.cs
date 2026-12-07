@@ -259,7 +259,8 @@ public sealed class DeleteTests
         Assert.IsFalse(r.Actions.DeleteCommand.CanExecute(null));
         Assert.IsFalse(r.Actions.CopyPathCommand.CanExecute(null));
         Assert.IsFalse(r.Actions.OpenCommand.CanExecute(null));
-        await main.GoHomeAsync();
+        Assert.AreEqual("Delete_RunningHint", r.Actions.DeleteHint);
+        main.GoHome();
         Assert.AreSame(r, main.Results); // the tree is not discarded under a running deletion
 
         pending.SetResult(FakeShell.Uniform([@"D:\Work\z.txt"], DeleteOutcome.Recycled));

@@ -48,8 +48,7 @@ public sealed class SelectionActionsTests
         var r = await CreateAsync();
 
         Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
-        Assert.AreEqual(@"D:\Work", r.Actions.Title);
-        Assert.AreEqual("0.98 KB · Focus_FilesFormat(4)", r.Actions.Details);
+        Assert.AreEqual(new StatusDetail("Status_Selected", @"D:\Work", "0.98 KB \u00B7 Focus_FilesFormat(4)"), r.StatusDetail);
 
         r.ActivatePane(ActivePane.Content);
         Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
@@ -57,26 +56,23 @@ public sealed class SelectionActionsTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-03")]
-    public async Task ContentSelection_InListOrder_CardShowsCountAndTotal()
+    public async Task ContentSelection_InListOrder_StatusBarShowsCountAndTotal()
     {
         var r = await SelectAsync(await CreateAsync(), "small", "big", "z.txt");
 
         Assert.AreSequenceEqual(
             [Trees.Find(r.Tree, "big"), Trees.Find(r.Tree, "z.txt"), Trees.Find(r.Tree, "small")],
             r.Actions.Selection);
-        Assert.AreEqual("Selection_CountFormat(3)", r.Actions.Title);
-        Assert.AreEqual("0.98 KB", r.Actions.Details);
+        Assert.AreEqual(new StatusDetail("Status_Selected", "Selection_CountFormat(3)", "0.98 KB"), r.StatusDetail);
     }
 
     [TestMethod]
     [TestProperty("Requirement", "FR-ACT-01")]
-    public async Task SingleFileSelected_CardShowsFile()
+    public async Task SingleFileSelected_StatusBarShowsFile()
     {
         var r = await SelectAsync(await CreateAsync(), "z.txt");
 
-        Assert.AreEqual("z.txt", r.Actions.Title);
-        Assert.AreEqual(NodeVisuals.FileGlyph, r.Actions.Glyph);
-        Assert.AreEqual("250 B · 1/1/2024", r.Actions.Details);
+        Assert.AreEqual(new StatusDetail("Status_Selected", @"D:\Work\z.txt", "250 B \u00B7 1/1/2024"), r.StatusDetail);
     }
 
     [TestMethod]
@@ -386,7 +382,7 @@ public sealed class SelectionActionsTests
 
         Assert.IsEmpty(r.Actions.Selection);
         Assert.IsFalse(r.Actions.ShowInExplorerCommand.CanExecute(null));
-        Assert.AreEqual(string.Empty, r.Actions.Title);
+        Assert.AreEqual(StatusDetail.None, r.StatusDetail);
     }
 
     [TestMethod]

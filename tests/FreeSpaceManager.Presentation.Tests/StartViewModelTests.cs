@@ -57,6 +57,37 @@ public sealed class StartViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-01")]
+    [DataRow(1000L, 99L, true)]
+    [DataRow(1000L, 100L, false)]
+    public async Task Volume_TypeLine_AndLowSpaceUnder10Percent(long total, long free, bool low)
+    {
+        _volumes.Kinds[@"C:\"] = DriveKind.Fixed;
+        _volumes.Infos[@"C:\"] = _ => Task.FromResult(FakeVolumeService.Ready(@"C:\", total, free));
+        using var vm = Create();
+        await vm.Start.LoadVolumesAsync();
+
+        var c = vm.Start.Volumes.Single();
+        Assert.AreEqual("Volume_KindSsd \u00B7 NTFS", c.TypeText);
+        Assert.AreEqual(low, c.HasLowSpace);
+        Assert.AreEqual(!low, c.HasNormalSpace);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-SCAN-02")]
+    public void Analyze_UnavailableWhileThePathIsEmpty()
+    {
+        using var vm = Create();
+        Assert.IsFalse(vm.Start.SubmitPathCommand.CanExecute(null));
+
+        vm.Start.PathText = "   ";
+        Assert.IsFalse(vm.Start.SubmitPathCommand.CanExecute(null));
+
+        vm.Start.PathText = @"D:\Work";
+        Assert.IsTrue(vm.Start.SubmitPathCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-SCAN-01")]
     public async Task Volume_Timeout_ShowsNotResponding()
     {
         _volumes.Kinds[@"Z:\"] = DriveKind.Network;

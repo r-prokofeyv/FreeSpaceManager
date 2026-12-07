@@ -14,12 +14,12 @@
   <data name="Size_Suffixes" xml:space="preserve"><value>Б;КБ;МБ;ГБ;ТБ;ПБ</value></data>
   <data name="Start_Title.Text" xml:space="preserve"><value>Что анализировать?</value></data>
   <data name="Start_Volumes.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Диски</value></data>
-  <data name="Start_BrowseButton.Content" xml:space="preserve"><value>Анализировать папку…</value></data>
+  <data name="Start_BrowseButton.Content" xml:space="preserve"><value>Обзор…</value></data>
   <data name="Start_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Выбрать папку (Ctrl+O)</value></data>
-  <data name="Start_PathBox.PlaceholderText" xml:space="preserve"><value>Путь к папке, диску или сетевой папке (\\server\share)</value></data>
+  <data name="Start_PathBox.PlaceholderText" xml:space="preserve"><value>Путь к папке, диску или сетевой папке</value></data>
   <data name="Start_PathBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Путь для анализа</value></data>
   <data name="Start_AnalyzeButton.Content" xml:space="preserve"><value>Анализировать</value></data>
-  <data name="Start_DropHint.Text" xml:space="preserve"><value>Перетащите папку сюда</value></data>
+  <data name="Start_DropHint.Text" xml:space="preserve"><value>Или перетащите папку в любое место этого окна.</value></data>
   <data name="Drop_Caption" xml:space="preserve"><value>Анализировать</value></data>
   <data name="Drop_NotFolder" xml:space="preserve"><value>Перетащите папку или диск — файлы не анализируются.</value></data>
   <data name="Volume_Loading" xml:space="preserve"><value>Получение сведений…</value></data>
@@ -56,21 +56,8 @@
   <data name="Progress_SizeLabel.Text" xml:space="preserve"><value>Объём</value></data>
   <data name="Progress_TimeLabel.Text" xml:space="preserve"><value>Время</value></data>
   <data name="Progress_CancelButton.Content" xml:space="preserve"><value>Отмена</value></data>
-  <data name="Results_HomeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Новый анализ</value></data>
-  <data name="Results_HomeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Новый анализ</value></data>
-  <data name="Results_TreeToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать или скрыть дерево папок</value></data>
-  <data name="Results_TreeToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать или скрыть дерево папок</value></data>
   <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>На уровень вверх (Backspace, Alt+↑)</value></data>
   <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>На уровень вверх</value></data>
-  <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Анализировать папку… (Ctrl+O)</value></data>
-  <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализировать папку</value></data>
-  <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Пересканировать (F5)</value></data>
-  <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Пересканировать</value></data>
-  <data name="Results_SchemeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Цвета диаграммы</value></data>
-  <data name="Results_SchemeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Цвета диаграммы</value></data>
-  <data name="Chart_SchemeBranch.Text" xml:space="preserve"><value>По веткам</value></data>
-  <data name="Chart_SchemeType.Text" xml:space="preserve"><value>По типу файлов</value></data>
-  <data name="Chart_SchemeAge.Text" xml:space="preserve"><value>По возрасту</value></data>
   <data name="Results_CancelledBar.Title" xml:space="preserve"><value>Скан прерван</value></data>
   <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Данные неполные: показано то, что успели просканировать.</value></data>
   <data name="Results_VolumeUnavailableBar.Title" xml:space="preserve"><value>Том недоступен</value></data>
@@ -119,7 +106,6 @@
   <data name="Chart_SmallItemsFormat" xml:space="preserve"><value>Мелких объектов: {0}</value></data>
   <data name="Chart_AutomationName" xml:space="preserve"><value>Диаграмма занятого места</value></data>
   <data name="Chart_AnnouncementFormat" xml:space="preserve"><value>{0}, {1}</value></data>
-  <data name="Card_UnderCursor.Text" xml:space="preserve"><value>Под курсором</value></data>
   <data name="Node_Unaccounted" xml:space="preserve"><value>Системное / неучтённое</value></data>
   <data name="Node_UnaccountedHint" xml:space="preserve"><value>Занятое место тома, не покрытое сканом: метаданные NTFS, теневые копии, недоступные папки, зарезервированное хранилище.</value></data>
   <data name="Node_LinkHint" xml:space="preserve"><value>Ссылка на другую папку (junction или символическая ссылка) — не обходится.</value></data>
@@ -135,17 +121,7 @@
   <data name="Menu_CopyPath.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+Shift+C</value></data>
   <data name="Menu_Properties.Text" xml:space="preserve"><value>Свойства</value></data>
   <data name="Menu_Properties.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Enter</value></data>
-  <data name="Card_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Открыть (Enter)</value></data>
-  <data name="Card_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Открыть</value></data>
-  <data name="Card_OpenText.Text" xml:space="preserve"><value>Открыть</value></data>
-  <data name="Card_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать в Проводнике (Ctrl+E)</value></data>
-  <data name="Card_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать в Проводнике</value></data>
-  <data name="Card_ShowInExplorerText.Text" xml:space="preserve"><value>В Проводнике</value></data>
-  <data name="Card_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Копировать путь (Ctrl+Shift+C)</value></data>
-  <data name="Card_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Копировать путь</value></data>
-  <data name="Card_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Свойства (Alt+Enter)</value></data>
-  <data name="Card_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Свойства</value></data>
-  <data name="Selection_CountFormat" xml:space="preserve"><value>Выделено объектов: {0}</value></data>
+  <data name="Selection_CountFormat" xml:space="preserve"><value>Объектов: {0}</value></data>
   <data name="Explorer_ManyTitle" xml:space="preserve"><value>Открыть много окон Проводника?</value></data>
   <data name="Explorer_ManyContentFormat" xml:space="preserve"><value>Выделенные объекты лежат в разных папках: откроется окон Проводника — {0}.</value></data>
   <data name="Explorer_ManyOpen" xml:space="preserve"><value>Открыть</value></data>
@@ -161,8 +137,6 @@
   <data name="Action_CopyFailed" xml:space="preserve"><value>Не удалось скопировать путь: буфер обмена занят другой программой. Попробуйте ещё раз.</value></data>
   <data name="Menu_Delete.Text" xml:space="preserve"><value>Удалить</value></data>
   <data name="Menu_Delete.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Del</value></data>
-  <data name="Card_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Удалить в Корзину (Del)</value></data>
-  <data name="Card_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Удалить</value></data>
   <data name="Results_OpenRecycleBinButton.Content" xml:space="preserve"><value>Открыть Корзину</value></data>
   <data name="Action_Delete" xml:space="preserve"><value>удалить</value></data>
   <data name="Action_OpenRecycleBin" xml:space="preserve"><value>открыть Корзину</value></data>
@@ -184,4 +158,51 @@
   <data name="Extensions_CountColumn.Header" xml:space="preserve"><value>Файлов</value></data>
   <data name="Extensions_AverageColumn.Header" xml:space="preserve"><value>Средний</value></data>
   <data name="Extensions_None" xml:space="preserve"><value>(без расширения)</value></data>
+  <data name="Start_PathHint.Text" xml:space="preserve"><value>Полный путь, например D:\Work или \\server\share.</value></data>
+  <data name="Results_FoldersTitle.Text" xml:space="preserve"><value>Папки</value></data>
+  <data name="Results_TreeHide.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Скрыть дерево папок</value></data>
+  <data name="Results_TreeHide.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Скрыть дерево папок</value></data>
+  <data name="Results_TreeShow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать дерево папок</value></data>
+  <data name="Results_TreeShow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать дерево папок</value></data>
+  <data name="Results_VolumeSpaceFormat" xml:space="preserve"><value>занято {0} из {1} · свободно {2}</value></data>
+  <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Диски</value></data>
+  <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Диски</value></data>
+  <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Анализ</value></data>
+  <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализ</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Анализировать папку… (Ctrl+O)</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализировать папку</value></data>
+  <data name="Command_BrowseText.Text" xml:space="preserve"><value>Анализировать папку…</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Пересканировать (F5)</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Пересканировать</value></data>
+  <data name="Command_RescanText.Text" xml:space="preserve"><value>Пересканировать</value></data>
+  <data name="Command_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Открыть (Enter)</value></data>
+  <data name="Command_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Command_OpenText.Text" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать в Проводнике (Ctrl+E)</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать в Проводнике</value></data>
+  <data name="Command_ShowInExplorerText.Text" xml:space="preserve"><value>Показать в Проводнике</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Копировать путь (Ctrl+Shift+C)</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Копировать путь</value></data>
+  <data name="Command_CopyPathText.Text" xml:space="preserve"><value>Копировать путь</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Свойства (Alt+Enter)</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Свойства</value></data>
+  <data name="Command_PropertiesText.Text" xml:space="preserve"><value>Свойства</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Удалить в Корзину (Del)</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>В Корзину</value></data>
+  <data name="Command_DeleteText.Text" xml:space="preserve"><value>В Корзину</value></data>
+  <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Цвет:</value></data>
+  <data name="Chart_SchemeBranch.Content" xml:space="preserve"><value>Папки</value></data>
+  <data name="Chart_SchemeType.Content" xml:space="preserve"><value>Типы</value></data>
+  <data name="Chart_SchemeAge.Content" xml:space="preserve"><value>Возраст</value></data>
+  <data name="Content_CountFormat" xml:space="preserve"><value>Объектов: {0}</value></data>
+  <data name="Content_SortBySize" xml:space="preserve"><value>По размеру</value></data>
+  <data name="Content_SortByName" xml:space="preserve"><value>По имени</value></data>
+  <data name="Content_SortByFiles" xml:space="preserve"><value>По числу файлов</value></data>
+  <data name="Content_SortByModified" xml:space="preserve"><value>По дате изменения</value></data>
+  <data name="Content_SortButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Сортировать список</value></data>
+  <data name="Content_SortButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Сортировка</value></data>
+  <data name="Status_UnderCursor" xml:space="preserve"><value>Под курсором</value></data>
+  <data name="Status_Selected" xml:space="preserve"><value>Выделено</value></data>
+  <data name="Delete_VolumeHint" xml:space="preserve"><value>Том недоступен: подключите его и пересканируйте.</value></data>
+  <data name="Delete_RunningHint" xml:space="preserve"><value>Удаление уже выполняется.</value></data>
 </root>

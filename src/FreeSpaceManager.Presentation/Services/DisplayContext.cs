@@ -25,7 +25,7 @@ public sealed class DisplayContext
     public string Count(long value) => value.ToString("N0", Culture);
 
     /// <summary>
-    /// "size · N files · date" of a node (UX-02 card, FR-VIZ-03 tooltip; no percentages): <paramref name="fileCount"/> &lt; 0 —
+    /// "size · N files · date" of a node (UX-02 status bar, FR-VIZ-03 tooltip; no percentages): <paramref name="fileCount"/> &lt; 0 —
     /// no count (a file); an unknown date is left out.
     /// </summary>
     public string Details(long size, long fileCount, long lastWrite)

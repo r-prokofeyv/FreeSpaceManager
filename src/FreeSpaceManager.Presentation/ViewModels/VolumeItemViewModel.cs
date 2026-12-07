@@ -45,6 +45,7 @@ public sealed partial class VolumeItemViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoading), nameof(HasData), nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(HasNormalSpace), nameof(HasLowSpace))]
     public partial VolumeCardState State { get; private set; }
 
     public bool IsLoading => State == VolumeCardState.Loading;
@@ -57,10 +58,24 @@ public sealed partial class VolumeItemViewModel : ObservableObject
 
     /// <summary>SSD / HDD / USB / Network.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TypeText))]
     public partial string KindText { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TypeText))]
     public partial string FileSystem { get; private set; } = string.Empty;
+
+    /// <summary>"SSD · NTFS" (UX-03); either part may be unknown.</summary>
+    public string TypeText => string.Join(" · ", new[] { KindText, FileSystem }.Where(part => part.Length > 0));
+
+    /// <summary>Less than 10% free: the bar and the text take the critical color (UX-03).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNormalSpace), nameof(HasLowSpace))]
+    public partial bool IsLowSpace { get; private set; }
+
+    public bool HasNormalSpace => HasData && !IsLowSpace;
+
+    public bool HasLowSpace => HasData && IsLowSpace;
 
     /// <summary>Used, 0…100 (for <c>ProgressBar</c>).</summary>
     [ObservableProperty]
@@ -92,6 +107,7 @@ public sealed partial class VolumeItemViewModel : ObservableObject
                 FileSystem = info.FileSystem ?? string.Empty;
                 UsedPercent = DisplayFormat.Fraction(info.UsedBytes, info.TotalBytes) * 100;
                 FreeText = _display.Strings.Format("Volume_FreeFormat", _display.Size(info.FreeBytes), _display.Size(info.TotalBytes));
+                IsLowSpace = info.TotalBytes > 0 && info.FreeBytes < info.TotalBytes / 10.0;
                 State = VolumeCardState.Ready;
                 break;
             case VolumeStatus.Timeout:

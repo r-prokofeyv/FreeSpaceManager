@@ -5,8 +5,8 @@ namespace FreeSpaceManager.Core.Settings;
 /// The position is physical desktop coordinates divided by the scale of the window's monitor (see <see cref="Windowing.WindowPlacement"/>).</remarks>
 public sealed record WindowSettings
 {
-    public const double DefaultTreePaneWidth = 280;
-    public const double DefaultDetailsPaneWidth = 360;
+    public const double DefaultTreePaneWidth = 272;
+    public const double DefaultDetailsPaneWidth = 384;
 
     public double X { get; set; }
 

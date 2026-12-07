@@ -8,17 +8,20 @@ using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Shell;
+using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
-/// Results screen: folder tree, "Contents", breadcrumbs, "Up", status bar and error InfoBar (UX-02, UX-05).
+/// Results screen: folder tree, "Contents", breadcrumbs, "Up", volume space, status bar and error InfoBar (UX-02, UX-05).
 /// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart shows the focus (FR-VIZ-01), its clicks navigate and select (FR-VIZ-04).
 /// </summary>
 public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 {
     private readonly DisplayContext _display;
+    private readonly SizeModeSelector _size;
+    private ChartHover? _hover;
     private bool _navigating;
 
     internal ResultsViewModel(
@@ -27,7 +30,8 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         Action<int, TimeSpan>? contentApplied = null,
         FileActionServices? actions = null,
         VolumeWatch? volume = null,
-        FileCategoryClassifier? categories = null)
+        FileCategoryClassifier? categories = null,
+        VolumeInfo? volumeInfo = null)
     {
         _display = display;
         Tree = result.Tree;
@@ -35,10 +39,18 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
+        _size = size;
+        VolumeSpaceText = volumeInfo is { Status: VolumeStatus.Ready }
+            ? display.Strings.Format(
+                "Results_VolumeSpaceFormat",
+                display.Size(volumeInfo.UsedBytes),
+                display.Size(volumeInfo.TotalBytes),
+                display.Size(volumeInfo.FreeBytes))
+            : string.Empty;
         Volume = volume ?? VolumeWatch.CreateNone();
         Actions = new SelectionActionsViewModel(() => Tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         var classifier = categories ?? FileCategoryClassifier.Default;
-        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, hover => Actions.ShowHover(hover), host: this, categories: classifier); // "Under cursor" card (UX-02)
+        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, ShowHover, host: this, categories: classifier); // "Under cursor" in the status bar (UX-02)
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync, folder => Chart.SmallItemsOf(folder));
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
         LargeFiles = new LargeFilesViewModel(Tree, display, classifier, SizeMode.Allocated, Actions.OpenNodeAsync); // "On disk" as `size` above
@@ -110,7 +122,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 
     public bool IsExtensionsTab => SelectedTab == DetailsTab.Extensions;
 
-    /// <summary>"Selected" card and actions on the selection (FR-ACT-01..04).</summary>
+    /// <summary>Actions on the selection (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
 
     /// <summary>
@@ -224,6 +236,57 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 
     [ObservableProperty]
     public partial string FocusFilesText { get; private set; } = string.Empty;
+
+    /// <summary>"used X of Y · free Z" of the scanned volume in the chart header (UX-02); empty — no volume info (UNC).</summary>
+    public string VolumeSpaceText { get; }
+
+    public bool HasVolumeSpace => VolumeSpaceText.Length > 0;
+
+    /// <summary>Left part of the status bar (UX-02, FR-VIZ-03): what is under the pointer, otherwise the selection.</summary>
+    [ObservableProperty]
+    public partial StatusDetail StatusDetail { get; private set; } = StatusDetail.None;
+
+    private void ShowHover(ChartHover? hover)
+    {
+        _hover = hover;
+        UpdateStatusDetail();
+    }
+
+    private void UpdateStatusDetail() => StatusDetail = _hover is { } hover
+        ? new StatusDetail(_display.Strings.GetString("Status_UnderCursor"), hover.Path, hover.Details)
+        : DescribeSelection();
+
+    /// <summary>One item — path, size, files, date; several — "N items" and the total size (UX-02).</summary>
+    private StatusDetail DescribeSelection()
+    {
+        var tree = Tree;
+        var valid = Actions.Selection.Where(tree.IsValid).ToList();
+        if (valid.Count == 0)
+        {
+            return StatusDetail.None;
+        }
+
+        var strings = _display.Strings;
+        string label = strings.GetString("Status_Selected");
+        if (valid.Count == 1)
+        {
+            var id = valid[0];
+            var info = tree.GetInfo(id);
+            return new StatusDetail(
+                label,
+                NodeVisuals.FullPath(tree, id, info.Flags, strings),
+                _display.Details(_size(info), info.IsDirectory ? info.FileCount : -1, info.LastWrite));
+        }
+
+        long total = 0;
+        foreach (var id in valid)
+        {
+            var info = tree.GetInfo(id);
+            total += _size(info);
+        }
+
+        return new StatusDetail(label, strings.Format("Selection_CountFormat", _display.Count(valid.Count)), _display.Size(total));
+    }
 
     /// <summary>"Scan: N files · X · 0:24" (UX-02).</summary>
     public string StatusText { get; }
@@ -402,6 +465,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         Breadcrumbs.Clear();
         Tree = DetachedTree; // the tree itself is released even if someone still holds this view model
         Actions.SetSelection([]);
+        UpdateStatusDetail();
     }
 
     /// <summary>
@@ -418,6 +482,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
             _ => Focus.IsNone ? [] : [Focus],
         };
         Actions.SetSelection(selection);
+        UpdateStatusDetail();
     }
 
     /// <summary>The model changed under the screen: everything shown is rebuilt around <paramref name="focus"/>.</summary>
