@@ -53,8 +53,8 @@ public sealed class ChartSchemeTests
         Assert.IsTrue(r.Chart.IsTypeScheme);
         Assert.IsTrue(r.Chart.Layout.HasColorKeys);
         Assert.AreEqual(focus, r.Chart.Layout.Focus);
-        CollectionAssert.Contains(changed, nameof(ChartViewModel.Scheme));
-        CollectionAssert.Contains(changed, nameof(ChartViewModel.IsTypeScheme));
+        Assert.Contains(nameof(ChartViewModel.Scheme), changed);
+        Assert.Contains(nameof(ChartViewModel.IsTypeScheme), changed);
 
         var keyed = r.Chart.Layout;
         await r.Chart.SetSchemeCommand.ExecuteAsync("Age");
