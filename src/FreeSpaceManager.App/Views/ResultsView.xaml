@@ -390,7 +390,7 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{x:Bind ViewModel.Content.CountText, Mode=OneWay, FallbackValue=''}" />
-                        <DropDownButton x:Uid="Content_SortButton" AutomationProperties.AutomationId="ContentSortButton" Grid.Column="1" Style="{StaticResource DefaultDropDownButtonStyle}" Background="Transparent" BorderThickness="0">
+                        <DropDownButton x:Uid="Content_SortButton" AutomationProperties.AutomationId="ContentSortButton" Grid.Column="1" Background="Transparent" BorderThickness="0">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.Content.SortText, Mode=OneWay, FallbackValue=''}" />
                                 <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SortGlyph, Mode=OneWay, FallbackValue=''}" />
@@ -827,6 +827,8 @@
                             CommandParameter="Branch"
                             GroupName="ChartScheme"
                             IsChecked="{x:Bind ViewModel.Chart.IsBranchScheme, Mode=OneWay, FallbackValue=True}"
+                            MinWidth="0"
+                            Padding="12,4"
                             Style="{StaticResource DefaultToggleButtonStyle}" />
                         <RadioButton
                             x:Uid="Chart_SchemeType"
@@ -835,6 +837,8 @@
                             CommandParameter="Type"
                             GroupName="ChartScheme"
                             IsChecked="{x:Bind ViewModel.Chart.IsTypeScheme, Mode=OneWay, FallbackValue=False}"
+                            MinWidth="0"
+                            Padding="12,4"
                             Style="{StaticResource DefaultToggleButtonStyle}" />
                         <RadioButton
                             x:Uid="Chart_SchemeAge"
@@ -843,6 +847,8 @@
                             CommandParameter="Age"
                             GroupName="ChartScheme"
                             IsChecked="{x:Bind ViewModel.Chart.IsAgeScheme, Mode=OneWay, FallbackValue=False}"
+                            MinWidth="0"
+                            Padding="12,4"
                             Style="{StaticResource DefaultToggleButtonStyle}" />
                     </StackPanel>
                 </Grid>
