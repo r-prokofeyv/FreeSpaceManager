@@ -153,7 +153,12 @@ public sealed partial class SunburstChart : UserControl
                 UpdateTip();
                 break;
             case nameof(ChartViewModel.Scheme):
-                Reset(); // FR-VIZ-05: the same layout in other colors
+                // FR-VIZ-05: the same layout in other colors; one without the color keys the scheme needs is rebuilt and redraws.
+                if (ViewModel is { } model && (model.IsBranchScheme || model.Layout.HasColorKeys))
+                {
+                    Reset();
+                }
+
                 break;
             default:
                 break; // other properties do not change the picture

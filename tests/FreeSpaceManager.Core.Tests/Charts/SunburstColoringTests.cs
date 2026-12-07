@@ -13,8 +13,8 @@ public sealed class SunburstColoringTests
 
     private static long DaysAgo(int days) => Now - (days * TimeSpan.TicksPerDay);
 
-    private static NodeData File(long size, int daysAgo, uint attributes = FileAttributeBits.Normal, NodeTraits extra = NodeTraits.None) =>
-        new(size, size, attributes, 0, DaysAgo(daysAgo), UInt128.Zero, extra);
+    private static NodeData File(long size, int daysAgo, uint attributes = FileAttributeBits.Normal) =>
+        NodeData.File(size, size) with { Attributes = attributes, LastWrite = DaysAgo(daysAgo) };
 
     private SunburstLayout Build(FileTree tree, NodeId focus, SunburstOptions? options = null) =>
         SunburstLayout.Build(
@@ -38,13 +38,12 @@ public sealed class SunburstColoringTests
         var layout = Build(tree, tree.Root);
 
         Assert.IsTrue(layout.HasColorKeys);
-        var byNode = Index(layout);
-        Assert.AreEqual(FileCategory.Documents, byNode[pdf].Category);
-        Assert.AreEqual(0, byNode[pdf].AgeStep);
-        Assert.AreEqual(FileCategory.Programs, byNode[dll].Category);
-        Assert.AreEqual(3, byNode[dll].AgeStep);
-        Assert.AreEqual(FileCategory.System, byNode[sys].Category); // the System attribute wins over the extension
-        Assert.AreEqual(5, byNode[sys].AgeStep);
+        Assert.AreEqual(FileCategory.Documents, Of(layout, pdf).Category);
+        Assert.AreEqual(0, Of(layout, pdf).AgeStep);
+        Assert.AreEqual(FileCategory.Programs, Of(layout, dll).Category);
+        Assert.AreEqual(3, Of(layout, dll).AgeStep);
+        Assert.AreEqual(FileCategory.System, Of(layout, sys).Category); // the System attribute wins over the extension
+        Assert.AreEqual(5, Of(layout, sys).AgeStep);
     }
 
     [TestMethod]
@@ -66,10 +65,9 @@ public sealed class SunburstColoringTests
 
         var layout = Build(tree, tree.Root, new SunburstOptions(Rings: 3));
 
-        var byNode = Index(layout);
-        Assert.AreEqual(FileCategory.Images, byNode[top].Category);
-        Assert.AreEqual(0, byNode[top].AgeStep); // the newest file, 3 days
-        Assert.AreEqual(FileCategory.Images, byNode[d0].Category);
+        Assert.AreEqual(FileCategory.Images, Of(layout, top).Category);
+        Assert.AreEqual(0, Of(layout, top).AgeStep); // the newest file, 3 days
+        Assert.AreEqual(FileCategory.Images, Of(layout, d0).Category);
     }
 
     [TestMethod]
@@ -77,18 +75,16 @@ public sealed class SunburstColoringTests
     public void FolderWithoutDatedFiles_UsesItsOwnDate_FileWithoutDateHasNoStep()
     {
         var tree = new FileTree(@"C:\z");
-        var old = tree.AddChild(
-            tree.Root, "old", new NodeData(0, 0, FileAttributeBits.Directory, 0, DaysAgo(200), UInt128.Zero, NodeTraits.Directory));
-        var undated = tree.AddChild(old, "undated.pdf", new NodeData(500, 500, FileAttributeBits.Normal, 0, 0, UInt128.Zero, NodeTraits.None));
+        var old = tree.AddChild(tree.Root, "old", NodeData.Directory() with { LastWrite = DaysAgo(200) });
+        var undated = tree.AddChild(old, "undated.pdf", NodeData.File(500, 500));
         tree.AddChild(tree.Root, "other.pdf", File(500, daysAgo: 1));
         tree.Complete(false);
 
         var layout = Build(tree, tree.Root);
 
-        var byNode = Index(layout);
-        Assert.AreEqual(FileCategory.Documents, byNode[old].Category);
-        Assert.AreEqual(2, byNode[old].AgeStep); // 200 days: its own date
-        Assert.IsNull(byNode[undated].AgeStep);
+        Assert.AreEqual(FileCategory.Documents, Of(layout, old).Category);
+        Assert.AreEqual(2, Of(layout, old).AgeStep); // 200 days: its own date
+        Assert.IsNull(Of(layout, undated).AgeStep);
     }
 
     [TestMethod]
@@ -127,9 +123,8 @@ public sealed class SunburstColoringTests
 
         var layout = Build(tree, a);
 
-        var byNode = Index(layout);
-        Assert.AreEqual(FileCategory.Documents, byNode[inner].Category);
-        Assert.AreEqual(4, byNode[inner].AgeStep); // 1000 days: 2–5 years; "y.psd" of 1 day is outside the focus
+        Assert.AreEqual(FileCategory.Documents, Of(layout, inner).Category);
+        Assert.AreEqual(4, Of(layout, inner).AgeStep); // 1000 days: 2–5 years; "y.psd" of 1 day is outside the focus
     }
 
     [TestMethod]
@@ -137,17 +132,5 @@ public sealed class SunburstColoringTests
     public void Coloring_RejectsNullMap() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => new SunburstColoring(null!, Now));
 
-    private static Dictionary<NodeId, SunburstSegment> Index(SunburstLayout layout)
-    {
-        var map = new Dictionary<NodeId, SunburstSegment>();
-        foreach (var segment in layout.Segments)
-        {
-            if (!segment.Node.IsNone)
-            {
-                map[segment.Node] = segment;
-            }
-        }
-
-        return map;
-    }
+    private static SunburstSegment Of(SunburstLayout layout, NodeId node) => layout[layout.IndexOf(node)];
 }

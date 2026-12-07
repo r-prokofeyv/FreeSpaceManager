@@ -12,8 +12,6 @@ namespace FreeSpaceManager.Presentation.Tests;
 [TestClass]
 public sealed class ChartSchemeTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
-
     private readonly FakeActions _fake = new();
 
     public TestContext TestContext { get; set; } = null!;
@@ -131,12 +129,14 @@ public sealed class ChartSchemeTests
     [TestProperty("Requirement", "FR-VIZ-05")]
     public async Task AgeKeys_UseTheChartClock()
     {
+        var clock = new ManualTimeProvider();
         var tree = new FileTree(@"C:\z");
-        var old = tree.AddChild(tree.Root, "old.pdf", new NodeData(100, 100, FileAttributeBits.Normal, 0, Now.AddDays(-400).UtcDateTime.ToFileTimeUtc(), UInt128.Zero, NodeTraits.None));
+        var old = tree.AddChild(
+            tree.Root, "old.pdf", NodeData.File(100, 100) with { LastWrite = clock.GetUtcNow().AddDays(-400).UtcDateTime.ToFileTimeUtc() });
         tree.Complete(false);
         var chart = new ChartViewModel(tree, new DisplayContext(new FakeStrings()), SizeMode.Allocated, categories: FileCategoryClassifier.Default)
         {
-            Clock = new FixedClock(Now),
+            Clock = clock,
         };
         await chart.LoadAsync(tree.Root);
 
@@ -213,10 +213,5 @@ public sealed class ChartSchemeTests
                 SetSynchronizationContext(previous);
             }
         }
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }

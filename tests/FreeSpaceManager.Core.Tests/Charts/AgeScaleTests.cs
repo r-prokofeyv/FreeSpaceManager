@@ -29,7 +29,7 @@ public sealed class AgeScaleTests
     public void FutureDateIsNew_MissingDateHasNoStep()
     {
         Assert.AreEqual(0, AgeScale.Step(Now + TimeSpan.TicksPerDay, Now));
-        Assert.AreEqual(-1, AgeScale.Step(0, Now));
-        Assert.AreEqual(-1, AgeScale.Step(-5, Now));
+        Assert.IsNull(AgeScale.Step(0, Now));
+        Assert.IsNull(AgeScale.Step(-5, Now));
     }
 }
