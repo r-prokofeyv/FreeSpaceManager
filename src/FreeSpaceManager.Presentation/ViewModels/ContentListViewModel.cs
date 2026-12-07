@@ -117,7 +117,7 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         _ => _display.Strings.GetString("Content_SortBySize"),
     };
 
-    public string SortGlyph => GlyphFor(SortColumn);
+    public string SortGlyph => SortDescending ? "" : ""; // an arrow: the menu button has its own chevron
 
     public string SizeSortGlyph => GlyphFor(ContentSortColumn.Size);
 
