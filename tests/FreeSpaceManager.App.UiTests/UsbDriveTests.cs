@@ -188,7 +188,7 @@ public sealed class UsbDriveTests
         appA.Click(sub, AppSession.FolderTree);
         check(appA.FocusName == sub, "9a: the tree must stay browsable");
         appA.SelectTab("LargeFilesTab");
-        check(appA.RowTexts(AppSession.LargeFilesList).Count == 1, "9a: \"Large files\" of the subfolder (one file) must stay browsable");
+        check(appA.RowTexts(AppSession.LargeFilesList).Count == 1, "9a: \"Files\" of the subfolder (one file) must stay browsable");
 
         // 9c: Del in C as soon as it comes to the front: activation probes the volume at once, and the probe before the
         // action stops it if it comes first; either way nothing is deleted and nothing is asked.

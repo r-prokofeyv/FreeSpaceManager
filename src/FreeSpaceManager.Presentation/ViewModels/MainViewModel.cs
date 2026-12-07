@@ -29,6 +29,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private VolumeWatch? _volumeWatch; // the results screen's watch; released together with the results
     private string? _lastScanPath;
     private bool _windowActive;
+    private readonly TypesViewMemory _typesView = new();
 
     public MainViewModel(
         ScanServices scan,
@@ -299,7 +300,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _volumeWatch?.Dispose();
         _volumeWatch = new VolumeWatch(_volumes, watchRoot, TimeProvider, _dispatcher, _actions.Log);
-        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, _volumeWatch, _categories, volume) { AnalyzeFolder = ScanPathAsync };
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, _volumeWatch, _categories, volume) { AnalyzeFolder = ScanPathAsync, TypesView = _typesView };
         _volumeWatch.SetWindowActive(_windowActive);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);

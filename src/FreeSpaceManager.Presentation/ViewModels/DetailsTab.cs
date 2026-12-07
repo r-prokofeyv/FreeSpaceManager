@@ -5,6 +5,5 @@ public enum DetailsTab
 {
     Content = 0,
     LargeFiles = 1,
-    Categories = 2,
-    Extensions = 3,
+    Types = 2,
 }

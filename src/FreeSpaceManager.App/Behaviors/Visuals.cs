@@ -20,6 +20,10 @@ public static class Visuals
         return brush;
     }
 
+    /// <summary>For an element that takes no room without a text or glyph.</summary>
+    public static Microsoft.UI.Xaml.Visibility ShownWhenAny(string text) =>
+        string.IsNullOrEmpty(text) ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+
     /// <summary>For the element shown instead of another one while <paramref name="condition"/> is false.</summary>
     public static Microsoft.UI.Xaml.Visibility HiddenWhen(bool condition) =>
         condition ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;

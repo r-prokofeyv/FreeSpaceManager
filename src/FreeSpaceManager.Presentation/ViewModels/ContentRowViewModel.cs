@@ -5,7 +5,7 @@ using FreeSpaceManager.Presentation.Services;
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>"Contents" row (FR-LIST-01, UX-07): icon, name, size; files, modified date, %; share bar.</summary>
-public sealed class ContentRowViewModel
+public sealed class ContentRowViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject, IDetailsRow
 {
     private readonly DisplayContext _display;
     private readonly long _focusSize;
@@ -62,6 +62,17 @@ public sealed class ContentRowViewModel
 
     /// <summary>Second line of the row (UX-07): "N files · date"; a file has the date alone.</summary>
     public string DetailText => field ??= string.Join(" · ", new[] { FilesText, ModifiedText }.Where(part => part.Length > 0));
+
+    public string TileText => string.Empty;
+
+    public string DetailTail => string.Empty;
+
+    public string RightText => PercentText;
+
+    public string ChevronGlyph => string.Empty;
+
+    /// <summary>The tile takes the color of the node's chart segment (UX-07).</summary>
+    public uint? TileColor => null;
 
     /// <summary>Element name for UI Automation and Narrator (NFR-A11Y-01): "name, size, %".</summary>
     public override string ToString() => Name + ", " + SizeText + ", " + PercentText;

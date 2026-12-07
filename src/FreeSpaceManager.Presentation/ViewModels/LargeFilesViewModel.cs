@@ -9,13 +9,13 @@ using FreeSpaceManager.Presentation.Services;
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
-/// The largest files inside the focus, all levels (FR-LIST-02, UX-07). The list is built in the background and cancelled
+/// "Files": the largest files inside the focus, all levels (FR-LIST-02, UX-07). The list is built in the background and cancelled
 /// when the focus changes; the result is applied only if the focus and the model version did not change (FR-MODEL-01).
-/// While the tab is hidden nothing is computed: the list is rebuilt when it is shown. Sorting and the "at least N MB"
+/// While the tab is hidden nothing is computed: the list is rebuilt when it is shown. Sorting and the "from N MB"
 /// filter work on the built list (it already holds the largest files, so the filter loses nothing).
 /// Double-click/Enter — "Open" (FR-ACT-01, ADR-018); multiple selection — <see cref="SelectedRows"/>.
 /// </summary>
-public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelection, ITableSort
+public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelection
 {
     /// <summary>List size (FR-LIST-02: default 1000; the setting comes with the settings window).</summary>
     public const int MaxFiles = 1000;
@@ -26,6 +26,8 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     private readonly Func<NodeId, Task>? _open;
     private readonly Action<int, TimeSpan>? _applied;
     private readonly TabBuild<(List<LargeFileRowViewModel> Rows, int Total)> _build;
+    private readonly string _gigabyteSuffix;
+    private readonly int _megabytesPerGigabyte;
     private FileTree _tree;
     private int _focusFiles;
     private List<LargeFileRowViewModel> _all = [];
@@ -45,6 +47,17 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         _open = open;
         _applied = applied;
         _build = new(() => _tree, StartBuild, Apply, () => SetAll([], 0), loading => IsLoading = loading);
+
+        var suffixes = display.Strings.GetString("Size_Suffixes").Split(';');
+        MegabyteSuffix = suffixes.Length > 2 ? suffixes[2] : "MB";
+        _gigabyteSuffix = suffixes.Length > 3 ? suffixes[3] : "GB";
+        _megabytesPerGigabyte = display.Sizes.Units == SizeUnits.Binary ? 1024 : 1000;
+        SizePresets =
+        [
+            .. new double[] { 0, 10, 100, 500, _megabytesPerGigabyte }
+                .Select(megabytes => new SizePresetViewModel(megabytes, SizeLabel(megabytes), chosen => MinSizeMegabytes = chosen)),
+        ];
+        SizePresets[0].IsSelected = true;
     }
 
     /// <summary>Shown rows (replaced as a whole).</summary>
@@ -52,29 +65,79 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     public partial IReadOnlyList<LargeFileRowViewModel> Items { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortText), nameof(SortGlyph), nameof(SizeSortGlyph), nameof(NameSortGlyph), nameof(ModifiedSortGlyph))]
     public partial LargeFileSortColumn SortColumn { get; private set; } = LargeFileSortColumn.Size;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortGlyph), nameof(SizeSortGlyph), nameof(NameSortGlyph), nameof(ModifiedSortGlyph))]
     public partial bool SortDescending { get; private set; } = true;
 
-    /// <summary>"At least N MB" filter (units as in the UI, UX-10); <see cref="double.NaN"/> or ≤ 0 — no filter.</summary>
+    /// <summary>"From N MB" filter (units as in the UI, UX-10); <see cref="double.NaN"/> or ≤ 0 — any size.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SizeChipText), nameof(CustomMegabytes))]
     public partial double MinSizeMegabytes { get; set; } = double.NaN;
 
-    /// <summary>Only files of this category (click in "Types", FR-LIST-03); <see langword="null"/> — no category filter.</summary>
+    /// <summary>The choices of the size menu: any size, 10 MB, 100 MB, 500 MB, 1 GB.</summary>
+    public IReadOnlyList<SizePresetViewModel> SizePresets { get; }
+
+    /// <summary>Unit of the own value in the size menu.</summary>
+    public string MegabyteSuffix { get; }
+
+    /// <summary>Text of the size chip: "Any size" or "From 100 MB".</summary>
+    public string SizeChipText => Threshold > 0
+        ? _display.Strings.Format("LargeFiles_FromFormat", SizeLabel(Threshold))
+        : _display.Strings.GetString("LargeFiles_AnySize");
+
+    /// <summary>
+    /// The own value of the size menu, MB; <see cref="double.NaN"/> while one of <see cref="SizePresets"/> is chosen. An empty box
+    /// removes an own value and leaves a preset alone.
+    /// </summary>
+    public double CustomMegabytes
+    {
+        get => SizePresets.Any(p => SameSize(p.Megabytes, Threshold)) ? double.NaN : Threshold;
+        set
+        {
+            if (!double.IsNaN(value))
+            {
+                MinSizeMegabytes = value;
+            }
+            else if (!double.IsNaN(CustomMegabytes))
+            {
+                MinSizeMegabytes = double.NaN;
+            }
+        }
+    }
+
+    /// <summary>Label of the sort menu: "By size" (UX-07); <see cref="SortGlyph"/> shows the direction.</summary>
+    public string SortText => SortColumn switch
+    {
+        LargeFileSortColumn.Name => _display.Strings.GetString("Content_SortByName"),
+        LargeFileSortColumn.Modified => _display.Strings.GetString("Content_SortByModified"),
+        _ => _display.Strings.GetString("Content_SortBySize"),
+    };
+
+    public string SortGlyph => NodeVisuals.SortGlyph(SortDescending);
+
+    public string SizeSortGlyph => GlyphFor(LargeFileSortColumn.Size);
+
+    public string NameSortGlyph => GlyphFor(LargeFileSortColumn.Name);
+
+    public string ModifiedSortGlyph => GlyphFor(LargeFileSortColumn.Modified);
+
+    /// <summary>Only files of this category (from "Types", FR-LIST-03); <see langword="null"/> — no category filter.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFilter), nameof(FilterText))]
     public partial FileCategory? CategoryFilter { get; private set; }
 
     /// <summary>
-    /// Only files with this extension id of the tree (click in "Extensions", FR-LIST-04); <see langword="null"/> — no extension
+    /// Only files with this extension id of the tree (from "Types", FR-LIST-04); <see langword="null"/> — no extension
     /// filter. At most one of <see cref="CategoryFilter"/> and <see cref="ExtensionFilter"/> is set.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFilter), nameof(FilterText))]
     public partial int? ExtensionFilter { get; private set; }
 
-    /// <summary>A category or extension filter is set (the chip next to "at least N MB").</summary>
+    /// <summary>A category or extension filter is set (the chip next to the size chip).</summary>
     public bool HasFilter => CategoryFilter is not null || ExtensionFilter is not null;
 
     /// <summary>Chip text: the category name or ".ext" ("" — no filter).</summary>
@@ -93,13 +156,15 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         }
     }
 
-    string ITableSort.SortKey => SortColumn.ToString();
+    /// <summary>Color dot of the category or extension chip, 0xAARRGGBB.</summary>
+    [ObservableProperty]
+    public partial uint FilterColor { get; private set; }
 
     /// <summary>The list is being built.</summary>
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
 
-    /// <summary>"1,000 of 2,000,000 files" — how many are shown out of the files in the focus.</summary>
+    /// <summary>The footer: "Largest 1,000 of 2,000,000 files in ‹focus›".</summary>
     [ObservableProperty]
     public partial string SummaryText { get; private set; } = string.Empty;
 
@@ -120,6 +185,9 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     /// <summary>Last list build (for tests and diagnostics).</summary>
     internal Task LastLoad => _build.LastLoad;
 
+    /// <summary><see cref="MinSizeMegabytes"/> with "any size" as 0.</summary>
+    private double Threshold => double.IsNaN(MinSizeMegabytes) || MinSizeMegabytes <= 0 ? 0 : MinSizeMegabytes;
+
     /// <summary>Shows the largest files of <paramref name="focus"/> (now if the tab is shown, otherwise when it is shown).</summary>
     public Task LoadAsync(NodeId focus) => _build.LoadAsync(focus);
 
@@ -136,18 +204,19 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     [RelayCommand]
     public Task ClearFilterAsync() => SetFilterAsync(category: null, extension: null);
 
-    void ITableSort.SortBy(string tag)
-    {
-        if (Enum.TryParse<LargeFileSortColumn>(tag, out var column))
-        {
-            SortBy(column);
-        }
-    }
+    [RelayCommand]
+    public void SortBySize() => SortBy(LargeFileSortColumn.Size);
+
+    [RelayCommand]
+    public void SortByName() => SortBy(LargeFileSortColumn.Name);
+
+    [RelayCommand]
+    public void SortByModified() => SortBy(LargeFileSortColumn.Modified);
 
     /// <summary>The tab was shown or hidden (App).</summary>
     public Task SetActiveAsync(bool active) => _build.SetActiveAsync(active);
 
-    /// <summary>Header click: same column — toggle direction; another one — default (size, date — descending; text — ascending).</summary>
+    /// <summary>The same order again — the other direction; another one — default (size, date — descending; name — ascending).</summary>
     public void SortBy(LargeFileSortColumn column)
     {
         if (column == SortColumn)
@@ -223,7 +292,32 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         _tree = ResultsViewModel.DetachedTree;
     }
 
-    partial void OnMinSizeMegabytesChanged(double value) => ApplyView();
+    partial void OnMinSizeMegabytesChanged(double value)
+    {
+        foreach (var preset in SizePresets)
+        {
+            preset.IsSelected = SameSize(preset.Megabytes, Threshold);
+        }
+
+        ApplyView();
+    }
+
+    private static bool SameSize(double a, double b) => Math.Abs(a - b) < 1e-9;
+
+    /// <summary>"Any size", "100 MB", "1 GB".</summary>
+    private string SizeLabel(double megabytes)
+    {
+        if (megabytes <= 0)
+        {
+            return _display.Strings.GetString("LargeFiles_AnySize");
+        }
+
+        bool gigabytes = megabytes >= _megabytesPerGigabyte;
+        double value = gigabytes ? megabytes / _megabytesPerGigabyte : megabytes;
+        return value.ToString("0.##", _display.Culture) + " " + (gigabytes ? _gigabyteSuffix : MegabyteSuffix);
+    }
+
+    private string GlyphFor(LargeFileSortColumn column) => column == SortColumn ? NodeVisuals.SortMarkGlyph(SortDescending) : string.Empty;
 
     /// <summary>One filter at a time (UX-07): setting one removes the other; the list is rebuilt.</summary>
     private Task SetFilterAsync(FileCategory? category, int? extension)
@@ -233,9 +327,17 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
             return Task.CompletedTask;
         }
 
+        FilterColor = FilterColorOf(category, extension);
         CategoryFilter = category;
         ExtensionFilter = extension;
         return _build.ReloadAsync();
+    }
+
+    /// <summary>The category's color, or the color of the extension's category; 0 — no filter.</summary>
+    private uint FilterColorOf(FileCategory? category, int? extension)
+    {
+        var shown = extension is { } id ? _classifier.MapExtensions(_tree)[id] : category;
+        return shown is { } known ? _classifier.GetColor(known) : 0;
     }
 
     /// <summary>On the UI thread: the filters are captured for the background build.</summary>
@@ -267,7 +369,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         var rows = new List<LargeFileRowViewModel>(ids.Count);
         foreach (var id in ids)
         {
-            rows.Add(new LargeFileRowViewModel(tree, id, focus, _mode, _display, map));
+            rows.Add(new LargeFileRowViewModel(tree, id, focus, _mode, _display, map, _classifier));
         }
 
         int total = tree.GetInfo(focus).FileCount;
@@ -317,21 +419,18 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         Items = rows;
         SummaryText = Focus.IsNone || !_tree.IsValid(Focus)
             ? string.Empty
-            : _display.Strings.Format("LargeFiles_SummaryFormat", _display.Count(rows.Count), _display.Count(_focusFiles));
+            : _display.Strings.Format("LargeFiles_SummaryFormat", _display.Count(rows.Count), _display.Count(_focusFiles), FocusName());
         ClearSelectedRows();
     }
+
+    /// <summary>The focus folder's name; the scan root — as its breadcrumb.</summary>
+    private string FocusName() => Focus == _tree.Root ? PathCrumbs.NameOf(_tree.RootPath) : _tree.GetName(Focus).ToString();
 
     /// <summary><see cref="MinSizeMegabytes"/> in bytes of the current units; 0 — no filter.</summary>
     private long MinSizeBytes()
     {
-        double megabytes = MinSizeMegabytes;
-        if (double.IsNaN(megabytes) || megabytes <= 0)
-        {
-            return 0;
-        }
-
         double bytesPerMegabyte = _display.Sizes.Units == SizeUnits.Binary ? 1024d * 1024 : 1_000_000d;
-        return (long)Math.Min(long.MaxValue, Math.Ceiling(megabytes * bytesPerMegabyte));
+        return (long)Math.Min(long.MaxValue, Math.Ceiling(Threshold * bytesPerMegabyte));
     }
 
     /// <summary>A copy of <paramref name="rows"/> ordered by <see cref="SortColumn"/> and <see cref="SortDescending"/>.</summary>
@@ -341,8 +440,6 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
         Comparison<LargeFileRowViewModel> primary = SortColumn switch
         {
             LargeFileSortColumn.Name => (a, b) => comparer.Compare(a.Name, b.Name),
-            LargeFileSortColumn.Path => (a, b) => comparer.Compare(a.Path, b.Path),
-            LargeFileSortColumn.Type => (a, b) => comparer.Compare(a.Type, b.Type),
             LargeFileSortColumn.Modified => (a, b) => a.LastWrite.CompareTo(b.LastWrite),
             _ => (a, b) => a.Size.CompareTo(b.Size),
         };

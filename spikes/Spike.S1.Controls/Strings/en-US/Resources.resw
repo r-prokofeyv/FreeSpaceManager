@@ -8,6 +8,4 @@
   <data name="SpikeSettingsCard.Description" xml:space="preserve"><value>CommunityToolkit.WinUI.Controls.SettingsControls</value></data>
   <data name="SpikeSettingsExpander.Header" xml:space="preserve"><value>SettingsExpander</value></data>
   <data name="SpikeSettingsCardInner.Header" xml:space="preserve"><value>Nested card</value></data>
-  <data name="SpikeColumnName.Header" xml:space="preserve"><value>Name</value></data>
-  <data name="SpikeColumnSize.Header" xml:space="preserve"><value>Size</value></data>
 </root>

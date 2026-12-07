@@ -65,16 +65,9 @@
   <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Дерево папок</value></data>
   <data name="Results_ContentTab.Text" xml:space="preserve"><value>Содержимое</value></data>
   <data name="Results_ContentList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Содержимое</value></data>
-  <data name="Results_LargeFilesTab.Text" xml:space="preserve"><value>Большие файлы</value></data>
-  <data name="Results_LargeFilesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Большие файлы</value></data>
-  <data name="LargeFiles_MinSizeLabel.Text" xml:space="preserve"><value>Не меньше</value></data>
-  <data name="LargeFiles_MinSize.PlaceholderText" xml:space="preserve"><value>МБ</value></data>
-  <data name="LargeFiles_MinSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Минимальный размер, МБ</value></data>
-  <data name="LargeFiles_NameColumn.Header" xml:space="preserve"><value>Имя</value></data>
-  <data name="LargeFiles_SizeColumn.Header" xml:space="preserve"><value>Размер</value></data>
-  <data name="LargeFiles_PathColumn.Header" xml:space="preserve"><value>Папка</value></data>
-  <data name="LargeFiles_TypeColumn.Header" xml:space="preserve"><value>Тип</value></data>
-  <data name="LargeFiles_ModifiedColumn.Header" xml:space="preserve"><value>Изменён</value></data>
+  <data name="Results_LargeFilesTab.Text" xml:space="preserve"><value>Файлы</value></data>
+  <data name="Results_LargeFilesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Файлы</value></data>
+  <data name="LargeFiles_CustomSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Минимальный размер, МБ</value></data>
   <data name="Results_CategoriesTab.Text" xml:space="preserve"><value>Типы</value></data>
   <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Типы файлов</value></data>
   <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Снять фильтр</value></data>
@@ -90,7 +83,7 @@
   <data name="Category_Programs" xml:space="preserve"><value>Программы</value></data>
   <data name="Category_System" xml:space="preserve"><value>Системные</value></data>
   <data name="Category_Other" xml:space="preserve"><value>Прочее</value></data>
-  <data name="LargeFiles_SummaryFormat" xml:space="preserve"><value>{0} из {1} файлов</value></data>
+  <data name="LargeFiles_SummaryFormat" xml:space="preserve"><value>Крупнейшие: {0} из {1} файлов в «{2}»</value></data>
   <data name="Content_NameHeader.Text" xml:space="preserve"><value>Имя</value></data>
   <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Размер</value></data>
   <data name="Content_FilesHeader.Text" xml:space="preserve"><value>Файлов</value></data>
@@ -145,14 +138,18 @@
   <data name="DeleteConfirm_FolderFormat" xml:space="preserve"><value>Папка «{0}» со всем содержимым (файлов: {1}, {2}).</value></data>
   <data name="DeleteConfirm_ManyFormat" xml:space="preserve"><value>Выбрано объектов: {0}, {1}.</value></data>
   <data name="DeleteConfirm_MoreFormat" xml:space="preserve"><value>…и ещё {0}</value></data>
-  <data name="Results_ExtensionsTab.Text" xml:space="preserve"><value>Расширения</value></data>
   <data name="Results_ExtensionsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Расширения файлов</value></data>
-  <data name="Extensions_ExtensionColumn.Header" xml:space="preserve"><value>Расширение</value></data>
-  <data name="Extensions_CategoryColumn.Header" xml:space="preserve"><value>Тип</value></data>
-  <data name="Extensions_SizeColumn.Header" xml:space="preserve"><value>Размер</value></data>
-  <data name="Extensions_CountColumn.Header" xml:space="preserve"><value>Файлов</value></data>
-  <data name="Extensions_AverageColumn.Header" xml:space="preserve"><value>Средний</value></data>
   <data name="Extensions_None" xml:space="preserve"><value>(без расширения)</value></data>
+  <data name="Extensions_DetailFormat" xml:space="preserve"><value>Файлов: {0} · в среднем {1}</value></data>
+  <data name="Extensions_SortByAverage" xml:space="preserve"><value>По среднему размеру</value></data>
+  <data name="Extensions_AverageHeader.Text" xml:space="preserve"><value>Средний размер</value></data>
+  <data name="Categories_AllFiles" xml:space="preserve"><value>Все файлы категории</value></data>
+  <data name="LargeFiles_AnySize" xml:space="preserve"><value>Любой размер</value></data>
+  <data name="LargeFiles_FromFormat" xml:space="preserve"><value>От {0}</value></data>
+  <data name="LargeFiles_SizeHeader.Text" xml:space="preserve"><value>Показывать файлы</value></data>
+  <data name="LargeFiles_OwnLabel.Text" xml:space="preserve"><value>Своё:</value></data>
+  <data name="Types_Categories.Content" xml:space="preserve"><value>Категории</value></data>
+  <data name="Types_Extensions.Content" xml:space="preserve"><value>Расширения</value></data>
   <data name="Start_PathHint.Text" xml:space="preserve"><value>Полный путь, например D:\Work или \\server\share.</value></data>
   <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Диски</value></data>
   <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Диски</value></data>

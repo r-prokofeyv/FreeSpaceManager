@@ -16,12 +16,90 @@ public sealed class CategoriesTests
     {
         var r = new ResultsViewModel(Trees.Result(tree ?? Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services, categories: FakeTypeHint.Classifier);
         await r.ContentLoad;
-        r.SelectedTab = DetailsTab.Categories;
+        r.SelectedTab = DetailsTab.Types;
         await r.CategoriesLoad;
         return r;
     }
 
     private static string[] Rows(ResultsViewModel r) => [.. r.Categories.Items.Select(i => $"{i.Category}:{i.Size}:{i.Count}")];
+
+    /// <summary>Expands the category and clicks "All files of the category".</summary>
+    private static void ShowCategory(ResultsViewModel r, int index)
+    {
+        var category = r.Categories.Items[index];
+        r.Categories.ClickCommand.Execute(category);
+        r.Categories.ClickCommand.Execute(category.Children[^1]);
+    }
+
+    private static string[] Shown(ResultsViewModel r) => [.. r.Categories.Rows.Select(row => row switch
+    {
+        CategoryRowViewModel c => c.Category.ToString(),
+        CategoryExtensionRowViewModel e => "  " + e.Extension,
+        CategoryFilesRowViewModel f => "  all " + f.Category,
+        _ => "?",
+    })];
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-03")]
+    public async Task Click_ExpandsOneCategoryAtATime_AndCollapsesIt()
+    {
+        var r = await CreateAsync();
+        Assert.AreSequenceEqual(["Other", "Documents"], Shown(r));
+
+        r.Categories.ClickCommand.Execute(r.Categories.Items[0]);
+        Assert.AreSequenceEqual(["Other", "  .bin", "  all Other", "Documents"], Shown(r));
+        Assert.IsTrue(r.Categories.Items[0].IsExpanded);
+
+        r.Categories.ClickCommand.Execute(r.Categories.Items[1]);
+        Assert.AreSequenceEqual(["Other", "Documents", "  .txt", "  all Documents"], Shown(r));
+        Assert.IsFalse(r.Categories.Items[0].IsExpanded);
+
+        r.Categories.ClickCommand.Execute(r.Categories.Items[1]);
+        Assert.AreSequenceEqual(["Other", "Documents"], Shown(r));
+        r.Categories.ClickCommand.Execute(null);
+        Assert.HasCount(2, r.Categories.Rows);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-03")]
+    public async Task Expanded_StaysExpanded_AcrossFocusChange()
+    {
+        var r = await CreateAsync();
+        r.Categories.ClickCommand.Execute(r.Categories.Items[0]); // Other
+
+        r.NavigateTo(Trees.Find(r.Tree, "big"));
+        await r.CategoriesLoad;
+
+        Assert.AreSequenceEqual(["Other", "  .bin", "  all Other"], Shown(r));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-04")]
+    public async Task Grouping_ExtensionsUnderTheirCategory_NoExtensionOneRow_ClickOpensFiles()
+    {
+        var tree = new FileTree(@"C:\", NodeData.Directory());
+        tree.AddChild(tree.Root, "a.txt", NodeData.File(10, 10));
+        tree.AddChild(tree.Root, "README", NodeData.File(5, 5));
+        tree.AddChild(tree.Root, "LICENSE", NodeData.File(3, 3));
+        tree.AddChild(tree.Root, "b.bin", NodeData.File(20, 20));
+        tree.Complete(attributeHardLinks: false);
+        var r = await CreateAsync(tree);
+        var other = r.Categories.Items.Single(c => c.Category == FileCategory.Other);
+
+        var extensions = other.Children.OfType<CategoryExtensionRowViewModel>().ToList();
+        Assert.AreSequenceEqual([".bin", "Extensions_None"], extensions.Select(e => e.Extension));
+        Assert.AreEqual(20d / 28, extensions[0].Fraction, 1e-9); // share of the category
+
+        r.Categories.ClickCommand.Execute(other);
+        r.Categories.ClickCommand.Execute(extensions[1]);
+        await r.LargeFilesLoad;
+
+        Assert.IsTrue(r.IsLargeFilesTab);
+        Assert.AreEqual("Extensions_None", r.LargeFiles.FilterText);
+        Assert.IsNull(r.LargeFiles.CategoryFilter);
+        Assert.AreSequenceEqual(["README", "LICENSE"], r.LargeFiles.Items.Select(i => i.Name));
+        Assert.AreEqual(FileCategoryClassifier.Default.GetColor(FileCategory.Other), r.LargeFiles.FilterColor);
+    }
 
     [TestMethod]
     [TestProperty("Requirement", "FR-LIST-03")]
@@ -37,7 +115,7 @@ public sealed class CategoriesTests
         Assert.AreEqual("750 B", other.SizeText);
         Assert.AreEqual("Categories_FilesFormat(3)", other.FilesText);
         Assert.AreEqual(FileCategoryClassifier.Default.GetColor(FileCategory.Other), other.Color);
-        Assert.IsTrue(r.IsCategoriesTab);
+        Assert.IsTrue(r.IsCategoriesView);
         Assert.IsFalse(r.IsContentTab);
         Assert.IsFalse(r.Categories.IsLoading);
     }
@@ -52,7 +130,7 @@ public sealed class CategoriesTests
         await r.CategoriesLoad;
         Assert.IsEmpty(r.Categories.Items);
 
-        r.SelectedTab = DetailsTab.Categories;
+        r.SelectedTab = DetailsTab.Types;
         await r.CategoriesLoad;
 
         Assert.AreSequenceEqual(["Other:700:2"], Rows(r));
@@ -78,7 +156,7 @@ public sealed class CategoriesTests
     {
         var r = await CreateAsync();
 
-        r.Categories.ShowFilesCommand.Execute(r.Categories.Items[1]); // Documents
+        ShowCategory(r, 1); // Documents
         await r.LargeFilesLoad;
 
         Assert.IsTrue(r.IsLargeFilesTab);
@@ -87,7 +165,7 @@ public sealed class CategoriesTests
         Assert.AreEqual("Category_Documents", r.LargeFiles.FilterText);
         Assert.AreSequenceEqual(["z.txt"], r.LargeFiles.Items.Select(i => i.Name));
         Assert.AreEqual("Category_Documents", r.LargeFiles.Items[0].Type);
-        Assert.AreEqual("LargeFiles_SummaryFormat(1|1)", r.LargeFiles.SummaryText);
+        Assert.AreEqual("LargeFiles_SummaryFormat(1|1|Work)", r.LargeFiles.SummaryText);
 
         await r.LargeFiles.ClearFilterCommand.ExecuteAsync(null);
 
@@ -101,7 +179,7 @@ public sealed class CategoriesTests
     public async Task CategoryFilter_KeptAcrossFocusChange()
     {
         var r = await CreateAsync();
-        r.Categories.ShowFilesCommand.Execute(r.Categories.Items[0]); // Other
+        ShowCategory(r, 0); // Other
         await r.LargeFilesLoad;
 
         r.NavigateTo(Trees.Find(r.Tree, "small"));
@@ -118,7 +196,7 @@ public sealed class CategoriesTests
         await r.ContentLoad;
         r.ActivatePane(ActivePane.Content);
 
-        r.SelectedTab = DetailsTab.Categories;
+        r.SelectedTab = DetailsTab.Types;
 
         Assert.AreEqual(ActivePane.Tree, r.ActivePane); // Del must not act on the hidden "Contents" selection
         await r.CategoriesLoad;
