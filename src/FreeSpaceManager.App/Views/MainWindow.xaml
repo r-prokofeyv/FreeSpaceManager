@@ -16,7 +16,8 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <!-- Title bar = command bar (UX-02). Its content is stretched so that the drag area takes all the free room. -->
+        <!-- Title bar = command bar (UX-02). Its content is stretched so that the drag area takes all the free room. TitleBar
+             takes its whole content for controls unless the content says it is a drag region; its buttons stay clickable. -->
         <TitleBar x:Name="AppTitleBar" SizeChanged="OnTitleBarSizeChanged">
             <TitleBar.Resources>
                 <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>
@@ -25,7 +26,7 @@
                 <FontIconSource Glyph="&#xEDA2;" />
             </TitleBar.IconSource>
             <TitleBar.Content>
-                <views:TitleBarCommands x:Name="Commands" Main="{x:Bind ViewModel, Mode=OneTime}" />
+                <views:TitleBarCommands x:Name="Commands" Main="{x:Bind ViewModel, Mode=OneTime}" TitleBar.IsDragRegion="True" />
             </TitleBar.Content>
         </TitleBar>
 
