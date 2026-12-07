@@ -7,7 +7,7 @@ namespace FreeSpaceManager.App.Behaviors;
 
 /// <summary>
 /// Details <c>SelectorBar</c> (UX-02): item index = <see cref="DetailsTab"/> ↔ <see cref="ResultsViewModel.SelectedTab"/>, both ways
-/// (a click in "Types" opens "Large files", FR-LIST-03).
+/// (a click in "Types" opens "Files", FR-LIST-03).
 /// </summary>
 public static class DetailsTabBehavior
 {

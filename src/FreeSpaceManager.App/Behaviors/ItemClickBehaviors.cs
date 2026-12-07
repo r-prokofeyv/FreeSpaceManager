@@ -2,14 +2,12 @@ using System.Windows.Input;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 
 namespace FreeSpaceManager.App.Behaviors;
 
 /// <summary>
-/// Row click → command with the clicked item ("Types": click → files of the category, FR-LIST-03; "Extensions": click →
-/// files of the extension, FR-LIST-04). A <c>ListViewBase.ItemClick</c>; a TableView never raises it (its cells handle the
-/// pointer), so there a tap on a row is used.
+/// Row click or Enter → command with the clicked item ("Types": expand a category or open the files of an extension,
+/// FR-LIST-03, FR-LIST-04). A <c>ListViewBase.ItemClick</c>.
 /// </summary>
 public static class ItemClickBehaviors
 {
@@ -31,24 +29,8 @@ public static class ItemClickBehaviors
         }
 
         list.SetValue(HookedProperty, value: true);
-        if (list is WinUI.TableView.TableView)
-        {
-            list.AddHandler(UIElement.TappedEvent, new TappedEventHandler(OnTableTapped), handledEventsToo: true);
-            return;
-        }
-
         list.IsItemClickEnabled = true;
         list.ItemClick += (s, args) => Execute((DependencyObject)s, args.ClickedItem);
-    }
-
-    /// <summary>A tap on a data row: its cells carry the row item as DataContext; a header has no row container, so it is skipped.</summary>
-    private static void OnTableTapped(object sender, TappedRoutedEventArgs e)
-    {
-        var list = (ListViewBase)sender;
-        if (e.OriginalSource is FrameworkElement { DataContext: { } item } && list.ContainerFromItem(item) is not null)
-        {
-            Execute(list, item);
-        }
     }
 
     private static void Execute(DependencyObject list, object item)

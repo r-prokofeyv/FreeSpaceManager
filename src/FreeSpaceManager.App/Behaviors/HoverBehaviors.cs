@@ -10,7 +10,7 @@ namespace FreeSpaceManager.App.Behaviors;
 /// Pointer over a list row → command with the row item; off the rows → command with <see langword="null"/> (FR-VIZ-03:
 /// hovering a list row highlights its chart segment). The command runs only when the hovered row changes; a new chart
 /// layout finds the kept row again itself (<c>ChartViewModel.HoverNode</c>).
-/// A TableView's cells handle the pointer themselves, so handled events are listened to as well.
+/// Rows handle some pointer events themselves, so handled ones are listened to as well.
 /// </summary>
 public static class HoverBehaviors
 {

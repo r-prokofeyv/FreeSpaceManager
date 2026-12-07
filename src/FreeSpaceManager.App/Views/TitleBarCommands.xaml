@@ -40,33 +40,33 @@
                 Visibility="{x:Bind Main.IsResults, Mode=OneWay}">
                 <FontIcon FontSize="16" Glyph="&#xE89F;" />
             </Button>
-            <!-- Disks | Analysis: the selected segment is raised and outlined (the outline also shows in High Contrast). -->
-            <Border Margin="6,0" Padding="2" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="{StaticResource OverlayCornerRadius}">
+            <!-- Disks | Analysis: a segmented switch (UX-01). -->
+            <Border Margin="6,0" Style="{StaticResource SegmentedTrackStyle}">
                 <StackPanel Orientation="Horizontal">
-                    <Grid>
-                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Visibility="{x:Bind Main.IsStart, Mode=OneWay}" />
-                        <Button
-                            x:Uid="Rail_Disks"
-                            AutomationProperties.AutomationId="RailDisks"
-                            Command="{x:Bind Main.GoHomeCommand}"
-                            Height="28"
-                            IsEnabled="{x:Bind Main.IsNotScanning, Mode=OneWay}"
-                            Style="{StaticResource TitleBarButtonStyle}">
-                            <FontIcon FontSize="16" Glyph="&#xEDA2;" />
-                        </Button>
-                    </Grid>
-                    <Grid>
-                        <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Visibility="{x:Bind Main.IsResults, Mode=OneWay}" />
-                        <Button
-                            x:Uid="Rail_Analysis"
-                            AutomationProperties.AutomationId="RailAnalysis"
-                            Command="{x:Bind Main.ShowAnalysisCommand}"
-                            Height="28"
-                            IsEnabled="{x:Bind Main.HasResults, Mode=OneWay}"
-                            Style="{StaticResource TitleBarButtonStyle}">
-                            <FontIcon FontSize="16" Glyph="&#xEB05;" />
-                        </Button>
-                    </Grid>
+                    <RadioButton
+                        x:Uid="Rail_Disks"
+                        AutomationProperties.AutomationId="RailDisks"
+                        b:SegmentBehaviors.Command="{x:Bind Main.GoHomeCommand}"
+                        Width="36"
+                        Padding="0"
+                        GroupName="Screens"
+                        IsChecked="{x:Bind Main.IsStart, Mode=OneWay}"
+                        IsEnabled="{x:Bind Main.IsNotScanning, Mode=OneWay}"
+                        Style="{StaticResource SegmentStyle}">
+                        <FontIcon FontSize="16" Glyph="&#xEDA2;" />
+                    </RadioButton>
+                    <RadioButton
+                        x:Uid="Rail_Analysis"
+                        AutomationProperties.AutomationId="RailAnalysis"
+                        b:SegmentBehaviors.Command="{x:Bind Main.ShowAnalysisCommand}"
+                        Width="36"
+                        Padding="0"
+                        GroupName="Screens"
+                        IsChecked="{x:Bind Main.IsResults, Mode=OneWay}"
+                        IsEnabled="{x:Bind Main.HasResults, Mode=OneWay}"
+                        Style="{StaticResource SegmentStyle}">
+                        <FontIcon FontSize="16" Glyph="&#xEB05;" />
+                    </RadioButton>
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -84,6 +84,23 @@
                     AutomationProperties.AutomationId="BrowseButton"
                     Command="{x:Bind Main.BrowseFolderCommand}"
                     Style="{StaticResource TitleBarButtonStyle}">
+                    <!-- Accent icon (UX-02); a disabled one and High Contrast keep the system colors. -->
+                    <Button.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Light">
+                                    <SolidColorBrush x:Key="SubtleButtonForeground" Color="{ThemeResource SystemAccentColorDark1}" />
+                                    <SolidColorBrush x:Key="SubtleButtonForegroundPointerOver" Color="{ThemeResource SystemAccentColorDark1}" />
+                                    <SolidColorBrush x:Key="SubtleButtonForegroundPressed" Color="{ThemeResource SystemAccentColorDark1}" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Default">
+                                    <SolidColorBrush x:Key="SubtleButtonForeground" Color="{ThemeResource SystemAccentColorLight2}" />
+                                    <SolidColorBrush x:Key="SubtleButtonForegroundPointerOver" Color="{ThemeResource SystemAccentColorLight2}" />
+                                    <SolidColorBrush x:Key="SubtleButtonForegroundPressed" Color="{ThemeResource SystemAccentColorLight2}" />
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </Button.Resources>
                     <FontIcon FontSize="16" Glyph="&#xE838;" />
                 </Button>
             </ContentControl>
@@ -123,6 +140,23 @@
                     <!-- A disabled button shows no tooltip: the hint is on the wrapper and, for Narrator, in HelpText. -->
                     <Border x:Name="DeleteWrapper" Background="Transparent" ToolTipService.ToolTip="{x:Bind Main.Results.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}">
                         <Button x:Uid="Command_Delete" AutomationProperties.AutomationId="CommandDelete" AutomationProperties.HelpText="{x:Bind Main.Results.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}" Command="{x:Bind Main.Results.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}" Style="{StaticResource TitleBarButtonStyle}">
+                            <!-- Critical-color icon (UX-02); a disabled one and High Contrast keep the system colors. -->
+                            <Button.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.ThemeDictionaries>
+                                        <ResourceDictionary x:Key="Light">
+                                            <StaticResource x:Key="SubtleButtonForeground" ResourceKey="SystemFillColorCriticalBrush" />
+                                            <StaticResource x:Key="SubtleButtonForegroundPointerOver" ResourceKey="SystemFillColorCriticalBrush" />
+                                            <StaticResource x:Key="SubtleButtonForegroundPressed" ResourceKey="SystemFillColorCriticalBrush" />
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="Default">
+                                            <StaticResource x:Key="SubtleButtonForeground" ResourceKey="SystemFillColorCriticalBrush" />
+                                            <StaticResource x:Key="SubtleButtonForegroundPointerOver" ResourceKey="SystemFillColorCriticalBrush" />
+                                            <StaticResource x:Key="SubtleButtonForegroundPressed" ResourceKey="SystemFillColorCriticalBrush" />
+                                        </ResourceDictionary>
+                                    </ResourceDictionary.ThemeDictionaries>
+                                </ResourceDictionary>
+                            </Button.Resources>
                             <FontIcon FontSize="16" Glyph="&#xE74D;" />
                         </Button>
                     </Border>

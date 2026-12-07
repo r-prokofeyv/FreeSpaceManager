@@ -2,6 +2,7 @@ using FreeSpaceManager.Core.Settings;
 using FreeSpaceManager.Presentation.ViewModels;
 
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 namespace FreeSpaceManager.App.Views;
@@ -58,6 +59,35 @@ public sealed partial class ResultsView : UserControl
                 view.UpdateLayout();
             }
         }
+    }
+
+    /// <summary>A choice in the size menu of "Files" closes it, as a menu item would.</summary>
+    private void OnSizePresetClick(object sender, RoutedEventArgs e) => SizeFlyout.Hide();
+
+    private void OnFooterSizeChanged(object sender, SizeChangedEventArgs e) => FitVolume();
+
+    /// <summary>
+    /// Narrow window (UX-02): when Used, Free and Total do not all fit next to the scheme switch, only Free and the bar stay;
+    /// the other two go to the tooltip and, for Narrator, to the help text of Free. The switch never shrinks.
+    /// </summary>
+    private void FitVolume()
+    {
+        VolumeUsedColumn.Visibility = Visibility.Visible;
+        VolumeTotalColumn.Visibility = Visibility.Visible;
+        VolumePanel.Measure(new global::Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        double room = ChartFooter.ActualWidth - ChartFooter.Padding.Left - ChartFooter.Padding.Right
+            - ChartFooter.ColumnSpacing - SchemeSwitch.ActualWidth;
+        bool all = VolumePanel.DesiredSize.Width <= room;
+        var visibility = all ? Visibility.Visible : Visibility.Collapsed;
+        VolumeUsedColumn.Visibility = visibility;
+        VolumeTotalColumn.Visibility = visibility;
+        VolumePanel.InvalidateMeasure();
+
+        string? hidden = all
+            ? null
+            : $"{VolumeUsedLabel.Text} {VolumeUsedValue.Text}{Environment.NewLine}{VolumeTotalLabel.Text} {VolumeTotalValue.Text}";
+        ToolTipService.SetToolTip(VolumePanel, hidden);
+        AutomationProperties.SetHelpText(VolumeFreeValue, hidden ?? string.Empty);
     }
 
     /// <summary>Hides or shows the Folders card (UX-02, the title bar button).</summary>

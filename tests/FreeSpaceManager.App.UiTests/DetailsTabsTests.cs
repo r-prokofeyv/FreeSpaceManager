@@ -1,8 +1,8 @@
 namespace FreeSpaceManager.App.UiTests;
 
 /// <summary>
-/// The "Large files" (I4.1, FR-LIST-02) and "Extensions" (I4.3, FR-LIST-04) tabs as the user works with them: menu,
-/// double click, header sorting, click → files with a chip. Everything lives in <c>%TEMP%\FsmCheck-&lt;GUID&gt;</c>.
+/// The "Files" (FR-LIST-02) and "Types" (FR-LIST-03, FR-LIST-04) tabs as the user works with them: menu, double click,
+/// size and sort menus, click → files with a chip. Everything lives in <c>%TEMP%\FsmCheck-&lt;GUID&gt;</c>.
 /// </summary>
 [TestClass]
 public sealed class DetailsTabsTests
@@ -36,7 +36,7 @@ public sealed class DetailsTabsTests
         Assert.AreEqual(large, app.SelectedName(), "the menu acts on the clicked row");
     }
 
-    /// <summary>I4.1: "Delete" from the menu of "Large files" sends the file to the Recycle Bin; the row leaves the list.</summary>
+    /// <summary>I4.1: "Delete" from the menu of "Files" sends the file to the Recycle Bin; the row leaves the list.</summary>
     [TestMethod]
     [TestProperty("Requirement", "FR-LIST-02")]
     [TestProperty("Requirement", "FR-ACT-06")]
@@ -86,32 +86,108 @@ public sealed class DetailsTabsTests
             "double click must open the shortcut: a File Explorer window with its folder");
     }
 
-    /// <summary>I4.3: a header click sorts (numbers — descending first, again — ascending; text — ascending).</summary>
+    /// <summary>Enter on a row opens the file like a double click (FR-ACT-01, UX-09): the row itself takes the key first.</summary>
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-02")]
+    [TestProperty("Requirement", "FR-ACT-01")]
+    public void LargeFiles_Enter_Opens()
+    {
+        AppSession.RequireUiTests();
+        using var folder = TestFolder.InTemp();
+        string target = folder.AddFolder(TestFolder.NewName(string.Empty));
+        string link = TestFolder.NewName(".lnk");
+        WindowsShell.CreateShortcut(Path.Combine(folder.LocalPath, link), Path.Combine(folder.LocalPath, target));
+        using var app = AppSession.Scan(folder.LocalPath);
+        app.SelectTab("LargeFilesTab");
+        app.Click(link, AppSession.LargeFilesList);
+
+        app.Press(0x0D); // VK_RETURN
+
+        Assert.IsTrue(
+            WindowsShell.CloseExplorerWindow(Path.Combine(folder.LocalPath, target), TimeSpan.FromSeconds(15)),
+            "Enter must open the shortcut: a File Explorer window with its folder");
+    }
+
+    /// <summary>The sort menu of the extensions: a new order is largest first, the same one again flips it.</summary>
     [TestMethod]
     [TestProperty("Requirement", "FR-LIST-04")]
-    public void Extensions_HeaderClickSorts()
+    public void Extensions_SortMenu()
     {
         AppSession.RequireUiTests();
         using var folder = ExtensionsFolder();
         using var app = AppSession.Scan(folder.LocalPath);
-        app.SelectTab("ExtensionsTab");
-        AppSession.WaitFor(() => app.RowTexts(AppSession.ExtensionsList) is { Count: 3 } r ? r : null, "three extensions");
-        const int Extension = 0, Size = 2, Count = 3; // columns: extension, category, size, count, average
+        OpenExtensions(app);
 
-        app.ClickHeader(AppSession.ExtensionsList, Count);
-        Assert.AreSequenceEqual([".fsmaaa", ".fsmccc", ".fsmbbb"], Extensions(app), "count, descending");
+        app.Sort("ExtensionsSortButton", "ExtensionsSortByFiles");
+        Assert.AreSequenceEqual([".fsmaaa", ".fsmccc", ".fsmbbb"], Extensions(app), "files, descending");
 
-        app.ClickHeader(AppSession.ExtensionsList, Count);
-        Assert.AreSequenceEqual([".fsmbbb", ".fsmccc", ".fsmaaa"], Extensions(app), "count, ascending");
+        app.Sort("ExtensionsSortButton", "ExtensionsSortByFiles");
+        Assert.AreSequenceEqual([".fsmbbb", ".fsmccc", ".fsmaaa"], Extensions(app), "files, ascending");
 
-        app.ClickHeader(AppSession.ExtensionsList, Size);
+        app.Sort("ExtensionsSortButton", "ExtensionsSortByAverage");
+        app.Sort("ExtensionsSortButton", "ExtensionsSortByAverage");
+        Assert.AreSequenceEqual([".fsmaaa", ".fsmccc", ".fsmbbb"], Extensions(app), "average, ascending");
+
+        app.Sort("ExtensionsSortButton", "ExtensionsSortBySize");
         Assert.AreSequenceEqual([".fsmbbb", ".fsmccc", ".fsmaaa"], Extensions(app), "size, descending");
-
-        app.ClickHeader(AppSession.ExtensionsList, Extension);
-        Assert.AreSequenceEqual([".fsmaaa", ".fsmbbb", ".fsmccc"], Extensions(app), "extension, ascending");
     }
 
-    /// <summary>I4.3: a row click shows "Large files" of that extension with a chip; the chip click removes the filter.</summary>
+    /// <summary>A category expands into its extensions; an extension and "All files of the category" open "Files".</summary>
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-03")]
+    [TestProperty("Requirement", "FR-LIST-04")]
+    public void Categories_Expand_ExtensionAndAllFiles_OpenFiles()
+    {
+        AppSession.RequireUiTests();
+        using var folder = ExtensionsFolder();
+        using var app = AppSession.Scan(folder.LocalPath);
+        app.SelectTab("CategoriesTab");
+        var collapsed = AppSession.WaitFor(() => app.RowNames(AppSession.CategoriesList) is { Count: 1 } r ? r : null, "one category");
+        string category = collapsed[0].Split(", ")[0];
+
+        app.Click(category, AppSession.CategoriesList);
+        var expanded = AppSession.WaitFor(() => app.RowNames(AppSession.CategoriesList) is { Count: 5 } r ? r : null, "three extensions and \"All files\"");
+        Assert.StartsWith(".fsmbbb,", expanded[1], "the extensions come largest first");
+        app.Click(".fsmccc", AppSession.CategoriesList);
+
+        app.WaitShown("LargeFilesFilterButton", TimeSpan.FromSeconds(10));
+        Assert.Contains(".fsmccc", app.Texts("LargeFilesFilterButton"), "the chip names the extension");
+        AppSession.WaitFor(() => app.RowTexts(AppSession.LargeFilesList) is { Count: 2 } r ? r : null, "the two .fsmccc files");
+
+        app.SelectTab("CategoriesTab");
+        app.Click(expanded[4], AppSession.CategoriesList);
+
+        AppSession.WaitFor(() => app.Texts("LargeFilesFilterButton").Contains(category, StringComparison.Ordinal) ? category : null, "the chip names the category");
+        AppSession.WaitFor(() => app.RowTexts(AppSession.LargeFilesList) is { Count: 6 } r ? r : null, "all six files of the category");
+    }
+
+    /// <summary>"Files": the sort menu and the size chip work on the list; the footer follows.</summary>
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-02")]
+    public void Files_SortMenuAndSizeChip()
+    {
+        AppSession.RequireUiTests();
+        using var folder = TestFolder.InTemp();
+        string second = folder.AddFile("b" + TestFolder.NewName(), 200_000);
+        string first = folder.AddFile("a" + TestFolder.NewName(), 100_000);
+        using var app = AppSession.Scan(folder.LocalPath);
+        app.SelectTab("LargeFilesTab");
+        AppSession.WaitFor(() => app.RowTexts(AppSession.LargeFilesList) is { Count: 2 } r ? r : null, "two files");
+
+        app.Sort("LargeFilesSortButton", "LargeFilesSortByName");
+        var rows = app.RowTexts(AppSession.LargeFilesList);
+        Assert.StartsWith(first, rows[0], "by name, ascending");
+        Assert.StartsWith(second, rows[1]);
+
+        app.Invoke("LargeFilesMinSize");
+        app.SelectInFlyout("10 ");
+
+        app.WaitRowGone(AppSession.LargeFilesList, first);
+        Assert.IsEmpty(app.RowTexts(AppSession.LargeFilesList), "no file is 10 MB");
+        Assert.Contains("10 ", app.Texts("LargeFilesMinSize"), "the chip names the size");
+    }
+
+    /// <summary>A row click in "Extensions" shows "Files" of that extension with a chip; the chip click removes the filter.</summary>
     [TestMethod]
     [TestProperty("Requirement", "FR-LIST-04")]
     [TestProperty("Requirement", "FR-LIST-02")]
@@ -120,8 +196,7 @@ public sealed class DetailsTabsTests
         AppSession.RequireUiTests();
         using var folder = ExtensionsFolder();
         using var app = AppSession.Scan(folder.LocalPath);
-        app.SelectTab("ExtensionsTab");
-        AppSession.WaitFor(() => app.RowTexts(AppSession.ExtensionsList) is { Count: 3 } r ? r : null, "three extensions");
+        OpenExtensions(app);
 
         app.Click(".fsmccc", AppSession.ExtensionsList);
 
@@ -134,6 +209,13 @@ public sealed class DetailsTabsTests
 
         app.WaitHidden("LargeFilesFilterButton");
         AppSession.WaitFor(() => app.RowTexts(AppSession.LargeFilesList) is { Count: 6 } r ? r : null, "all six files without the filter");
+    }
+
+    private static void OpenExtensions(AppSession app)
+    {
+        app.SelectTab("CategoriesTab");
+        app.SelectTab("TypesExtensions");
+        AppSession.WaitFor(() => app.RowTexts(AppSession.ExtensionsList) is { Count: 3 } r ? r : null, "three extensions");
     }
 
     /// <summary>.fsmaaa — 3 small files, .fsmccc — 2 medium, .fsmbbb — 1 large: count and size give different orders.</summary>

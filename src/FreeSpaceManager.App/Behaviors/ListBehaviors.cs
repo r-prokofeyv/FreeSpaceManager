@@ -19,6 +19,13 @@ public static class ListBehaviors
     public static readonly DependencyProperty ActivateCommandProperty = DependencyProperty.RegisterAttached(
         "ActivateCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(defaultValue: null, OnHookChanged));
 
+    /// <summary>
+    /// Run <see cref="ActivateCommandProperty"/> on Enter even though the focused row marks the key as handled ("Files",
+    /// FR-LIST-02). Set it as a literal in XAML, so that it is there before the command is bound.
+    /// </summary>
+    public static readonly DependencyProperty ActivateOnHandledEnterProperty = DependencyProperty.RegisterAttached(
+        "ActivateOnHandledEnter", typeof(bool), typeof(ListBehaviors), new PropertyMetadata(defaultValue: false));
+
     /// <summary>→ key → command (expand the folder in the tree).</summary>
     public static readonly DependencyProperty RightCommandProperty = DependencyProperty.RegisterAttached(
         "RightCommand", typeof(ICommand), typeof(ListBehaviors), new PropertyMetadata(defaultValue: null, OnHookChanged));
@@ -37,6 +44,10 @@ public static class ListBehaviors
     public static ICommand? GetActivateCommand(DependencyObject o) => (ICommand?)o?.GetValue(ActivateCommandProperty);
 
     public static void SetActivateCommand(DependencyObject o, ICommand? value) => o?.SetValue(ActivateCommandProperty, value);
+
+    public static bool GetActivateOnHandledEnter(DependencyObject o) => o is not null && (bool)o.GetValue(ActivateOnHandledEnterProperty);
+
+    public static void SetActivateOnHandledEnter(DependencyObject o, bool value) => o?.SetValue(ActivateOnHandledEnterProperty, value);
 
     public static ICommand? GetRightCommand(DependencyObject o) => (ICommand?)o?.GetValue(RightCommandProperty);
 
@@ -58,11 +69,8 @@ public static class ListBehaviors
         }
 
         element.SetValue(HookedProperty, value: true);
-
-        // A TableView ("Large files") marks double click and Enter as handled by its cells: the behavior must see them anyway.
-        bool handledToo = element is WinUI.TableView.TableView;
-        element.AddHandler(UIElement.DoubleTappedEvent, new DoubleTappedEventHandler(OnDoubleTapped), handledToo);
-        element.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnKeyDown), handledToo);
+        element.AddHandler(UIElement.DoubleTappedEvent, new DoubleTappedEventHandler(OnDoubleTapped), handledEventsToo: false);
+        element.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnKeyDown), GetActivateOnHandledEnter(element));
     }
 
     private static void OnDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)

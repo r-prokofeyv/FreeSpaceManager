@@ -16,6 +16,7 @@ internal sealed class AppSession : IDisposable
     public const string FolderTree = "FolderTree";
     public const string LargeFilesList = "LargeFilesList";
     public const string ExtensionsList = "ExtensionsList";
+    public const string CategoriesList = "CategoriesList";
 
     /// <summary>The five selection actions of the title bar (UX-02).</summary>
     public static readonly string[] CommandButtons = ["CommandOpen", "CommandShowInExplorer", "CommandCopyPath", "CommandProperties", "CommandDelete"];
@@ -26,9 +27,7 @@ internal sealed class AppSession : IDisposable
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
     private static readonly string[] DeleteItems = ["ContentMenuDelete", "TreeMenuDelete", "LargeFilesMenuDelete", "ChartMenuDelete"];
 
-    private static readonly OrCondition RowCondition = new(
-        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
-        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem));
+    private static readonly PropertyCondition RowCondition = new(AutomationElement.ControlTypeProperty, ControlType.ListItem);
 
     private readonly string? _ownFolder;
     private readonly Process _process;
@@ -136,10 +135,7 @@ internal sealed class AppSession : IDisposable
     /// <summary>Texts inside an element (an InfoBar, a button with a label), joined with ", ".</summary>
     public string Texts(string automationId) => TextsOf(ById(automationId));
 
-    /// <summary>
-    /// Rows of the list as the user reads them, top to bottom: the texts of their cells joined with ", " (a table row is
-    /// named "Row N", so its cells are read).
-    /// </summary>
+    /// <summary>Rows of the list as the user reads them, top to bottom: their texts joined with ", ".</summary>
     public IReadOnlyList<string> RowTexts(string list) =>
     [
         .. ById(list).FindAll(TreeScope.Descendants, RowCondition).Cast<AutomationElement>()
@@ -161,10 +157,39 @@ internal sealed class AppSession : IDisposable
         Settle();
     }
 
-    /// <summary>Invokes a button through UI Automation: works when the window is in the background too.</summary>
+    /// <summary>
+    /// Invokes a button (or selects a segment of a switch) through UI Automation: works when the window is in the background too.
+    /// </summary>
     public void Invoke(string automationId)
     {
-        ((InvokePattern)ById(automationId).GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        var element = ById(automationId);
+        if (element.TryGetCurrentPattern(InvokePattern.Pattern, out object invoke))
+        {
+            ((InvokePattern)invoke).Invoke();
+        }
+        else
+        {
+            ((SelectionItemPattern)element.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        }
+
+        Settle();
+    }
+
+    /// <summary>Chooses an option of the open flyout (e.g. a size of "Files") by the beginning of its name.</summary>
+    public void SelectInFlyout(string namePrefix)
+    {
+        var option = WaitFor(
+            () => AutomationElement.RootElement
+                .FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ProcessIdProperty, _process.Id))
+                .Cast<AutomationElement>()
+                .SelectMany(window => window
+                    .FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.RadioButton))
+                    .Cast<AutomationElement>())
+                .FirstOrDefault(button => button.Current.Name.StartsWith(namePrefix, StringComparison.Ordinal)),
+            "option " + namePrefix);
+        var bounds = option.Current.BoundingRectangle;
+        PointAt(new System.Windows.Point(bounds.Left + (bounds.Width / 3), bounds.Top + (bounds.Height / 2)));
+        Mouse.LeftClick();
         Settle();
     }
 
@@ -202,27 +227,11 @@ internal sealed class AppSession : IDisposable
         }
     }
 
-    /// <summary>
-    /// Clicks the header of column <paramref name="column"/> (0-based) of a table (sorting, FR-LIST-02, FR-LIST-04). The headers
-    /// of a TableView are not in the UI Automation tree: the click goes just above the column's cell in the first row.
-    /// </summary>
-    public void ClickHeader(string list, int column)
+    /// <summary>Chooses an order in a sort menu (FR-LIST-02, FR-LIST-04).</summary>
+    public void Sort(string menuButtonId, string itemId)
     {
-        var firstRow = WaitFor(
-            () => ById(list).FindAll(TreeScope.Descendants, RowCondition).Cast<AutomationElement>()
-                .Where(row => !row.Current.IsOffscreen)
-                .OrderBy(row => row.Current.BoundingRectangle.Top)
-                .FirstOrDefault(),
-            "first row of " + list);
-        var cell = firstRow.FindAll(TreeScope.Children, Condition.TrueCondition).Cast<AutomationElement>()
-            .OrderBy(c => c.Current.BoundingRectangle.Left)
-            .ElementAt(column).Current.BoundingRectangle;
-        var point = new System.Windows.Point(cell.Left + (cell.Width / 2), firstRow.Current.BoundingRectangle.Top - 12);
-        Assert.AreEqual(_process.Id, AutomationElement.FromPoint(point).Current.ProcessId, "Another window covers the tested app.");
-        Mouse.MoveTo(point);
-        Thread.Sleep(100);
-        Mouse.LeftClick();
-        Settle();
+        Invoke(menuButtonId);
+        InvokeMenuItem(itemId);
     }
 
     /// <summary>Right click on the row; returns when the context menu is open.</summary>
@@ -452,10 +461,7 @@ internal sealed class AppSession : IDisposable
 
     private AutomationElement ById(string automationId) => WaitFor(() => Find(automationId), automationId);
 
-    /// <summary>
-    /// A list row: its accessible name starts with "name, " (NFR-A11Y-01); a table row is named "Row N", so it is found by
-    /// the text of its name cell.
-    /// </summary>
+    /// <summary>A list row: its accessible name starts with "name, " (NFR-A11Y-01), or one of its texts is the name.</summary>
     private AutomationElement Row(string list, string name) => WaitFor(() => FindRow(list, name), $"row {name} in {list}");
 
     private AutomationElement? FindRow(string list, string name) => ById(list)

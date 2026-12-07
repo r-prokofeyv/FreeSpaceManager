@@ -1,3 +1,4 @@
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Presentation.Services;
 
@@ -12,6 +13,29 @@ public static class NodeVisuals
     public const string LinkGlyph = "";
     public const string LockGlyph = "";
     public const string InfoGlyph = "";
+
+    /// <summary>Click affordance of a row that opens something (UX-07).</summary>
+    public const string ForwardGlyph = "";
+    public const string ExpandedGlyph = "";
+
+    /// <summary>The direction of a sort menu: an arrow, as the menu button has its own chevron.</summary>
+    public static string SortGlyph(bool descending) => descending ? "" : "";
+
+    /// <summary>The mark of the current order inside a sort menu.</summary>
+    public static string SortMarkGlyph(bool descending) => descending ? "" : "";
+
+    /// <summary>Glyph of a category:the kind of a row, which a color alone cannot carry (UX-07).</summary>
+    public static string CategoryGlyph(FileCategory category) => category switch
+    {
+        FileCategory.Video => "",
+        FileCategory.Audio => "",
+        FileCategory.Images => "",
+        FileCategory.Documents => "",
+        FileCategory.Archives => "",
+        FileCategory.Programs => "",
+        FileCategory.System => "",
+        _ => FileGlyph,
+    };
 
     /// <summary>Order: unaccounted → link → cloud → inaccessible folder → folder → link duplicate → file.</summary>
     public static string Glyph(NodeTraits flags)
