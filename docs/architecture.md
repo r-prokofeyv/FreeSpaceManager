@@ -165,7 +165,7 @@ HKCU\Software\Classes\<base>\shell\FreeSpaceManager
 For a drive, `C:"` arrives → normalized (FR-SCAN-02). Registration/removal — from settings and CLI (FR-INT-01); on language change — re-registration.
 
 ## ARC-14 Settings and language
-Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: the Windows display language (resource fallback — en-US); no `PrimaryLanguageOverride`, no language setting (FR-SET-01).
+Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: one for the whole UI — the first language of the Windows language list that the app has, otherwise en-US (`UiLanguage`). At startup, before XAML loads, it is set as `ApplicationLanguages.PrimaryLanguageOverride` and as the UI culture of numbers and dates: without the override XAML (`x:Uid`) looks up only the first language of the list while `ResourceLoader` matches the whole list, and the UI mixes languages. The override comes from the Windows list only; there is no language setting (FR-SET-01).
 
 ## ARC-15 Logging and errors
 Serilog → `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-{pid}-.log` (file per process, rolling by day and 5 MB, 10 files; at startup delete those older than 14 days). Level Information; full paths — Debug only. Global handlers `Application.UnhandledException`, `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` → log + `ContentDialog`. Diagnostics: `FSM_UI_LAG_PROBE=1` — UI thread stall detector, `FSM_LOG_DEBUG=1` — Debug level.
