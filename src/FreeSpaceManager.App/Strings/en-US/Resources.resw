@@ -118,6 +118,7 @@ Details are written to the log: {1}</value></data>
   <data name="Focus_Empty" xml:space="preserve"><value>Empty</value></data>
   <data name="Chart_SmallItemsFormat" xml:space="preserve"><value>{0} small items</value></data>
   <data name="Chart_AutomationName" xml:space="preserve"><value>Disk usage chart</value></data>
+  <data name="Chart_AnnouncementFormat" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Card_UnderCursor.Text" xml:space="preserve"><value>Under cursor</value></data>
   <data name="Node_Unaccounted" xml:space="preserve"><value>System / unaccounted</value></data>
   <data name="Node_UnaccountedHint" xml:space="preserve"><value>Used volume space not covered by the scan: NTFS metadata, shadow copies, inaccessible folders, reserved storage.</value></data>

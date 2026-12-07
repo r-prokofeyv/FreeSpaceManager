@@ -24,7 +24,7 @@ internal sealed class AppSession : IDisposable
     public static readonly string[] ContentMenuItems = ["ContentMenuOpen", "ContentMenuShowInExplorer", "ContentMenuCopyPath", "ContentMenuDelete", "ContentMenuProperties"];
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-    private static readonly string[] DeleteItems = ["ContentMenuDelete", "TreeMenuDelete", "LargeFilesMenuDelete"];
+    private static readonly string[] DeleteItems = ["ContentMenuDelete", "TreeMenuDelete", "LargeFilesMenuDelete", "ChartMenuDelete"];
 
     private static readonly OrCondition RowCondition = new(
         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
@@ -499,6 +499,34 @@ internal sealed class AppSession : IDisposable
             Mouse.LeftClick();
         }
 
+        Settle();
+    }
+
+    /// <summary>The pointer to the chart's empty corner: no hover, so the card shows the selection (UX-02).</summary>
+    public void PointAtChartCorner()
+    {
+        var bounds = ById("SunburstCanvas").Current.BoundingRectangle;
+        PointAt(new System.Windows.Point(bounds.Left + 3, bounds.Top + 3));
+        Settle();
+    }
+
+    /// <summary>Shift+F10 in the focused control; returns when the context menu is open.</summary>
+    public void OpenMenuByKeyboard()
+    {
+        BringToTop();
+        Mouse.KeyDown(Mouse.Shift);
+        Mouse.Press(Mouse.F10);
+        Mouse.KeyRelease(Mouse.Shift);
+        WaitFor(MenuItem, "context menu");
+        Settle();
+    }
+
+    /// <summary>A right click on the chart (FR-VIZ-08); returns when the context menu is open.</summary>
+    public void RightClickChart(double angle, int ring)
+    {
+        PointAt(ChartPoint(angle, ring));
+        Mouse.RightClick();
+        WaitFor(MenuItem, "context menu");
         Settle();
     }
 

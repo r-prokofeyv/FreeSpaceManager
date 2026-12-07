@@ -271,7 +271,43 @@
             <tk:GridSplitter x:Name="TreeSplitter" Grid.Column="1" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
             <!-- Sunburst of the focus (FR-VIZ-01); center: name, size, file count or "Empty" (UX-06, FR-MODEL-02). -->
-            <c:SunburstChart Grid.Column="2" ViewModel="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}">
+            <c:SunburstChart
+                AutomationProperties.AutomationId="SunburstChart"
+                Grid.Column="2"
+                b:ChartBehaviors.IsKeyboardEnabled="True"
+                ViewModel="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}">
+                <c:SunburstChart.ContextFlyout>
+                    <!-- Object menu (FR-VIZ-08): right click on a segment or the center, Menu, Shift+F10 (the selected segment). Rescan is I7.3. -->
+                    <MenuFlyout>
+                        <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="ChartMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8E5;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="ChartMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE838;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="ChartMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="ChartMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE74D;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="ChartMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE946;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </c:SunburstChart.ContextFlyout>
                 <c:SunburstChart.CenterContent>
                     <StackPanel Spacing="2">
                         <TextBlock
