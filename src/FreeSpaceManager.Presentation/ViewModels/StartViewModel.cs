@@ -8,7 +8,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>Start screen (UX-03): volumes, "Folder…", drop, path box (FR-SCAN-01/02).</summary>
+/// <summary>Start screen (UX-03): volumes, the folder box with "Browse…" and "Analyze", drop (FR-SCAN-01/02).</summary>
 public sealed partial class StartViewModel : ObservableObject, IDisposable
 {
     private readonly IVolumeService _volumes;
@@ -27,6 +27,7 @@ public sealed partial class StartViewModel : ObservableObject, IDisposable
 
     /// <summary>Path box text (typed or pasted).</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SubmitPathCommand))]
     public partial string PathText { get; set; } = string.Empty;
 
     /// <summary>InfoBar message about a path/scan error (FR-SCAN-02 AC2).</summary>
@@ -79,8 +80,10 @@ public sealed partial class StartViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Scans the path from the input box ("Analyze" button, Enter in the box).</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSubmitPath))]
     public Task SubmitPathAsync() => _scan(PathText);
+
+    private bool CanSubmitPath() => !string.IsNullOrWhiteSpace(PathText);
 
     internal void ShowError(string message) => ErrorMessage = message;
 

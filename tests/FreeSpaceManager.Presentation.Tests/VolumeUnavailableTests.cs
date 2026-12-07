@@ -171,6 +171,7 @@ public sealed class VolumeUnavailableTests
         Assert.IsFalse(r.Actions.CopyPathCommand.CanExecute(null));
         Assert.IsFalse(r.Actions.PropertiesCommand.CanExecute(null));
         Assert.IsFalse(r.Actions.DeleteCommand.CanExecute(null));
+        Assert.AreEqual("Delete_VolumeHint", r.Actions.DeleteHint); // the disabled button says why (UX-02)
         Assert.IsTrue(r.Actions.OpenRecycleBinCommand.CanExecute(null));
 
         // Direct calls (keys, Enter/double-click in "Contents") reach nothing either.

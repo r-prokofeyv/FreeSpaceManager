@@ -48,7 +48,14 @@ public static class NodeVisuals
         return flags.HasFlag(NodeTraits.Virtual) ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
     }
 
-    /// <summary>Card and tooltip title (UX-02): the scan root by its path, otherwise <see cref="Name"/>.</summary>
+    /// <summary>Status bar path (UX-02): the full path; the virtual node has none, so its localized name.</summary>
+    public static string FullPath(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        return flags.HasFlag(NodeTraits.Virtual) ? Name(tree, id, flags, strings) : tree.GetFullPath(id);
+    }
+
+    /// <summary>Tooltip title (UX-02): the scan root by its path, otherwise <see cref="Name"/>.</summary>
     public static string Title(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings)
     {
         ArgumentNullException.ThrowIfNull(tree);

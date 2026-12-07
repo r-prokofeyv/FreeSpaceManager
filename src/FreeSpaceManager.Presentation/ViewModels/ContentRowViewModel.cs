@@ -4,7 +4,7 @@ using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>"Contents" row (FR-LIST-01): icon, name, share bar, size, %, files, modified date.</summary>
+/// <summary>"Contents" row (FR-LIST-01, UX-07): icon, name, size; files, modified date, %; share bar.</summary>
 public sealed class ContentRowViewModel
 {
     private readonly DisplayContext _display;
@@ -59,6 +59,9 @@ public sealed class ContentRowViewModel
     public string FilesText => field ??= FileCount < 0 ? string.Empty : _display.Strings.Format("Focus_FilesFormat", _display.Count(FileCount));
 
     public string ModifiedText => field ??= DisplayFormat.ShortDate(LastWrite, _display.Culture);
+
+    /// <summary>Second line of the row (UX-07): "N files · date"; a file has the date alone.</summary>
+    public string DetailText => field ??= string.Join(" · ", new[] { FilesText, ModifiedText }.Where(part => part.Length > 0));
 
     /// <summary>Element name for UI Automation and Narrator (NFR-A11Y-01): "name, size, %".</summary>
     public override string ToString() => Name + ", " + SizeText + ", " + PercentText;

@@ -20,6 +20,12 @@ public sealed class ChartTests
         return r;
     }
 
+    private static void AssertSelected(ResultsViewModel r, string path)
+    {
+        Assert.AreEqual("Status_Selected", r.StatusDetail.Label);
+        Assert.AreEqual(path, r.StatusDetail.Name);
+    }
+
     private static string[] Ring(ResultsViewModel r, int ring) => [.. r.Chart.Layout.Ring(ring).ToArray().Select(s => r.Chart.Label(s))];
 
     [TestMethod]
@@ -116,7 +122,7 @@ public sealed class ChartTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-03")]
-    public async Task PointerOverSegment_TooltipAndCard_ThenBackToTheSelection()
+    public async Task PointerOverSegment_TooltipAndStatusBar_ThenBackToTheSelection()
     {
         var r = Select(await CreateAsync(), "z.txt");
         int big = IndexOf(r, "big");
@@ -126,17 +132,14 @@ public sealed class ChartTests
         Assert.AreEqual(big, r.Chart.HoveredIndex);
         Assert.AreEqual("big", r.Chart.Hover!.Title);
         Assert.AreEqual("700 B · Focus_FilesFormat(2)", r.Chart.Hover.Details);
-        Assert.AreEqual(NodeVisuals.FolderGlyph, r.Chart.Hover.Glyph);
-        Assert.IsTrue(r.Actions.IsUnderCursor);
-        Assert.AreEqual("big", r.Actions.Title);
+        Assert.AreEqual(new StatusDetail("Status_UnderCursor", @"D:\Work\big", "700 B \u00B7 Focus_FilesFormat(2)"), r.StatusDetail);
         Assert.IsTrue(r.Actions.Selection.SequenceEqual([Trees.Find(r.Tree, "z.txt")])); // buttons still act on the selection
 
         r.Chart.ClearHover();
 
         Assert.AreEqual(SunburstHitTest.None, r.Chart.HoveredIndex);
         Assert.IsNull(r.Chart.Hover);
-        Assert.IsFalse(r.Actions.IsUnderCursor);
-        Assert.AreEqual("z.txt", r.Actions.Title);
+        AssertSelected(r, @"D:\Work\z.txt");
     }
 
     [TestMethod]
@@ -188,15 +191,16 @@ public sealed class ChartTests
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-03")]
     [TestProperty("Requirement", "FR-LIST-01")]
-    public async Task RowHover_HighlightsItsSegment_CardKeepsTheSelection()
+    public async Task RowHover_HighlightsItsSegment_AndFillsTheStatusBar()
     {
         var r = Select(await CreateAsync(), "z.txt");
 
         r.Chart.HoverRowCommand.Execute(r.Content.Items.Single(i => i.Name == "big"));
         Assert.AreEqual(IndexOf(r, "big"), r.Chart.HoveredIndex);
         Assert.IsNull(r.Chart.Hover);
-        Assert.IsFalse(r.Actions.IsUnderCursor);
-        Assert.AreEqual("z.txt", r.Actions.Title);
+        Assert.AreEqual("Status_UnderCursor", r.StatusDetail.Label);
+        Assert.AreEqual(@"D:\Work\big", r.StatusDetail.Name);
+        Assert.IsTrue(r.Actions.Selection.SequenceEqual([Trees.Find(r.Tree, "z.txt")]));
 
         r.Chart.HoverRowCommand.Execute(r.FolderTree.Rows.Single(t => t.Name == "small"));
         Assert.AreEqual(IndexOf(r, "small"), r.Chart.HoveredIndex);
@@ -206,6 +210,7 @@ public sealed class ChartTests
 
         r.Chart.HoverRowCommand.Execute(null);
         Assert.AreEqual(SunburstHitTest.None, r.Chart.HoveredIndex);
+        AssertSelected(r, @"D:\Work\z.txt");
     }
 
     [TestMethod]
@@ -241,8 +246,7 @@ public sealed class ChartTests
 
         Assert.AreEqual(SunburstHitTest.None, r.Chart.HoveredIndex);
         Assert.IsNull(r.Chart.Hover);
-        Assert.IsFalse(r.Actions.IsUnderCursor);
-        Assert.AreEqual("z.txt", r.Actions.Title);
+        AssertSelected(r, @"D:\Work\z.txt");
 
         r.Detach();
         r.Chart.HoverAt(SunburstHitTest.Center); // no layout at all
@@ -261,7 +265,7 @@ public sealed class ChartTests
 
         Assert.AreEqual(SunburstHitTest.None, r.Chart.HoveredIndex);
         Assert.IsNull(r.Chart.Hover);
-        Assert.IsFalse(r.Actions.IsUnderCursor);
+        AssertSelected(r, @"D:\Work\big"); // nothing selected: the focus
     }
 
     [TestMethod]

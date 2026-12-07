@@ -28,7 +28,7 @@ public sealed partial class ChartViewModel : ObservableObject
     private bool _keysRequested; // the latest build, shown or still running, was started with the color keys
     private readonly HashSet<NodeId> _opening = []; // files whose "Open" has not returned yet
 
-    /// <param name="hoverChanged">Receives every new <see cref="Hover"/> (the "Under cursor" card, UX-02).</param>
+    /// <param name="hoverChanged">Receives what the pointer is over — a segment or a list row (the status bar, UX-02).</param>
     /// <param name="host">Navigation, selection and "Contents" for clicks (FR-VIZ-04).</param>
     /// <param name="categories">File categories of the "by type" scheme (FR-LIST-03).</param>
     internal ChartViewModel(
@@ -85,7 +85,7 @@ public sealed partial class ChartViewModel : ObservableObject
 
     public bool IsAgeScheme => Scheme == ChartScheme.Age;
 
-    /// <summary>The scheme menu (UX-02 command bar): <paramref name="scheme"/> is a <see cref="ChartScheme"/> name.</summary>
+    /// <summary>The scheme buttons under the chart (UX-02): <paramref name="scheme"/> is a <see cref="ChartScheme"/> name.</summary>
     [RelayCommand]
     private Task SetSchemeAsync(string? scheme)
     {
@@ -352,7 +352,13 @@ public sealed partial class ChartViewModel : ObservableObject
     [ObservableProperty]
     public partial int HoveredIndex { get; private set; } = SunburstHitTest.None;
 
-    /// <summary>What is under the chart pointer (tooltip, "Under cursor" card); <see langword="null"/> — the pointer is not over the chart.</summary>
+    /// <summary>
+    /// The segment that is <paramref name="node"/>'s own, or -1: a list row takes its color (UX-07). Not the aggregate or
+    /// ancestor that stands for it on hover.
+    /// </summary>
+    public int SegmentOf(NodeId node) => IsCurrent ? Layout.IndexOf(node) : -1;
+
+    /// <summary>What is under the chart pointer (tooltip); <see langword="null"/> — the pointer is not over the chart.</summary>
     [ObservableProperty]
     public partial ChartHover? Hover { get; private set; }
 
@@ -363,30 +369,37 @@ public sealed partial class ChartViewModel : ObservableObject
     /// </summary>
     public void HoverAt(int index)
     {
-        if (!IsCurrent || (index != SunburstHitTest.Center && (index < 0 || index >= Layout.Count)))
+        if (!IsDrawn(index))
         {
             index = SunburstHitTest.None;
         }
 
+        bool wasRow = !_hoveredNode.IsNone;
         _hoveredNode = NodeId.None;
-        if (index == HoveredIndex && (Hover is not null || index == SunburstHitTest.None))
+        if (!wasRow && index == HoveredIndex && (Hover is not null || index == SunburstHitTest.None))
         {
             return; // the pointer moved inside the same segment: nothing to redraw (NFR-PERF-05)
         }
 
         HoveredIndex = index;
         Hover = index == SunburstHitTest.None ? null : Describe(index);
+        _hoverChanged?.Invoke(Hover);
     }
 
+    /// <summary>The center or a segment of the shown, up-to-date picture.</summary>
+    private bool IsDrawn(int index) => IsCurrent && (index == SunburstHitTest.Center || (index >= 0 && index < Layout.Count));
+
     /// <summary>
-    /// A list row is hovered: its segment, its "N small items" or its nearest drawn ancestor is highlighted. The node is kept,
-    /// so the highlight is found again on the next layout while the pointer stays on the row.
+    /// A list row is hovered: its segment, its "N small items" or its nearest drawn ancestor is highlighted, and the status
+    /// bar describes the row (no tooltip: the pointer is not over the chart). The node is kept, so the highlight is found
+    /// again on the next layout while the pointer stays on the row.
     /// </summary>
     public void HoverNode(NodeId node)
     {
         _hoveredNode = node;
         Hover = null;
         HoveredIndex = Locate(Layout);
+        _hoverChanged?.Invoke(DescribeRow(node));
     }
 
     /// <summary>The pointer left the chart or the list.</summary>
@@ -395,6 +408,7 @@ public sealed partial class ChartViewModel : ObservableObject
         _hoveredNode = NodeId.None;
         Hover = null;
         HoveredIndex = SunburstHitTest.None;
+        _hoverChanged?.Invoke(null);
     }
 
     /// <summary>The layout is built and matches the tree (FR-MODEL-01).</summary>
@@ -413,8 +427,6 @@ public sealed partial class ChartViewModel : ObservableObject
         _ => NodeId.None,
     });
 
-    partial void OnHoverChanged(ChartHover? value) => _hoverChanged?.Invoke(value);
-
     // A new layout has other indices: the pointer highlight is dropped (the next move finds it again); a hovered row's node
     // is looked up in the new layout, because the row does not report the pointer again while it stays on it.
     partial void OnLayoutChanged(SunburstLayout value)
@@ -422,6 +434,7 @@ public sealed partial class ChartViewModel : ObservableObject
         Hover = null;
         HoveredIndex = Locate(value);
         SelectedIndex = value.IndexOf(SelectedNode);
+        _hoverChanged?.Invoke(DescribeRow(_hoveredNode));
     }
 
     /// <summary>Only for a current layout (<see cref="HoverAt"/>).</summary>
@@ -436,10 +449,23 @@ public sealed partial class ChartViewModel : ObservableObject
         ref readonly var segment = ref layout[index];
         if (segment.Kind == SegmentKind.SmallItems || !_tree.IsValid(segment.Node))
         {
-            return new ChartHover(Label(segment), _display.Details(segment.Size, -1, 0), NodeVisuals.FileGlyph);
+            string label = Label(segment);
+            return new ChartHover(label, _display.Details(segment.Size, -1, 0), label);
         }
 
-        return DescribeNode(Label(segment), segment.Size, _tree.GetInfo(segment.Node));
+        return DescribeNode(Label(segment), segment.Node, segment.Size, _tree.GetInfo(segment.Node));
+    }
+
+    /// <summary>A list row's node, or <see langword="null"/> — no row, or the node is gone.</summary>
+    private ChartHover? DescribeRow(NodeId node)
+    {
+        if (!_tree.IsValid(node))
+        {
+            return null;
+        }
+
+        var info = _tree.GetInfo(node);
+        return DescribeNode(NodeVisuals.Title(_tree, node, info.Flags, _display.Strings), node, info.Size(_mode), info);
     }
 
     /// <summary>The center: the focus itself.</summary>
@@ -447,12 +473,14 @@ public sealed partial class ChartViewModel : ObservableObject
     {
         var focus = layout.Focus;
         var info = _tree.GetInfo(focus);
-        return DescribeNode(NodeVisuals.Title(_tree, focus, info.Flags, _display.Strings), layout.FocusSize, info);
+        return DescribeNode(NodeVisuals.Title(_tree, focus, info.Flags, _display.Strings), focus, layout.FocusSize, info);
     }
 
     /// <summary>"size · N files · date" (FR-VIZ-03; no percentages — owner, 2026-12-06), the size as drawn on the chart.</summary>
-    private ChartHover DescribeNode(string title, long size, in NodeInfo info) =>
-        new(title, _display.Details(size, info.IsDirectory ? info.FileCount : -1, info.LastWrite), NodeVisuals.Glyph(info.Flags));
+    private ChartHover DescribeNode(string title, NodeId node, long size, in NodeInfo info) => new(
+        title,
+        _display.Details(size, info.IsDirectory ? info.FileCount : -1, info.LastWrite),
+        NodeVisuals.FullPath(_tree, node, info.Flags, _display.Strings));
 
     /// <summary>Completes when no background build reads the tree (ARC-04, single writer).</summary>
     internal Task IdleAsync() => _build.IdleAsync();

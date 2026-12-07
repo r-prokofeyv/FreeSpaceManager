@@ -20,6 +20,10 @@ public static class Visuals
         return brush;
     }
 
+    /// <summary>For the element shown instead of another one while <paramref name="condition"/> is false.</summary>
+    public static Microsoft.UI.Xaml.Visibility HiddenWhen(bool condition) =>
+        condition ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+
     /// <summary>Color from 0xAARRGGBB (category and chart colors, ARC-10, ARC-09).</summary>
     public static global::Windows.UI.Color Color(uint argb) =>
         global::Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
