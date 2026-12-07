@@ -24,7 +24,7 @@ Legend: ✅ agent — checked by the agent (run, screenshot, log, UI Automation/
 |---|---|---|---|
 | 8 | Scan `C:\` | Counters and current path update, window moves and resizes without stutter | ✅ agent (detector log: 0 lags > 50 ms on a warm scan) |
 | 9 | "Cancel" during scan | Partial result + InfoBar "Scan cancelled — data is incomplete" | ⏳ (covered by ViewModel tests) |
-| 10 | Scan with access errors (`C:\`) | No InfoBar; "⚠ N inaccessible" in the status bar, click — the error list (UX-05) | ⏳ re-check after I6.0a |
+| 10 | Scan with access errors (`C:\`) | No InfoBar; "⚠ N inaccessible" in the status bar, click — the error list (UX-05) | ✅ agent 2026-12-07 (`C:Windows`: no InfoBar, "51 inaccessible", the list opens) |
 
 ## Results (FR-LIST-05, FR-LIST-01, UX-02, UX-09)
 
@@ -35,7 +35,7 @@ Legend: ✅ agent — checked by the agent (run, screenshot, log, UI Automation/
 | 13 | Double-click a folder in "Contents" | Navigates into the folder; on a file — "Open" (I3.1) | ⏳ |
 | 14 | Up: button, Backspace, Alt+↑; breadcrumbs | Go to parent / to ancestor | ✅ agent (Backspace, Alt+↑) |
 | 15 | F5 — rescan; "Disks" in the title bar switch — to start, then scan another drive | Same path rescanned; the start screen keeps the last result under "Analysis"; the old tree is released when the new scan starts (log `Memory compacted`) | ✅ agent 2026-12-07 (F5 — UI test 9d; "Disks" → "Analysis" → "Disks" → scan of a folder on the same drive, log: previous tree released) |
-| 16 | Hide/show the tree (title bar button) | Pane hides, chart area widens | ⏳ |
+| 16 | Hide/show the tree (title bar button) | Pane hides, chart area widens | ✅ agent 2026-12-07 (chart width 775 → 1125 px and back) |
 | 17 | Folder with ~30K children (`C:\Windows\WinSxS`) | List scrolls with wheel and PageDown without stutter | ✅ agent (wheel and PageDown in "Contents" — 0 lags; see perf.md on focus change) |
 
 ## Window and settings (FR-SET-01)
