@@ -43,12 +43,12 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 | Click on the "N small" aggregate | "Contents" is filtered by the aggregate (chip clears it); deeper than ring 1 — its folder becomes the focus first |
 | Click on the center | Up one level |
 | Double-click on a file | Open (ADR-018; warning for cloud files not downloaded) |
-| Right-click | Context menu (FR-VIZ-08) |
+| Right-click | Selects the segment (a folder too, without focusing it — owner, 2026-12-07) and opens the context menu (FR-VIZ-08) |
 | Ctrl+click | Multi-selection |
 | Mouse wheel | (P2) number of visible rings |
 
 **Center:** name (Subtitle), size (Title, monospaced digits), file count (Caption). **Labels:** FR-VIZ-06.
-**Colors:** schemes — FR-VIZ-05. Small-items aggregate — 50% gray + hatching; inaccessible folders — dashed outline; "cloud, not downloaded" folders — ☁ before the label and dashes; cloud files — ☁ before the label, no dashes; unaccounted space — dark gray (light `#5A5A5A`, dark `#484848`) with ⓘ before the label; a mark alone where the name does not fit. Selected file — a 3 DIP outline in the text color with a 1 DIP background line just inside it (visible on any fill).
+**Colors:** schemes — FR-VIZ-05. Small-items aggregate — 50% gray + hatching; inaccessible folders — dashed outline; "cloud, not downloaded" folders — ☁ before the label and dashes; cloud files — ☁ before the label, no dashes; unaccounted space — dark gray (light `#5A5A5A`, dark `#484848`) with ⓘ before the label; a mark alone where the name does not fit. Selected segment (file or folder) — a 3 DIP outline in the text color with a 1 DIP background line just inside it (visible on any fill).
 **High Contrast** (owner, 2026-12-07): segments in the window color with an outline in the text color (folders 2 DIP, files 1 DIP), labels and "N small items" hatching in the text color; not-downloaded cloud folders and unaccounted — dashes in the inactive-text color + mark (cloud files — the mark only); hover and selection — outlines in the system selection color (not a fill: it would cover the label drawn in the cached scene). Turning it on or off redraws without a restart.
 
 ## UX-07 Details pane

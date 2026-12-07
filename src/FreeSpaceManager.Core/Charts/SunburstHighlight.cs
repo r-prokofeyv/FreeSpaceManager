@@ -20,13 +20,12 @@ public static class SunburstHighlight
         while (index >= 0 && index < layout.Count && count < path.Length)
         {
             path[count++] = index;
-            ref readonly var segment = ref layout[index];
-            if (segment.Ring <= 1)
+            if (layout[index].Ring <= 1)
             {
                 break;
             }
 
-            index = SunburstHitTest.FindInRing(layout, segment.Ring - 1, segment.StartAngle + (segment.Sweep / 2));
+            index = SunburstNavigation.Parent(layout, index);
         }
 
         return count;

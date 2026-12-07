@@ -104,11 +104,11 @@ Why this stage: see at once and visually where the "heavy" stuff is on the drive
 - Done when: colors approved; marks ☁ (cloud, not downloaded) and ⓘ (unaccounted space) drawn on the chart (UX-06); in the high-contrast theme — system colors and outlines.
 - Where to look: FR-VIZ-05, NFR-UX-01; ARC-10 (category colors); UX-06 "Colors". From design: exact palettes (Okabe-Ito by branch, category colors, age scale) for the light and dark theme, contrast check and color-blindness simulation.
 
-#### I5.5 Menu and keyboard
-- What: right-click on a sector — the same actions as in I3; arrow-key navigation; Narrator announces the selected sector.
+#### 🔄 I5.5 Menu and keyboard
+- What: right-click on a sector — the same actions as in I3; arrow-key navigation; Narrator announces the selected sector; double-click on a file — open (UX-06). A folder can be selected (right click, keys) without becoming the focus (owner, 2026-12-07).
 - Why: everything is available without a mouse too.
 - Done when: all menu actions work from the diagram; Narrator reads the name and size.
-- Where to look: FR-VIZ-07, FR-VIZ-08, NFR-A11Y-01; UX-09.
+- Where to look: FR-VIZ-07, FR-VIZ-08, NFR-A11Y-01; UX-06, UX-09; ADR-018.
 
 ---
 
@@ -202,8 +202,8 @@ The single list; the log and checklists only link here.
 |---|---|
 | I4 stage check: "find the 5 largest items and delete one" ≤ 30 s, stopwatch, 3 runs on `C:\` after a scan (VIS-04); owner started I5 first (2026-12-06) | during I5 |
 | Manual items in `checklists/file-actions.md` | when convenient |
-| Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
-| I5.4 in the app: the three schemes on light/dark, a High Contrast theme, ☁/ⓘ marks, the selection look | I5.4 |
+| Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator incl. the chart — item 24a, UNC) | before I6 |
+| I5.5 in the app: right-click menu on the chart, arrows, Enter, double click on a file, Narrator on the chart | I5.5 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |

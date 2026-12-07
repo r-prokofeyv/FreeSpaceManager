@@ -12,6 +12,7 @@ using Microsoft.Graphics.Canvas.UI;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -28,10 +29,11 @@ namespace FreeSpaceManager.App.Controls;
 /// Hover (FR-VIZ-03): the pointer is hit-tested (ARC-08) and handed to <see cref="ChartViewModel"/>; the highlight is drawn on
 /// top of the replayed scene, so a hover frame costs a replay plus a few geometries (NFR-PERF-05).
 /// Clicks (FR-VIZ-04): <c>Tapped</c> is hit-tested and handed to <see cref="ChartViewModel.ClickAt"/> — the second click of a
-/// double click raises <c>DoubleTapped</c>, not <c>Tapped</c>, so it never acts twice. A new layout whose focus is inside the
-/// old one or contains it is reached by a 250 ms zoom (<see cref="SunburstTransition"/>), driven by
-/// <c>CompositionTarget.Rendering</c>, unless Windows animations are off.
-/// Code-behind is rendering and pointer events only (fsm-code); menu and keys come with I5.5.
+/// double click raises <c>DoubleTapped</c>, not <c>Tapped</c>, so it never zooms twice; it opens a file (UX-06). A new layout
+/// whose focus is inside the old one or contains it is reached by a 250 ms zoom (<see cref="SunburstTransition"/>), driven by
+/// <c>CompositionTarget.Rendering</c>, unless Windows animations are off. A right click selects the segment for the page's
+/// object menu (FR-VIZ-08); Narrator hears every selection change (FR-VIZ-07).
+/// Code-behind is rendering, UI Automation and pointer events only (fsm-code); keys — <c>ChartBehaviors</c>.
 /// </summary>
 public sealed partial class SunburstChart : UserControl
 {
@@ -124,6 +126,7 @@ public sealed partial class SunburstChart : UserControl
         if (e.OldValue is ChartViewModel old)
         {
             old.PropertyChanged -= chart.OnViewModelPropertyChanged;
+            old.Announced -= chart.OnAnnounced;
         }
 
         chart.StopTransition();
@@ -131,6 +134,7 @@ public sealed partial class SunburstChart : UserControl
         if (e.NewValue is ChartViewModel model)
         {
             model.PropertyChanged += chart.OnViewModelPropertyChanged;
+            model.Announced += chart.OnAnnounced;
             AutomationProperties.SetName(chart.Canvas, model.AutomationName);
             AutomationProperties.SetName(chart, model.AutomationName); // the control is a tab stop (focus on click): FR-VIZ-07
         }
@@ -179,13 +183,13 @@ public sealed partial class SunburstChart : UserControl
             return; // the picture is moving: hit tests of the new layout would not match it
         }
 
-        model.HoverAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), _pointer.X, _pointer.Y));
+        model.HoverAt(HitTest(model, _pointer));
         PlaceTip();
     }
 
     private void OnPointerLeft(object sender, PointerRoutedEventArgs e) => ViewModel?.ClearHover();
 
-    /// <summary>A click (FR-VIZ-04): left button, touch or pen; the right button raises <c>RightTapped</c> instead (I5.5).</summary>
+    /// <summary>A click (FR-VIZ-04): left button, touch or pen; the right button opens the menu (<see cref="OnContextRequested"/>).</summary>
     private void OnTapped(object sender, TappedRoutedEventArgs e)
     {
         var model = ViewModel;
@@ -194,13 +198,63 @@ public sealed partial class SunburstChart : UserControl
             return;
         }
 
-        var point = e.GetPosition(Canvas);
-        if (model.ClickAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), point.X, point.Y)))
+        if (model.ClickAt(HitTest(model, e.GetPosition(Canvas))))
         {
             // Keyboard focus moves here, so a later click in a list raises its GotFocus and takes the selection (UX-06).
             Focus(FocusState.Pointer);
             e.Handled = true;
         }
+    }
+
+    /// <summary>
+    /// Double click (UX-06): opens the file its first click selected (ADR-018); a folder's first click already zoomed into it,
+    /// so a double click makes one transition (FR-VIZ-04).
+    /// </summary>
+    private void OnDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        var model = ViewModel;
+        if (model is null || _transition is not null)
+        {
+            return;
+        }
+
+        e.Handled = model.DoubleClickAt(HitTest(model, e.GetPosition(Canvas)));
+    }
+
+    /// <summary>
+    /// Right click (FR-VIZ-08): selects the folder or file under the pointer (the center — the focus) before the object menu —
+    /// the control's <see cref="UIElement.ContextFlyout"/>, set by the page — opens for it. Handled on the canvas, so it runs
+    /// before the control shows the flyout, and marking it handled suppresses the menu: none on "N small items", unaccounted
+    /// space, outside the rings or during a transition. Menu and Shift+F10 reach the focused control, not the canvas: the menu
+    /// opens for the current selection.
+    /// </summary>
+    private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        var model = ViewModel;
+        if (model is null || _transition is not null)
+        {
+            args.Handled = true;
+            return;
+        }
+
+        if (args.TryGetPosition(Canvas, out var point))
+        {
+            if (!model.SelectAt(HitTest(model, point)))
+            {
+                args.Handled = true; // nothing to act on: no menu
+                return;
+            }
+
+            Focus(FocusState.Pointer); // the chart is the active pane, as after a click (UX-06)
+        }
+    }
+
+    /// <summary>The user changed the chart selection (click, right click, keys): Narrator reads its name and size (FR-VIZ-07 P1, ARC-09).</summary>
+    private void OnAnnounced(object? sender, ChartAnnouncementEventArgs e)
+    {
+        var peer = FrameworkElementAutomationPeer.FromElement(this) ?? FrameworkElementAutomationPeer.CreatePeerForElement(this);
+        peer.RaiseNotificationEvent(
+            AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, e.Text, "ChartSelection");
     }
 
     /// <summary>
@@ -311,6 +365,9 @@ public sealed partial class SunburstChart : UserControl
 
         Canvas.Invalidate();
     }
+
+    /// <summary>The <see cref="SunburstHitTest"/> result for a point of the canvas.</summary>
+    private int HitTest(ChartViewModel model, Point point) => SunburstHitTest.Find(model.Layout, CurrentGeometry(), point.X, point.Y);
 
     private SunburstGeometry CurrentGeometry() =>
         SunburstGeometry.Fit(ActualWidth, ActualHeight, ViewModel?.Options.Rings ?? SunburstOptions.DefaultRings);

@@ -26,6 +26,7 @@ public sealed partial class ChartViewModel : ObservableObject
     private readonly FileCategoryClassifier _categories;
     private NodeId _hoveredNode = NodeId.None; // the hovered list row's node (FR-VIZ-03), kept across layouts
     private bool _keysRequested; // the latest build, shown or still running, was started with the color keys
+    private readonly HashSet<NodeId> _opening = []; // files whose "Open" has not returned yet
 
     /// <param name="hoverChanged">Receives every new <see cref="Hover"/> (the "Under cursor" card, UX-02).</param>
     /// <param name="host">Navigation, selection and "Contents" for clicks (FR-VIZ-04).</param>
@@ -119,7 +120,10 @@ public sealed partial class ChartViewModel : ObservableObject
         _ => null,
     };
 
-    /// <summary>The file selected on the chart (FR-VIZ-04, UX-06); <see cref="NodeId.None"/> — nothing.</summary>
+    /// <summary>
+    /// The object selected on the chart (UX-06): a file by a click; a file or a folder by a right click or keys, a folder
+    /// without becoming the focus (owner, 2026-12-07); <see cref="NodeId.None"/> — nothing (the focus is the target).
+    /// </summary>
     [ObservableProperty]
     public partial NodeId SelectedNode { get; private set; } = NodeId.None;
 
@@ -135,7 +139,7 @@ public sealed partial class ChartViewModel : ObservableObject
     /// </summary>
     public bool ClickAt(int index)
     {
-        if (_host is null || !IsCurrent || Layout.Focus != _build.Focus)
+        if (!AcceptsInput)
         {
             return false;
         }
@@ -146,19 +150,166 @@ public sealed partial class ChartViewModel : ObservableObject
             return true;
         }
 
-        return index >= 0 && index < Layout.Count && Click(_host, Layout[index]);
+        return index >= 0 && index < Layout.Count && Click(_host, index);
     }
 
-    private bool Click(IChartHost host, in SunburstSegment segment)
+    /// <summary>
+    /// Clicks and keys act on what is shown: a current layout of the focus being built — not the previous picture while the
+    /// new one is built (FR-MODEL-01).
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(_host))]
+    private bool AcceptsInput => _host is not null && IsCurrent && Layout.Focus == _build.Focus;
+
+    /// <summary>
+    /// A right click on segment <paramref name="index"/> (FR-VIZ-08): a folder or a file is selected without changing the
+    /// focus, the center selects the focus. Returns whether the object menu applies (not to "N small items", unaccounted
+    /// space or outside the segments).
+    /// </summary>
+    public bool SelectAt(int index)
     {
+        if (!AcceptsInput)
+        {
+            return false;
+        }
+
+        if (index != SunburstHitTest.Center && (index < 0 || index >= Layout.Count || !SunburstNavigation.IsSelectable(Layout[index])))
+        {
+            return false;
+        }
+
+        Select(index, _host);
+        return true;
+    }
+
+    /// <summary>
+    /// An arrow key (UX-09): the selection moves along the ring, to the parent or to the first child; with nothing selected
+    /// ←, → or ↓ selects ring 1's first segment; Narrator announces it (<see cref="Announced"/>). A move drops the pointer
+    /// hover, so the card names what the actions now apply to, not what the resting pointer is over. Returns whether it moved.
+    /// </summary>
+    public bool Move(ChartMove direction)
+    {
+        if (!AcceptsInput)
+        {
+            return false;
+        }
+
+        int current = SelectedIndex;
+        if (current < 0 && direction == ChartMove.Parent)
+        {
+            return false; // the focus is the target already: up a level is Backspace (UX-09)
+        }
+
+        int next = current < 0 ? SunburstNavigation.First(Layout) : Target(Layout, current, direction);
+        if (next == SunburstHitTest.None || next == current)
+        {
+            return false;
+        }
+
+        ClearHover();
+        Select(next, _host);
+        return true;
+    }
+
+    private static int Target(SunburstLayout layout, int current, ChartMove direction) => direction switch
+    {
+        ChartMove.Previous => SunburstNavigation.Adjacent(layout, current, -1),
+        ChartMove.Next => SunburstNavigation.Adjacent(layout, current, 1),
+        ChartMove.Parent => SunburstNavigation.Parent(layout, current),
+        ChartMove.Child => SunburstNavigation.FirstChild(layout, current),
+        _ => SunburstHitTest.None,
+    };
+
+    /// <summary>
+    /// Narrator text when the user changes the chart selection — a click, a right click or keys (FR-VIZ-07): "name, size";
+    /// raised on the UI thread. Not raised when another pane or a focus change clears the selection.
+    /// </summary>
+    public event EventHandler<ChartAnnouncementEventArgs>? Announced;
+
+    private string Announcement(string name, long size) => _display.Strings.Format("Chart_AnnouncementFormat", name, _display.Size(size));
+
+    /// <summary>Selects segment <paramref name="index"/> (<see cref="SunburstHitTest.Center"/> — the focus) and announces it if it changed.</summary>
+    private void Select(int index, IChartHost host)
+    {
+        var node = index >= 0 ? Layout[index].Node : NodeId.None;
+        bool changed = node != SelectedNode;
+        SelectedNode = node;
+        host.ChartSelectionChanged();
+        if (changed)
+        {
+            string text = index >= 0
+                ? Announcement(Label(Layout[index]), Layout[index].Size)
+                : Announcement(DescribeCenter(Layout).Title, Layout.FocusSize);
+            Announced?.Invoke(this, new ChartAnnouncementEventArgs(text));
+        }
+    }
+
+    /// <summary>
+    /// Enter (UX-09): the selected folder becomes the focus, the selected file is opened (ADR-018); nothing selected — nothing.
+    /// A file still being opened does not block Enter on anything else; it is just not opened a second time meanwhile.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task ActivateAsync()
+    {
+        if (!AcceptsInput || SelectedIndex < 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        ref readonly var segment = ref Layout[SelectedIndex];
+        if (segment.Kind == SegmentKind.Folder)
+        {
+            _host.NavigateTo(segment.Node);
+            return Task.CompletedTask;
+        }
+
+        return OpenOnceAsync(_host, segment.Node); // only folders and files can be selected
+    }
+
+    /// <summary>Opens <paramref name="file"/> unless it is being opened already (a held Enter repeats).</summary>
+    private async Task OpenOnceAsync(IChartHost host, NodeId file)
+    {
+        if (!_opening.Add(file))
+        {
+            return;
+        }
+
+        try
+        {
+            await host.OpenAsync(file);
+        }
+        finally
+        {
+            _opening.Remove(file);
+        }
+    }
+
+    /// <summary>
+    /// A double click on segment <paramref name="index"/> (UX-06): a file the first click selected is opened. A folder is not:
+    /// its first click already zoomed into it (FR-VIZ-04), and a segment of the new picture under the pointer is not the one
+    /// clicked. Returns whether the file is being opened.
+    /// </summary>
+    public bool DoubleClickAt(int index)
+    {
+        bool selectedFile = index >= 0 && index == SelectedIndex && Layout[index].Kind == SegmentKind.File;
+        if (!AcceptsInput || !selectedFile)
+        {
+            return false;
+        }
+
+        ActivateCommand.Execute(parameter: null);
+        return true;
+    }
+
+    private bool Click(IChartHost host, int index)
+    {
+        ref readonly var segment = ref Layout[index];
         switch (segment.Kind)
         {
             case SegmentKind.Folder:
                 host.NavigateTo(segment.Node);
                 return true;
             case SegmentKind.File:
-                SelectedNode = segment.Node;
-                host.ChartSelectionChanged();
+                Select(index, host);
                 return true;
             case SegmentKind.SmallItems:
                 host.ShowSmallItems(segment.Parent);

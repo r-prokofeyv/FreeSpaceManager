@@ -13,7 +13,7 @@ Safety prohibitions are in AGENTS.md and always apply; not repeated here.
 
 ## Rules
 - Nullable, warnings = errors, `.editorconfig`. Analyzers: .NET `10.0-all` + SonarAnalyzer in all `src` projects; `latest-recommended` and no SonarAnalyzer elsewhere. A suppression states its reason.
-- MVVM on CommunityToolkit.Mvvm, `x:Bind`; code-behind only for chart rendering, layout and pointer events.
+- MVVM on CommunityToolkit.Mvvm, `x:Bind`; code-behind only for chart rendering, layout, pointer events and UI Automation.
 - Core and Presentation (`net10.0`) — no Windows/WinUI; Win32/COM only in `FreeSpaceManager.Windows` via CsWin32 (ADR-008).
 - Async all the way, `CancellationToken` everywhere, no `.Result`/`.Wait()` on the UI thread; UI access via `DispatcherQueue` (`IUiDispatcher` in Presentation).
 - Node references — only `NodeId`; background computations check `ModelVersion` (ADR-016).
