@@ -104,7 +104,7 @@ public sealed class SunburstColoringTests
         var colored = Build(tree, tree.Root);
         var plain = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
 
-        var small = colored[colored.Count - 1];
+        var small = colored[^1];
         Assert.AreEqual(SegmentKind.SmallItems, small.Kind);
         Assert.IsNull(small.Category);
         Assert.IsNull(small.AgeStep);
