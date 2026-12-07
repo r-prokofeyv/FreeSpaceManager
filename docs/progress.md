@@ -45,6 +45,22 @@ Present before this item, not changed: Enter and Alt+Enter do nothing with a "Co
 Not checked: High Contrast, Narrator itself (names and `HelpText` read by UI Automation), 100 % and 150 % scaling, an English-first Windows list (unit test and a forced override only), Close button.
 Open: below about 1240 px window width the footer's volume columns are clipped by the color toggles; "⋯" cannot be reached at the 720 px minimum until the gear arrives; the mock's accent "Analyze folder" and red Delete icons are not applied; AutomationId `TreeShowButton` is gone (`TreeToggleButton` does both).
 
+## I6.0b — in progress (awaiting the owner)
+Built: Details as Contents | Files | Types, every list in two-line rows with a tinted tile; size filter chip with a menu; sort menus instead of column headers; Types with "Categories | Extensions" (stacked bar, one category expanded at a time); one segmented style for Color, Disks | Analysis and Categories | Extensions; ring app icon (`tools/New-AppIcon.ps1`); accent "Analyze folder" and red Delete icons; narrow footer keeps Free and the bar. `WinUI.TableView` removed from the app and spike S1.
+Found and fixed: after the table went, Enter on a "Files" row did nothing (the row takes the key; UI test added).
+Checked 2026-12-07: build 0 warnings; 761 tests with `FSM_UI_TESTS=1` — 758 passed, 3 skipped (USB drive 2, symlinks); UI tests put their own `Fsm*-<GUID>` items into the Recycle Bin. By screenshot at 384 px, light and dark (theme forced in a temporary build): rows, expanded category, size menu; values unclipped, long names end with an ellipsis. In the app by script: hover → status bar, Ctrl+click, Del asks, Enter, double click; selected segment exposed to UI Automation; ring icon in title bar, taskbar, Alt+Tab. Measurements — `perf.md` "UI thread".
+Not met:
+- "≤ 50 ms": first showing of "Files" 68–92 ms (was 456–492 + 156–183), first "Extensions" 70–93 ms.
+- Free in the footer below about 1060 px window width (default pane widths, ru-RU): at 1000 px the footer has about 80 px beside the color switch, Free and the bar need about 135 px, so only the bar is seen.
+Open:
+- "⋯" does not appear at 720 px: all commands fit, so it was not exercised.
+- UX-07 asks for a hatched tile for "N small items" in "Contents", but "Contents" has no such row; nothing was added.
+- Extensions inside a category are grouped by extension, not by the file's System attribute as category totals are: their sum can differ from the category, and "System" may show only "All files".
+- Only "Files" has a footer line, as the docs say (the mock shows one on other tabs).
+- Choices to confirm: the bar of an extension inside a category is its share of the category; the size filter starts at "Any size".
+Present before this item, not changed: Enter does nothing in "Contents" (the same one-line setting would fix it); at 720 px the chart card is cut off and the status bar grows tall.
+Not checked: High Contrast, Narrator itself, 100 % and 150 % scaling, an English UI on screen, the manual items with "Files" in `checklists/file-actions.md` and `deletion.md`.
+
 ## Owner decision (2026-12-07): new look
 The owner approved a new layout and visual language (Outlook's design language, not its layout); written into UX-01–UX-03, UX-06–UX-08, FR-VIZ-03, FR-VIZ-05, FR-SCAN-08, FR-LIST-01, FR-LIST-05, FR-ACT-06, FR-INT-02 AC3, FR-SET-01, FR-SET-02, NFR-UX-01 and checklist wording; work — plan I6.0. Kept on purpose, though the mock dropped them: row icons (they carry cloud/link/lock), the tree's share bar (FR-LIST-05; now in the segment color instead of the mock's color squares), the tooltip at the cursor (FR-VIZ-03), the multi-selection total and "nothing selected → the focus folder" in the status bar, the Delete hint for Narrator. `--unregister-shell` moved from "About" to the README and the toggle's description.
 
