@@ -18,7 +18,6 @@
 | CommunityToolkit.Mvvm | Presentation, App | MVVM source generators |
 | CommunityToolkit.WinUI.Controls.SettingsControls, .Sizers | App | `SettingsCard`/`SettingsExpander`, `GridSplitter` (ADR-009) |
 | Microsoft.Graphics.Win2D | App | GPU rendering of charts (ADR-004) |
-| WinUI.TableView | App | Sortable tables; row models have no `required`/`init` (ADR-009) |
 | Microsoft.Extensions.Hosting | App | DI, configuration; 10.x line, not 11.x |
 | Serilog (+ Extensions.Hosting 10.x, Sinks.File) | App | File logs |
 | MSTest, Microsoft.Testing.Extensions.CodeCoverage | tests | ADR-011 |
@@ -191,4 +190,4 @@ User-facing budgets — NFR-PERF-01..06. Targets: hit-test ≤ 0.1 ms; `CanvasCo
 - `GetFileInformationByName` is marked prerelease, minimum OS not stated in docs (Win11 24H2+ expected) **[not verified]**; works on the test bench (26200).
 - `%V` in File Explorer menu keys is not documented on Learn **[not verified]**; in practice works for Directory, Directory\Background, Drive.
 - `SHOpenFolderAndSelectItems` selects only within a single folder; `SHObjectProperties` — single object.
-- Toolkit DataGrid not ported to 8.x, Labs DataTable — prerelease → `WinUI.TableView`.
+- Tables are not used (UX-07, owner 2026-12-07); `WinUI.TableView` was removed with them.

@@ -32,9 +32,9 @@
 **Decision:** all Win32/COM — via CsWin32 with COM source generators, no manual `ComImport`. Configuration in `FreeSpaceManager.Windows`: `CsWin32RunAsBuildTask=true`, `DisableRuntimeMarshalling`, `CsWin32PlatformTarget=x64` (otherwise structs with architecture-specific packing, e.g. `SHQUERYRBINFO`, are not generated; x64 and arm64 packing is the same); `NativeMethods.json`: `allowMarshaling: true`, `comInterop.useComSourceGenerators: true`, `preserveSigMethods: ["*"]`. Sink — `[GeneratedComClass] partial class`; CLSID — `FileOperation.CreateInstance<IFileOperation>()`.
 **Consequences:** trimmed build — 0 warnings from our code and CsWin32; 35 IL2081 warnings from the Windows SDK projection — to be considered in the AOT experiment (P2).
 
-### ADR-009 UI dependencies: CommunityToolkit.WinUI 8.2 + WinUI.TableView — Accepted
-**Decision:** SettingsControls and Sizers 8.2, tables — WinUI.TableView 1.x; they work on WinAppSDK 2.x + .NET 10 (spike S1).
-**Consequences:** the XAML compiler generates setters for row types in `{Binding}` → TableView row models have no `required`/`init` (otherwise CS9035/CS8852). For AOT (P2) — `[GeneratedBindableCustomProperty]`.
+### ADR-009 UI dependencies: CommunityToolkit.WinUI 8.2 — Accepted
+**Decision:** SettingsControls and Sizers 8.2; they work on WinAppSDK 2.x + .NET 10 (spike S1). No table control: the Details lists are rows (UX-07; owner, 2026-12-07, which removed `WinUI.TableView`). No segmented control package: the switches are an own style over `RadioButton` (UX-01).
+**Consequences:** for AOT (P2) — `[GeneratedBindableCustomProperty]` on types bound with `{Binding}`.
 
 ### ADR-010 Honest "freed" semantics — Accepted
 **Decision:** after deletion to the Recycle Bin — "Moved X to the Recycle Bin — space will be freed after it is emptied" + "Open Recycle Bin"; what Windows deleted permanently (with the user's consent, ADR-017) is named separately: "Deleted permanently: Y". The model is updated immediately. Undoing a deletion and emptying the Recycle Bin from the app — P3.

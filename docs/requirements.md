@@ -124,7 +124,7 @@ Click on a folder → focus (250 ms animation, ease-out). Clicks during the anim
 ### FR-VIZ-05 Color schemes (P1)
 Values approved by the owner 2026-12-07 (contrast and color vision deficiency check — I5.4). Switched under the chart (UX-02); the last choice is remembered (FR-SET-01).
 1) **By branch** (default): first-ring folders from the focus get the Okabe-Ito colors without black (black is lost on the dark theme — owner, 2026-12-06) in size order: `#0072B2` blue, `#E69F00` orange, `#009E73` bluish green, `#56B4E9` sky blue, `#D55E00` vermillion, `#CC79A7` reddish purple, `#F0E442` yellow (the order keeps neighbors apart under protanopia, deuteranopia and tritanopia; yellow last — the least visible on white); 8th and beyond — the same colors cyclically, shifted 30% toward the background; deeper — mixed toward the background (light 12% per ring up to 60%, dark 10% up to 50%); files — neutral gray (light `#B4B4B4`, dark `#777777`). The same 7 colors on both themes.
-2) **By file type** — category colors from `categories.json` (FR-LIST-03): Video `#D55E00`, Audio `#CC79A7`, Images `#009E73`, Documents `#0072B2`, Archives `#E69F00`, Programs `#56B4E9`, System `#5E5E5E`, Other `#B8B8B8` (also in "Types" and "Extensions"); a file — its category color; a folder — the category with the most bytes inside it, mixed 45% toward the background; no files — the file gray.
+2) **By file type** — category colors from `categories.json` (FR-LIST-03): Video `#D55E00`, Audio `#CC79A7`, Images `#009E73`, Documents `#0072B2`, Archives `#E69F00`, Programs `#56B4E9`, System `#5E5E5E`, Other `#B8B8B8` (also in "Files" and "Types"); a file — its category color; a folder — the category with the most bytes inside it, mixed 45% toward the background; no files — the file gray.
 3) **By age** — single-hue blue scale in 6 fixed steps by modification date: < 1 month, 1–6 months, 6–12 months, 1–2 years, 2–5 years, > 5 years; older — more saturated and more contrast with the background. Light `#DBE9FC #B4D0F5 #8AB4EA #5D94DA #3072C1 #0051A0`, dark `#2B3E57 #385984 #4A76AE #6598D8 #8CBAF7 #C3DDFF`. A folder — by its newest file (no files — its own date); no date — the file gray.
 Labels on a segment — black or white, whichever has the higher contrast (WCAG relative luminance). High Contrast — system colors and outlines, the scheme does not apply (UX-06).
 
@@ -150,8 +150,8 @@ Horizontal "icicle" built on the sunburst layout.
 ### FR-LIST-01 Focus contents (P1)
 List of the focus's children: icon, name, share bar (in the segment color, UX-07), size, %, file count, modification date. Sorting by any of these (default — size; a menu, UX-07). Double click on a folder — focus; on a file — FR-ACT-01. Synchronized with the chart (FR-VIZ-03), filtered by clicking an aggregate (FR-VIZ-02).
 
-### FR-LIST-02 Large files (P1)
-Top-N (1000) files within the focus, all levels: name, size, folder (relative to focus), category, modification date. An additional hard link is not listed (its size is counted at the group owner, FR-SCAN-09). `WinUI.TableView`: sorting, "at least N MB" filter, multiple selection. Computed in the background, cancellable.
+### FR-LIST-02 Large files — tab "Files" (P1)
+Top-N (1000) files within the focus, all levels: name, size, folder (relative to focus), category, modification date. An additional hard link is not listed (its size is counted at the group owner, FR-SCAN-09). A list of rows, not a table (tab "Files", UX-07): sorting, "from N MB" filter, multiple selection. Computed in the background, cancellable.
 - AC1: Budget — NFR-PERF-06.
 - AC2: Until FR-LIST-03 (I4.2) the category column shows the file extension.
 
@@ -160,7 +160,7 @@ Categories — large groups only, no detail: Video, Audio, Images, Documents, Ar
 Classification (in order): 1) `System` attribute → "System"; 2) built-in `categories.json` — a short correction table (~20 extensions) only where Windows is silent or wrong (ARC-10, checked by the owner); 3) the main source — Windows `AssocGetPerceivedType` (cached per extension); 4) "Other". User overrides — P2.
 
 ### FR-LIST-04 Extensions (P1)
-Table: extension, category, color, total size, count, average size. Click — files with this extension in the focus.
+Extension, category, color, total size, count, average size — rows of tab "Types" (by category, or a flat list; UX-07). Click — files with this extension in the focus.
 
 ### FR-LIST-05 Folder tree (P1)
 First, collapsible pane (UX-02): tree from the scan root, children in descending size order, icon, size and share bar (in the segment color, UX-07) in each row. Lazy expansion (virtualized flat list). Synchronized with the chart focus both ways.
