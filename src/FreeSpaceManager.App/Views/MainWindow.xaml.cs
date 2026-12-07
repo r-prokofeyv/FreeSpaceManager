@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 
 using FreeSpaceManager.App.Services;
@@ -32,7 +31,6 @@ internal sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // caption buttons as high as the 48 px bar
         Commands.Loaded += (_, _) => FitCommands();
         Commands.ToggleTreeRequested += (_, _) => Commands.ShowTreeState(Results.ToggleTreePane());
-        viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
         if (placement.Window is { } saved)
         {
@@ -84,14 +82,6 @@ internal sealed partial class MainWindow : Window
         finally
         {
             _errorDialogOpen = false;
-        }
-    }
-
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (string.Equals(e.PropertyName, nameof(MainViewModel.WindowTitle), StringComparison.Ordinal))
-        {
-            Title = ViewModel.WindowTitle; // the taskbar and Alt+Tab name the window as the bar does
         }
     }
 

@@ -25,7 +25,7 @@ public sealed class ChartMenuKeysTests
             Assert.AreEqual(A, app.SelectedName(), "the menu and the status bar act on the folder under the pointer");
             Assert.IsTrue(app.MenuItemsEnabled(ChartMenuItems).Values.All(enabled => enabled), "every item applies to a folder");
             app.CloseMenu();
-            Assert.AreEqual(folder.LocalPath, app.FocusName, "a right click does not zoom");
+            Assert.AreEqual(Path.GetFileName(folder.LocalPath), app.FocusName, "a right click does not zoom");
             Assert.AreEqual(A, app.SelectedName());
         }
     }
@@ -67,7 +67,7 @@ public sealed class ChartMenuKeysTests
             Assert.AreEqual(B, app.SelectedName());
             Assert.IsTrue(app.MenuItemsEnabled(["ChartMenuShowInExplorer"])["ChartMenuShowInExplorer"]);
             app.CloseMenu();
-            Assert.AreEqual(folder.LocalPath, app.FocusName);
+            Assert.AreEqual(Path.GetFileName(folder.LocalPath), app.FocusName);
         }
     }
 
@@ -88,7 +88,7 @@ public sealed class ChartMenuKeysTests
             Assert.AreEqual(inB, app.SelectedName(), "↓ — the first child");
             app.Press(Mouse.Up);
             Assert.AreEqual(B, app.SelectedName(), "↑ — the parent");
-            Assert.AreEqual(folder.LocalPath, app.FocusName, "arrows do not zoom");
+            Assert.AreEqual(Path.GetFileName(folder.LocalPath), app.FocusName, "arrows do not zoom");
 
             app.Press(Mouse.Enter);
             app.WaitFocus(B, FocusTimeout);

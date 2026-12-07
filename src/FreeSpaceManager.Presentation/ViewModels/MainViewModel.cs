@@ -77,7 +77,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStart), nameof(IsScanning), nameof(IsResults), nameof(CanRescan), nameof(IsNotScanning))]
-    [NotifyPropertyChangedFor(nameof(WindowTitle))]
     public partial AppScreen Screen { get; private set; }
 
     public bool IsStart => Screen == AppScreen.Start;
@@ -86,10 +85,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool IsResults => Screen == AppScreen.Results;
 
-    /// <summary>Title of the window and its bar (UX-02): the scan root while a result is shown.</summary>
-    public string WindowTitle => IsResults && Results is not null
-        ? _display.Strings.Format("Window_TitleFormat", Results.RootPath)
-        : _display.Strings.GetString("AppDisplayName");
+    /// <summary>Title of the window and its bar (UX-02): the program name.</summary>
+    public string WindowTitle => _display.Strings.GetString("AppDisplayName");
 
     /// <summary>
     /// The last result, kept while the start screen is shown (UX-02 switch); discarded before the next scan, so only one tree
@@ -302,7 +299,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _volumeWatch?.Dispose();
         _volumeWatch = new VolumeWatch(_volumes, watchRoot, TimeProvider, _dispatcher, _actions.Log);
-        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, _volumeWatch, _categories, volume);
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, _volumeWatch, _categories, volume) { AnalyzeFolder = ScanPathAsync };
         _volumeWatch.SetWindowActive(_windowActive);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);

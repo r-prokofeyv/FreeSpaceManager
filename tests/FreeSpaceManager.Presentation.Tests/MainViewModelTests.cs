@@ -220,22 +220,29 @@ public sealed class MainViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "UX-02")]
-    public async Task WindowTitle_NamesTheScanRoot_OnlyWhileTheResultIsShown()
+    public async Task WindowTitle_IsTheProgramName_WithAndWithoutAResult()
     {
         using var vm = Create();
-        var changed = new List<string?>();
-        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         Assert.AreEqual("AppDisplayName", vm.WindowTitle);
 
         await vm.ScanPathAsync(@"D:\Work");
-        Assert.AreEqual(@"Window_TitleFormat(D:\Work)", vm.WindowTitle);
-        Assert.Contains(nameof(MainViewModel.WindowTitle), changed);
-
-        vm.GoHome();
         Assert.AreEqual("AppDisplayName", vm.WindowTitle);
+    }
 
-        vm.ShowAnalysis();
-        Assert.AreEqual(@"Window_TitleFormat(D:\Work)", vm.WindowTitle);
+    [TestMethod]
+    [TestProperty("Requirement", "UX-02")]
+    public async Task BreadcrumbAboveTheScanRoot_AnalyzesThatFolder()
+    {
+        using var vm = Create();
+        await vm.ScanPathAsync(@"D:\Work\Sub");
+        var first = vm.Results!;
+        Assert.AreSequenceEqual(["D:", "Work", "Sub"], first.Breadcrumbs.Select(b => b.Name));
+
+        first.NavigateToBreadcrumb(1);
+        await first.LastBreadcrumbScan;
+
+        Assert.AreEqual(@"D:\Work", vm.Results!.RootPath);
+        Assert.AreSequenceEqual(["D:", "Work"], vm.Results.Breadcrumbs.Select(b => b.Name));
     }
 
     [TestMethod]

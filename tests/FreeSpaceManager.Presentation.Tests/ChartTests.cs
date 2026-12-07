@@ -280,7 +280,7 @@ public sealed class ChartTests
         Assert.AreEqual(Trees.Find(r.Tree, "big"), r.Chart.Layout.Focus);
         Assert.AreSequenceEqual(["a.bin", "sub"], r.Content.Items.Select(i => i.Name));
 
-        r.NavigateToBreadcrumb(0);
+        r.NavigateToBreadcrumb(1);
         await Task.WhenAll(r.ChartLoad, r.ContentLoad);
         Assert.AreEqual(r.Tree.Root, r.Chart.Layout.Focus);
         Assert.AreEqual(r.Tree.Root, r.FolderTree.SelectedRow!.Id);
