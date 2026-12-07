@@ -25,6 +25,7 @@ Each fact is written in one place; the others refer to it by key. Documents (`do
 ## Workflow
 - Current stage only (`plan.md`). Before an item: restate its goal and done criteria, clarify anything unclear.
 - Before editing code — the code rules: skill `fsm-code` (`.claude/skills/fsm-code/SKILL.md`; agents without skills read that file).
+- Models: "Opus thinks, Sonnet does". The main session (Opus) frames the item, designs, decides and reviews; side sessions and subagents that execute a complete brief (files, done criteria, `fsm-code`) run on Sonnet. Design decisions are not delegated.
 - At the end of an item: briefly update `progress.md`, show the result, wait for the owner's confirmation. Everything awaiting the owner goes only to `plan.md` "Awaiting owner".
 
 ## Editing documents
