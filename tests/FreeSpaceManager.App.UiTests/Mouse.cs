@@ -28,6 +28,9 @@ internal static partial class Mouse
     public const byte Enter = 0x0D;
     public const byte F5 = 0x74;
     public const byte A = 0x41;
+    public const byte C = 0x43;
+    public const byte E = 0x45;
+    public const byte Alt = 0x12;
 
     private const int ShowMinimized = 6;
     private const int ShowRestore = 9;
