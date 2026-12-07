@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app mark (UX-11): a ring with one segment and the accent dot. Sizes of 32 px and up; AppIcon.ico is built from this
+     file and AppIcon-small.svg by tools/New-AppIcon.ps1, which reads only circle and path elements. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <circle cx="16" cy="16" r="12.5" fill="none" stroke="#0072B2" stroke-width="5" />
+  <path d="M 17.307,3.568 A 12.5,12.5 0 0 1 28.470,16.872" fill="none" stroke="#E69F00" stroke-width="5" stroke-linecap="round" />
+  <circle cx="16" cy="16" r="5" fill="#0F6CBD" />
+</svg>

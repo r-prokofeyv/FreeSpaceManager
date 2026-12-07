@@ -9,6 +9,8 @@
     <RootNamespace>FreeSpaceManager.App</RootNamespace>
     <AssemblyName>FreeSpaceManager</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Built from the SVG sources by tools/New-AppIcon.ps1 (UX-11). -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <DefaultLanguage>en-US</DefaultLanguage>
 
@@ -28,6 +30,11 @@
     <!-- CsWinRT1030: WinRT interop code for generic interfaces needs unsafe under trimming/AOT; harmless otherwise. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <!-- Loaded at run time: the window icon and the title bar image. -->
+  <ItemGroup>
+    <Content Include="Assets\AppIcon.ico;Assets\AppIcon-small.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FreeSpaceManager.Core\FreeSpaceManager.Core.csproj" />
