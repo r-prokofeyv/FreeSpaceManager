@@ -35,6 +35,16 @@ UI thread stalls (Release): over 50 ms — tree focus change 79 ms, "Disks" from
 Alt+Enter with a row focused opens nothing, the same as before I6.0 (synthesized keys). The chart header clips a root path (`C:\Users\rpro`) next to the volume space text; UX-02 does not say which yields.
 Not checked: dark theme, High Contrast, window drag by the title, Narrator, Ctrl+Shift+C, chart frame time while hovering (scripted hover had no effect; without hover — replay 0.04 ms, scene 49 ms, 186 segments).
 
+## I6.0a — in progress (awaiting the owner)
+Built: commands, Disks | Analysis switch and tree button in the title bar, "⋯" overflow; no rail, command card, "Folders" header or access errors InfoBar; volume columns in the chart footer; and, asked by the owner in the session: program name only in the title, folder name only in the chart center, one crumb per folder (UX-02, UX-06 updated). The gear is I6.1.
+Language: strings from code used the whole Windows list (`uk;ru-UA;en-US` → Russian), XAML `x:Uid` only its first entry (`uk` → English). Fix — one language chosen at startup (ARC-14).
+Found and fixed: a command moved into "⋯" lost its key (keys now sit on containers, `AcceleratorBehaviors`); the title bar did not drag (`TitleBar.IsDragRegion`).
+Checked 2026-12-07: build 0 warnings; 751 tests — 717 passed, 34 skipped; UI tests 33 — 31 passed, 2 skipped (USB drive), their `Fsm-<GUID>` items went to the Recycle Bin; drag, maximize, minimize at 125 %; keys on Analysis; none of Del, Enter, selection keys acts on Disks or during a scan; light and dark by screenshot; old tree released (log).
+UI stalls (Release, `C:\Windows`, before → after): selection changes — none over 50 ms; "Disks" 75–93 → 75–125 ms and more often; "Analysis" 67–114 → 68–101 ms; tree focus 67–115 → 66–120 ms. "≤ 50 ms" is not met for the switch (I7.5).
+Present before this item, not changed: Enter and Alt+Enter do nothing with a "Contents" row focused; a fast Del, Enter, Ctrl+A, ↓, F5, Ctrl+O, Alt+Enter burst during a scan can start a second scan after it.
+Not checked: High Contrast, Narrator itself (names and `HelpText` read by UI Automation), 100 % and 150 % scaling, an English-first Windows list (unit test and a forced override only), Close button.
+Open: below about 1240 px window width the footer's volume columns are clipped by the color toggles; "⋯" cannot be reached at the 720 px minimum until the gear arrives; the mock's accent "Analyze folder" and red Delete icons are not applied; AutomationId `TreeShowButton` is gone (`TreeToggleButton` does both).
+
 ## Owner decision (2026-12-07): new look
 The owner approved a new layout and visual language (Outlook's design language, not its layout); written into UX-01–UX-03, UX-06–UX-08, FR-VIZ-03, FR-VIZ-05, FR-SCAN-08, FR-LIST-01, FR-LIST-05, FR-ACT-06, FR-INT-02 AC3, FR-SET-01, FR-SET-02, NFR-UX-01 and checklist wording; work — plan I6.0. Kept on purpose, though the mock dropped them: row icons (they carry cloud/link/lock), the tree's share bar (FR-LIST-05; now in the segment color instead of the mock's color squares), the tooltip at the cursor (FR-VIZ-03), the multi-selection total and "nothing selected → the focus folder" in the status bar, the Delete hint for Narrator. `--unregister-shell` moved from "About" to the README and the toggle's description.
 
