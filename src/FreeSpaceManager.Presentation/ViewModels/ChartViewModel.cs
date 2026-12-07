@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Charts;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Presentation.Services;
@@ -10,7 +11,9 @@ namespace FreeSpaceManager.Presentation.ViewModels;
 /// <summary>
 /// Sunburst of the focus (FR-VIZ-01, FR-VIZ-02, FR-VIZ-06): the layout is built in the background on every focus change,
 /// cancelled by a newer one and applied only if the model version did not change (FR-MODEL-01, NFR-PERF-06). The chart is
-/// always shown, so it is always built. Labels are formatted here; drawing — the App control (ARC-09).
+/// always shown, so it is always built. Labels and marks are formatted here; drawing — the App control (ARC-09).
+/// Color scheme (FR-VIZ-05): "by type" and "by age" need the color keys of the layout — switching to them from a layout
+/// without keys rebuilds it; otherwise only the picture is redrawn. Not saved until the settings page (I6.1).
 /// </summary>
 public sealed partial class ChartViewModel : ObservableObject
 {
@@ -20,27 +23,31 @@ public sealed partial class ChartViewModel : ObservableObject
     private FileTree _tree;
     private readonly Action<ChartHover?>? _hoverChanged;
     private readonly IChartHost? _host;
+    private readonly FileCategoryClassifier _categories;
     private NodeId _hoveredNode = NodeId.None; // the hovered list row's node (FR-VIZ-03), kept across layouts
 
     /// <param name="hoverChanged">Receives every new <see cref="Hover"/> (the "Under cursor" card, UX-02).</param>
     /// <param name="host">Navigation, selection and "Contents" for clicks (FR-VIZ-04).</param>
+    /// <param name="categories">File categories of the "by type" scheme (FR-LIST-03).</param>
     internal ChartViewModel(
         FileTree tree,
         DisplayContext display,
         SizeMode mode,
         Action<ChartHover?>? hoverChanged = null,
         SunburstOptions? options = null,
-        IChartHost? host = null)
+        IChartHost? host = null,
+        FileCategoryClassifier? categories = null)
     {
         _tree = tree;
         _display = display;
         _mode = mode;
         _hoverChanged = hoverChanged;
         _host = host;
+        _categories = categories ?? FileCategoryClassifier.Default;
         Options = (options ?? SunburstOptions.Default).Clamped();
         _build = new(
             () => _tree,
-            (buildTree, focus) => cancellationToken => SunburstLayout.Build(buildTree, focus, _mode, Options, cancellationToken),
+            StartBuild,
             layout => Layout = layout,
             () => Layout = SunburstLayout.Empty,
             loading => IsLoading = loading,
@@ -61,6 +68,57 @@ public sealed partial class ChartViewModel : ObservableObject
     public string AutomationName => _display.Strings.GetString("Chart_AutomationName");
 
     public Task LoadAsync(NodeId focus) => _build.LoadAsync(focus);
+
+    /// <summary>"Now" of the "by age" scheme (tests set their own).</summary>
+    internal TimeProvider Clock { private get; init; } = TimeProvider.System;
+
+    /// <summary>Last layout build (for tests and diagnostics).</summary>
+    internal Task LastLoad => _build.LastLoad;
+
+    /// <summary>Color scheme (FR-VIZ-05); "by branch" by default.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBranchScheme), nameof(IsTypeScheme), nameof(IsAgeScheme))]
+    public partial ChartScheme Scheme { get; private set; }
+
+    public bool IsBranchScheme => Scheme == ChartScheme.Branch;
+
+    public bool IsTypeScheme => Scheme == ChartScheme.Type;
+
+    public bool IsAgeScheme => Scheme == ChartScheme.Age;
+
+    /// <summary>The scheme menu (UX-02 command bar): <paramref name="scheme"/> is a <see cref="ChartScheme"/> name.</summary>
+    [RelayCommand]
+    private Task SetSchemeAsync(string? scheme)
+    {
+        if (!Enum.TryParse<ChartScheme>(scheme, ignoreCase: false, out var value) || !Enum.IsDefined(value) || value == Scheme)
+        {
+            return Task.CompletedTask;
+        }
+
+        Scheme = value;
+        return value != ChartScheme.Branch && !Layout.HasColorKeys && !Layout.Focus.IsNone ? _build.ReloadAsync() : Task.CompletedTask;
+    }
+
+    /// <summary>On the UI thread: captures the scheme and "now"; the layout (and its color keys if needed) is built in the background.</summary>
+    private Func<CancellationToken, SunburstLayout> StartBuild(FileTree tree, NodeId focus)
+    {
+        bool keys = Scheme != ChartScheme.Branch;
+        long now = Clock.GetUtcNow().UtcDateTime.ToFileTimeUtc();
+        var options = Options;
+        return cancellationToken => SunburstLayout.Build(
+            tree, focus, _mode, options, keys ? new SunburstColoring(_categories.MapExtensions(tree), now) : null, cancellationToken);
+    }
+
+    /// <summary>
+    /// The mark drawn before a segment's label (UX-06, Segoe Fluent Icons as in the lists): cloud — a cloud file or a
+    /// not-downloaded folder (<see cref="NodeVisuals.Glyph"/>), info — unaccounted space; <see langword="null"/> — none.
+    /// </summary>
+    public static string? Mark(in SunburstSegment segment) => segment.Kind switch
+    {
+        SegmentKind.Unaccounted => NodeVisuals.InfoGlyph,
+        SegmentKind.File or SegmentKind.Folder when NodeVisuals.Glyph(segment.Traits) == NodeVisuals.CloudGlyph => NodeVisuals.CloudGlyph,
+        _ => null,
+    };
 
     /// <summary>The file selected on the chart (FR-VIZ-04, UX-06); <see cref="NodeId.None"/> — nothing.</summary>
     [ObservableProperty]

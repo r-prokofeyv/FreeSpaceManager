@@ -37,10 +37,10 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
         Volume = volume ?? VolumeWatch.CreateNone();
         Actions = new SelectionActionsViewModel(() => Tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
-        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, hover => Actions.ShowHover(hover), host: this); // "Under cursor" card (UX-02)
+        var classifier = categories ?? FileCategoryClassifier.Default;
+        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, hover => Actions.ShowHover(hover), host: this, categories: classifier); // "Under cursor" card (UX-02)
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync, folder => Chart.SmallItemsOf(folder));
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
-        var classifier = categories ?? FileCategoryClassifier.Default;
         LargeFiles = new LargeFilesViewModel(Tree, display, classifier, SizeMode.Allocated, Actions.OpenNodeAsync); // "On disk" as `size` above
         LargeFiles.SelectedRowsChanged += (_, _) => UpdateSelection();
         Categories = new CategoriesViewModel(Tree, display, classifier, SizeMode.Allocated, ShowCategoryFiles);

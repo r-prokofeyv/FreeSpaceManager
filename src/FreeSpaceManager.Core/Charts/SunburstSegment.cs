@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Model;
 
 namespace FreeSpaceManager.Core.Charts;
@@ -32,6 +33,18 @@ public readonly record struct SunburstSegment(
     NodeTraits Traits,
     string? Name)
 {
+    /// <summary>
+    /// "By type" color key (FR-VIZ-05): a file's category, a folder's largest category by size; <see langword="null"/> — none
+    /// or not computed (<see cref="SunburstLayout.HasColorKeys"/>).
+    /// </summary>
+    public FileCategory? Category { get; init; }
+
+    /// <summary>
+    /// "By age" color key (FR-VIZ-05, <see cref="AgeScale"/>): of a file's date, of a folder's newest file (its own date if it
+    /// has none); <see langword="null"/> — no date or not computed.
+    /// </summary>
+    public int? AgeStep { get; init; }
+
     public double EndAngle => StartAngle + Sweep;
 
     /// <summary>The segment covers the whole circle (a single child, FR-MODEL-02).</summary>
