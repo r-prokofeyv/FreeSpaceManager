@@ -77,6 +77,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStart), nameof(IsScanning), nameof(IsResults), nameof(CanRescan), nameof(IsNotScanning))]
+    [NotifyPropertyChangedFor(nameof(WindowTitle))]
     public partial AppScreen Screen { get; private set; }
 
     public bool IsStart => Screen == AppScreen.Start;
@@ -85,18 +86,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool IsResults => Screen == AppScreen.Results;
 
+    /// <summary>Title of the window and its bar (UX-02): the scan root while a result is shown.</summary>
+    public string WindowTitle => IsResults && Results is not null
+        ? _display.Strings.Format("Window_TitleFormat", Results.RootPath)
+        : _display.Strings.GetString("AppDisplayName");
+
     /// <summary>
-    /// The last result, kept while the start screen is shown (UX-02 rail); discarded before the next scan, so only one tree
+    /// The last result, kept while the start screen is shown (UX-02 switch); discarded before the next scan, so only one tree
     /// is in memory (NFR-PERF-02).
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResults))]
     public partial ResultsViewModel? Results { get; private set; }
 
-    /// <summary>The rail's "Analysis" is available (UX-02).</summary>
+    /// <summary>The switch's "Analysis" is available (UX-02).</summary>
     public bool HasResults => Results is not null;
 
-    /// <summary>The rail is unavailable while a scan runs (it has its own "Cancel").</summary>
+    /// <summary>The switch is unavailable while a scan runs (it has its own "Cancel").</summary>
     public bool IsNotScanning => Screen != AppScreen.Scanning;
 
     public bool CanRescan => Screen != AppScreen.Scanning && !IsDeleting && _lastScanPath is not null;
@@ -219,7 +225,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <param name="volumeRoot">The volume of the scanned path; <see langword="null"/> — UNC or unknown.</param>
     /// <param name="isVolumeRoot">The whole volume was the target.</param>
     /// <param name="previousTree">The discarded tree, to log whether it was released.</param>
-    /// <returns>The volume info for the chart header (UX-02), if there is any.</returns>
+    /// <returns>The volume info for the chart footer (UX-02), if there is any.</returns>
     private async Task<VolumeInfo?> FinishScanAsync(
         ScanResult result, string? volumeRoot, bool isVolumeRoot, WeakReference<Core.Model.FileTree>? previousTree)
     {
@@ -339,7 +345,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// The rail's "Disks" (UX-02): the start screen with fresh volumes. The result is kept; <see cref="ScanPathAsync"/> is
+    /// The switch's "Disks" (UX-02): the start screen with fresh volumes. The result is kept; <see cref="ScanPathAsync"/> is
     /// the one place that discards it.
     /// </summary>
     [RelayCommand]
@@ -354,7 +360,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ = Start.LoadVolumesAsync();
     }
 
-    /// <summary>The rail's "Analysis" (UX-02): back to the kept result.</summary>
+    /// <summary>The switch's "Analysis" (UX-02): back to the kept result.</summary>
     [RelayCommand]
     public void ShowAnalysis()
     {

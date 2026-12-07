@@ -160,11 +160,7 @@
                             AutomationProperties.AutomationId="StartBrowseButton"
                             Command="{x:Bind Main.BrowseFolderCommand}"
                             SizeChanged="OnBrowseButtonSizeChanged"
-                            Style="{StaticResource SubtleButtonStyle}">
-                            <Button.KeyboardAccelerators>
-                                <KeyboardAccelerator Key="O" Modifiers="Control" />
-                            </Button.KeyboardAccelerators>
-                        </Button>
+                            Style="{StaticResource SubtleButtonStyle}" />
                         <Button x:Uid="Start_AnalyzeButton" AutomationProperties.AutomationId="AnalyzeButton" Grid.Column="1" Command="{x:Bind ViewModel.SubmitPathCommand}" Style="{StaticResource AccentButtonStyle}" />
                     </Grid>
                     <TextBlock x:Uid="Start_PathHint" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />

@@ -5,7 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="AppDisplayName" xml:space="preserve"><value>FreeSpaceManager</value></data>
-  <data name="AppTitleBar.Title" xml:space="preserve"><value>FreeSpaceManager</value></data>
   <data name="ErrorDialogTitle" xml:space="preserve"><value>Unexpected error</value></data>
   <data name="ErrorDialogContentFormat" xml:space="preserve"><value>{0}
 
@@ -62,10 +61,6 @@ Details are written to the log: {1}</value></data>
   <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Data is incomplete: showing what was scanned so far.</value></data>
   <data name="Results_VolumeUnavailableBar.Title" xml:space="preserve"><value>Volume unavailable</value></data>
   <data name="Results_VolumeUnavailableBar.Message" xml:space="preserve"><value>File actions are disabled. Reconnect the drive and rescan (F5).</value></data>
-  <data name="Results_AccessErrorsFormat" xml:space="preserve"><value>Access errors: {0} — sizes may be understated.</value></data>
-  <data name="Results_ShowErrorsButton.Content" xml:space="preserve"><value>Show</value></data>
-  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Access errors</value></data>
-  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Access errors</value></data>
   <data name="Results_ErrorsTruncated.Text" xml:space="preserve"><value>Showing the first 10,000 errors.</value></data>
   <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder tree</value></data>
   <data name="Results_ContentTab.Text" xml:space="preserve"><value>Contents</value></data>
@@ -159,38 +154,25 @@ Details are written to the log: {1}</value></data>
   <data name="Extensions_AverageColumn.Header" xml:space="preserve"><value>Average</value></data>
   <data name="Extensions_None" xml:space="preserve"><value>(no extension)</value></data>
   <data name="Start_PathHint.Text" xml:space="preserve"><value>A full path, for example D:\Work or \\server\share.</value></data>
-  <data name="Results_FoldersTitle.Text" xml:space="preserve"><value>Folders</value></data>
-  <data name="Results_TreeHide.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Hide the folder tree</value></data>
-  <data name="Results_TreeHide.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Hide the folder tree</value></data>
-  <data name="Results_TreeShow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show the folder tree</value></data>
-  <data name="Results_TreeShow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show the folder tree</value></data>
-  <data name="Results_VolumeSpaceFormat" xml:space="preserve"><value>used {0} of {1} · free {2}</value></data>
   <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Disks</value></data>
   <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Disks</value></data>
   <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Analysis</value></data>
   <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Analysis</value></data>
   <data name="Command_Browse.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Analyze folder… (Ctrl+O)</value></data>
   <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Analyze folder</value></data>
-  <data name="Command_BrowseText.Text" xml:space="preserve"><value>Analyze folder…</value></data>
   <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Rescan (F5)</value></data>
   <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rescan</value></data>
-  <data name="Command_RescanText.Text" xml:space="preserve"><value>Rescan</value></data>
   <data name="Command_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Open (Enter)</value></data>
   <data name="Command_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Open</value></data>
-  <data name="Command_OpenText.Text" xml:space="preserve"><value>Open</value></data>
   <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Show in File Explorer (Ctrl+E)</value></data>
   <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show in File Explorer</value></data>
-  <data name="Command_ShowInExplorerText.Text" xml:space="preserve"><value>Show in File Explorer</value></data>
   <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copy path (Ctrl+Shift+C)</value></data>
   <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copy path</value></data>
-  <data name="Command_CopyPathText.Text" xml:space="preserve"><value>Copy path</value></data>
   <data name="Command_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Properties (Alt+Enter)</value></data>
   <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Properties</value></data>
-  <data name="Command_PropertiesText.Text" xml:space="preserve"><value>Properties</value></data>
-  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Delete to the Recycle Bin (Del)</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>To Recycle Bin (Del)</value></data>
   <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>To Recycle Bin</value></data>
-  <data name="Command_DeleteText.Text" xml:space="preserve"><value>To Recycle Bin</value></data>
-  <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Color:</value></data>
+  <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Color</value></data>
   <data name="Chart_SchemeBranch.Content" xml:space="preserve"><value>Folders</value></data>
   <data name="Chart_SchemeType.Content" xml:space="preserve"><value>Types</value></data>
   <data name="Chart_SchemeAge.Content" xml:space="preserve"><value>Age</value></data>
@@ -205,4 +187,19 @@ Details are written to the log: {1}</value></data>
   <data name="Status_Selected" xml:space="preserve"><value>Selected</value></data>
   <data name="Delete_VolumeHint" xml:space="preserve"><value>The volume is unavailable: reconnect it and rescan.</value></data>
   <data name="Delete_RunningHint" xml:space="preserve"><value>A deletion is already running.</value></data>
+  <data name="Window_TitleFormat" xml:space="preserve"><value>{0} — FreeSpaceManager</value></data>
+  <data name="Tree_Hide" xml:space="preserve"><value>Hide the folder tree</value></data>
+  <data name="Tree_Show" xml:space="preserve"><value>Show the folder tree</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>More commands</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>More commands</value></data>
+  <data name="Menu_Browse.Text" xml:space="preserve"><value>Analyze folder…</value></data>
+  <data name="Menu_Browse.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+O</value></data>
+  <data name="Menu_Rescan.Text" xml:space="preserve"><value>Rescan</value></data>
+  <data name="Menu_Rescan.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>F5</value></data>
+  <data name="Chart_VolumeUsedLabel.Text" xml:space="preserve"><value>Used</value></data>
+  <data name="Chart_VolumeFreeLabel.Text" xml:space="preserve"><value>Free</value></data>
+  <data name="Chart_VolumeTotalLabel.Text" xml:space="preserve"><value>Total</value></data>
+  <data name="Results_InaccessibleFormat" xml:space="preserve"><value>{0} inaccessible</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Sizes may be understated</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Sizes may be understated</value></data>
 </root>
