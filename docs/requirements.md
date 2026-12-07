@@ -40,7 +40,7 @@ Directory traversal by batch-reading entries without opening files for data acce
 - AC3: Review: the scanner never opens files with data access (see AGENTS "Hard prohibitions").
 
 ### FR-SCAN-05 Inaccessible folders (P1)
-Access denied / sharing violation do not abort the scan. The node is marked `Incomplete`, an error counter is kept, the error list is available from the status bar.
+Access denied / sharing violation do not abort the scan. The node is marked `Incomplete`, an error counter is kept, the error list is available from the status bar ("⚠ N inaccessible"; no InfoBar — UX-05).
 - AC1: A scan of `C:\` without admin completes; `System Volume Information` is marked inaccessible.
 
 ### FR-SCAN-06 Reparse points (P1)
@@ -197,7 +197,7 @@ Full paths of the selected items, one path per line.
 ### FR-ACT-13 Drag into "Deferred" — excluded (ADR-017)
 
 ### FR-ACT-06 Deletion to the Recycle Bin as in File Explorer (P1)
-The "To Recycle Bin" command (command bar, context menu, Del — UX-08) → the objects go to the Windows Recycle Bin exactly as from File Explorer (ADR-017): the confirmation, progress, "file in use" and "Delete permanently?" windows are Windows windows; the app has no own list of forbidden paths. Only when the Windows delete confirmation is off, the app asks itself (ADR-019). The scan root itself cannot be deleted (the button is unavailable with a hint). During the operation the other actions and F5 are unavailable. How exactly — ARC-11.
+The "To Recycle Bin" command (title bar, context menu, Del — UX-08) → the objects go to the Windows Recycle Bin exactly as from File Explorer (ADR-017): the confirmation, progress, "file in use" and "Delete permanently?" windows are Windows windows; the app has no own list of forbidden paths. Only when the Windows delete confirmation is off, the app asks itself (ADR-019). The scan root itself cannot be deleted (the button is unavailable with a hint). During the operation the other actions and F5 are unavailable. How exactly — ARC-11.
 - AC1: Deletion only by an explicit user command; Windows windows are not suppressed (`FOF_NOCONFIRMATION`, `FOF_SILENT`, `FOF_NOERRORUI` are not set — ViewModel tests + `checklists/deletion.md`).
 - AC2: An object Windows did not delete (the user answered "No"/"Skip"/"Cancel", in use, no permission) stays in the model; the others are removed.
 - AC3: An object Windows deleted permanently (the user agreed in the Windows window) is named in the message (ADR-010).
@@ -237,7 +237,7 @@ The settings toggle "Add to File Explorer context menu" registers the item "Anal
 ## FR-SET — Settings and state
 
 ### FR-SET-01 Settings (P1)
-Settings page — a rail page (UX-02, `SettingsCard`), only (owner, 2026-12-07): hard link accounting (FR-SCAN-09); File Explorer context menu (FR-INT-02); open the log folder; "About" (name and version; no exe path, no commands). The size mode and the chart color scheme are switched where they are shown and the last choice is remembered. Not settings — the app follows Windows: theme, language, animations (`UISettings.AnimationsEnabled`); fixed: 5 rings, 1° aggregation threshold, 1000 large files, units as in File Explorer, cloud folders always enumerated.
+Settings page — opened by the gear in the title bar (UX-02, `SettingsCard`), only (owner, 2026-12-07): hard link accounting (FR-SCAN-09); File Explorer context menu (FR-INT-02); open the log folder; "About" (name and version; no exe path, no commands). The size mode and the chart color scheme are switched where they are shown and the last choice is remembered. Not settings — the app follows Windows: theme, language, animations (`UISettings.AnimationsEnabled`); fixed: 5 rings, 1° aggregation threshold, 1000 large files, units as in File Explorer, cloud folders always enumerated.
 Window size/position and panel widths (in DIP) are also saved. At startup, a window that does not fall on any monitor is moved to the primary one.
 
 ### FR-SET-02 Recent paths (P1)
