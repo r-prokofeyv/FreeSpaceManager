@@ -66,6 +66,11 @@
   <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализировать папку</value></data>
   <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Пересканировать (F5)</value></data>
   <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Пересканировать</value></data>
+  <data name="Results_SchemeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Цвета диаграммы</value></data>
+  <data name="Results_SchemeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Цвета диаграммы</value></data>
+  <data name="Chart_SchemeBranch.Text" xml:space="preserve"><value>По веткам</value></data>
+  <data name="Chart_SchemeType.Text" xml:space="preserve"><value>По типу файлов</value></data>
+  <data name="Chart_SchemeAge.Text" xml:space="preserve"><value>По возрасту</value></data>
   <data name="Results_CancelledBar.Title" xml:space="preserve"><value>Скан прерван</value></data>
   <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Данные неполные: показано то, что успели просканировать.</value></data>
   <data name="Results_VolumeUnavailableBar.Title" xml:space="preserve"><value>Том недоступен</value></data>

@@ -27,6 +27,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button x:Uid="Results_HomeButton" AutomationProperties.AutomationId="HomeButton" Command="{x:Bind Main.GoHomeCommand}" Style="{StaticResource SubtleButtonStyle}">
                 <FontIcon FontSize="16" Glyph="&#xE80F;" />
@@ -53,13 +54,42 @@
                 VerticalAlignment="Center"
                 b:BreadcrumbBehaviors.ItemClickCommand="{x:Bind ViewModel.NavigateToBreadcrumbCommand, Mode=OneWay, FallbackValue={x:Null}}"
                 ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay, FallbackValue={x:Null}}" />
-            <Button x:Uid="Results_BrowseButton" AutomationProperties.AutomationId="BrowseButton" Grid.Column="4" Command="{x:Bind Main.BrowseFolderCommand}" Style="{StaticResource SubtleButtonStyle}">
+            <!-- Chart color scheme (FR-VIZ-05, UX-02); not saved until the settings page (I6.1). -->
+            <Button x:Uid="Results_SchemeButton" AutomationProperties.AutomationId="ChartSchemeButton" Grid.Column="4" Style="{StaticResource SubtleButtonStyle}">
+                <FontIcon FontSize="16" Glyph="&#xE790;" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <RadioMenuFlyoutItem
+                            x:Uid="Chart_SchemeBranch"
+                            AutomationProperties.AutomationId="ChartSchemeBranch"
+                            Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                            CommandParameter="Branch"
+                            GroupName="ChartScheme"
+                            IsChecked="{x:Bind ViewModel.Chart.IsBranchScheme, Mode=OneWay, FallbackValue=True}" />
+                        <RadioMenuFlyoutItem
+                            x:Uid="Chart_SchemeType"
+                            AutomationProperties.AutomationId="ChartSchemeType"
+                            Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                            CommandParameter="Type"
+                            GroupName="ChartScheme"
+                            IsChecked="{x:Bind ViewModel.Chart.IsTypeScheme, Mode=OneWay, FallbackValue=False}" />
+                        <RadioMenuFlyoutItem
+                            x:Uid="Chart_SchemeAge"
+                            AutomationProperties.AutomationId="ChartSchemeAge"
+                            Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                            CommandParameter="Age"
+                            GroupName="ChartScheme"
+                            IsChecked="{x:Bind ViewModel.Chart.IsAgeScheme, Mode=OneWay, FallbackValue=False}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+            <Button x:Uid="Results_BrowseButton" AutomationProperties.AutomationId="BrowseButton" Grid.Column="5" Command="{x:Bind Main.BrowseFolderCommand}" Style="{StaticResource SubtleButtonStyle}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="O" Modifiers="Control" />
                 </Button.KeyboardAccelerators>
                 <FontIcon FontSize="16" Glyph="&#xE838;" />
             </Button>
-            <Button x:Uid="Results_RescanButton" AutomationProperties.AutomationId="RescanButton" Grid.Column="5" Command="{x:Bind Main.RescanCommand}" Style="{StaticResource SubtleButtonStyle}">
+            <Button x:Uid="Results_RescanButton" AutomationProperties.AutomationId="RescanButton" Grid.Column="6" Command="{x:Bind Main.RescanCommand}" Style="{StaticResource SubtleButtonStyle}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="F5" />
                 </Button.KeyboardAccelerators>

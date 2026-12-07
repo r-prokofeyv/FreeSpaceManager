@@ -380,12 +380,13 @@ namespace ScanBench
 
             flat.Complete(attributeHardLinks: false);
             var other = OtherMode(tree);
-            foreach (var (label, source, focus, mode) in new[]
+            foreach (var (label, source, focus, mode, colors) in new[]
             {
-                ("root, sorted", tree, tree.Root, tree.SortMode),
-                ("root, other", tree, tree.Root, other),
-                ($"folder ({most:N0} files), sorted", tree, deep, tree.SortMode),
-                ("100,000 small files", flat, flat.Root, flat.SortMode),
+                ("root, sorted", tree, tree.Root, tree.SortMode, false),
+                ("root, other", tree, tree.Root, other, false),
+                ($"folder ({most:N0} files), sorted", tree, deep, tree.SortMode, false),
+                ("100,000 small files", flat, flat.Root, flat.SortMode, false),
+                ("root, sorted, type/age color keys", tree, tree.Root, tree.SortMode, true), // FR-VIZ-05
             })
             {
                 var times = new List<double>();
@@ -393,7 +394,11 @@ namespace ScanBench
                 for (int run = 1; run <= runs; run++)
                 {
                     var stopwatch = Stopwatch.StartNew();
-                    var layout = FreeSpaceManager.Core.Charts.SunburstLayout.Build(source, focus, mode);
+                    var coloring = colors
+                        ? new FreeSpaceManager.Core.Charts.SunburstColoring(
+                            FreeSpaceManager.Core.Categories.FileCategoryClassifier.Default.MapExtensions(source), DateTime.UtcNow.ToFileTimeUtc())
+                        : null;
+                    var layout = FreeSpaceManager.Core.Charts.SunburstLayout.Build(source, focus, mode, coloring: coloring);
                     stopwatch.Stop();
                     times.Add(stopwatch.Elapsed.TotalMilliseconds);
                     segments = layout.Count;
