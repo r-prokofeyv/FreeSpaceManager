@@ -160,18 +160,24 @@
   <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализ</value></data>
   <data name="Command_Browse.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Анализировать папку… (Ctrl+O)</value></data>
   <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализировать папку</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+O</value></data>
   <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Пересканировать (F5)</value></data>
   <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Пересканировать</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>F5</value></data>
   <data name="Command_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Открыть (Enter)</value></data>
   <data name="Command_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Открыть</value></data>
   <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать в Проводнике (Ctrl+E)</value></data>
   <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать в Проводнике</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+E</value></data>
   <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Копировать путь (Ctrl+Shift+C)</value></data>
   <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Копировать путь</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+Shift+C</value></data>
   <data name="Command_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Свойства (Alt+Enter)</value></data>
   <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Свойства</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Alt+Enter</value></data>
   <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>В Корзину (Del)</value></data>
   <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>В Корзину</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Del</value></data>
   <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Цвет</value></data>
   <data name="Chart_SchemeBranch.Content" xml:space="preserve"><value>Папки</value></data>
   <data name="Chart_SchemeType.Content" xml:space="preserve"><value>Типы</value></data>
