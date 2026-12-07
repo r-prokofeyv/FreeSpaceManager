@@ -17,8 +17,8 @@ internal sealed class AppSession : IDisposable
     public const string LargeFilesList = "LargeFilesList";
     public const string ExtensionsList = "ExtensionsList";
 
-    /// <summary>The five buttons of the "Selected" card (UX-02).</summary>
-    public static readonly string[] CardButtons = ["CardOpen", "CardShowInExplorer", "CardCopyPath", "CardProperties", "CardDelete"];
+    /// <summary>The five selection actions of the command bar (UX-02).</summary>
+    public static readonly string[] CommandButtons = ["CommandOpen", "CommandShowInExplorer", "CommandCopyPath", "CommandProperties", "CommandDelete"];
 
     /// <summary>The five items of the object menu of "Contents" (FR-VIZ-08).</summary>
     public static readonly string[] ContentMenuItems = ["ContentMenuOpen", "ContentMenuShowInExplorer", "ContentMenuCopyPath", "ContentMenuDelete", "ContentMenuProperties"];
@@ -32,6 +32,7 @@ internal sealed class AppSession : IDisposable
 
     private readonly string? _ownFolder;
     private readonly Process _process;
+    private readonly string _scanPath;
     private readonly AutomationElement _window;
 
     /// <param name="files">File names; each next file is smaller, so "Contents" shows them in this order.</param>
@@ -52,6 +53,7 @@ internal sealed class AppSession : IDisposable
         RequireUiTests();
         Mouse.UsePhysicalPixels();
         _ownFolder = ownsFolder ? scanPath : null;
+        _scanPath = scanPath;
         _process = Process.Start(new ProcessStartInfo(FindExe(), [scanPath]) { UseShellExecute = false })!;
         try
         {
@@ -79,8 +81,16 @@ internal sealed class AppSession : IDisposable
         }
     }
 
-    /// <summary>Title of the "Selected" card: what the file actions apply to.</summary>
-    public string CardTitle => ById("SelectionTitle").Current.Name;
+    /// <summary>
+    /// What the status bar names as selected, that is, what the file actions apply to (UX-02): the item's name, or the path of
+    /// the scanned folder. The pointer is moved off first: the status bar names what is under it otherwise.
+    /// </summary>
+    public string SelectedName()
+    {
+        PointAtChartCorner();
+        string path = ById("StatusName").Current.Name;
+        return path == _scanPath ? path : Path.GetFileName(path);
+    }
 
     /// <summary>Chart center (UX-06): the current folder, its size and file count.</summary>
     public string FocusName => ById("FocusName").Current.Name;
@@ -498,7 +508,7 @@ internal sealed class AppSession : IDisposable
         Settle();
     }
 
-    /// <summary>The pointer to the chart's empty corner: no hover, so the card shows the selection (UX-02).</summary>
+    /// <summary>The pointer to the chart's empty corner: no hover, so the status bar shows the selection (UX-02).</summary>
     public void PointAtChartCorner()
     {
         var bounds = ById("SunburstCanvas").Current.BoundingRectangle;
