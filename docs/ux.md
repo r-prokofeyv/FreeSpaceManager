@@ -49,7 +49,7 @@ Volume cards (`ItemsView` + `UniformGridLayout`): letter, label, "used" bar, "X 
 
 **Center:** name (Subtitle), size (Title, monospaced digits), file count (Caption). **Labels:** FR-VIZ-06.
 **Colors:** schemes — FR-VIZ-05. Small-items aggregate — 50% gray + hatching; inaccessible folders — dashed outline; "cloud, not downloaded" (and cloud files) — ☁ before the label and dashes; unaccounted space — dark gray (light `#5A5A5A`, dark `#484848`) with ⓘ before the label; a mark alone where the name does not fit. Selected file — a 3 DIP outline in the text color with a 1 DIP background line just inside it (visible on any fill).
-**High Contrast** (owner, 2026-12-07): segments in the window color with an outline in the text color (folders 2 DIP, files 1 DIP), labels and "N small items" hatching in the text color; cloud and unaccounted — dashes in the inactive-text color + mark; hover and selection — outlines in the system selection color (the approved proposal had a selection-color fill: it would cover the label drawn in the cached scene — awaiting the owner, I5.4). Turning it on or off redraws without a restart.
+**High Contrast** (owner, 2026-12-07): segments in the window color with an outline in the text color (folders 2 DIP, files 1 DIP), labels and "N small items" hatching in the text color; cloud and unaccounted — dashes in the inactive-text color + mark; hover and selection — outlines in the system selection color (not a fill: it would cover the label drawn in the cached scene). Turning it on or off redraws without a restart.
 
 ## UX-07 Details pane
 - **Contents** (`ListView`, three-tier row): icon (folder/file/cloud/link/lock), name; size, %; share bar, files, date. Sorting — buttons above the list. Multi-selection.
