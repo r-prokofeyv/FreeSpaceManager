@@ -2,7 +2,7 @@ using FreeSpaceManager.Core.Model;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
-/// <summary>What a click on the chart does outside it (FR-VIZ-04, FR-VIZ-02): implemented by <see cref="ResultsViewModel"/>.</summary>
+/// <summary>What a click or a key on the chart does outside it (FR-VIZ-04, FR-VIZ-02, UX-09): implemented by <see cref="ResultsViewModel"/>.</summary>
 internal interface IChartHost
 {
     /// <summary>A folder segment: it becomes the focus.</summary>
@@ -11,9 +11,15 @@ internal interface IChartHost
     /// <summary>The center: one level up.</summary>
     void GoUp();
 
-    /// <summary>A file segment was selected: the chart becomes the active pane (UX-06).</summary>
+    /// <summary>
+    /// The chart selection changed (a file click, a right click, keys): the chart becomes the active pane, its selection — or
+    /// the focus if there is none — is the target of the actions (UX-06).
+    /// </summary>
     void ChartSelectionChanged();
 
     /// <summary>An "N small items" segment of <paramref name="folder"/>: "Contents" shows only those items.</summary>
     void ShowSmallItems(NodeId folder);
+
+    /// <summary>Open a file (Enter, double click; FR-ACT-01, ADR-018 — with the cloud warning).</summary>
+    Task OpenAsync(NodeId id);
 }

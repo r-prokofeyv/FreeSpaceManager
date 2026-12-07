@@ -1,51 +1,19 @@
+using static FreeSpaceManager.App.UiTests.ChartFixture;
+
 namespace FreeSpaceManager.App.UiTests;
 
 /// <summary>
 /// Clicks on the sunburst with the real mouse (I5.3, FR-VIZ-04, UX-06): into a folder, up through the center, a double click,
-/// a file. Everything lives in <c>%TEMP%\FsmCheck-&lt;GUID&gt;</c>.
-/// Layout of the scanned folder: "A" 50% (its only child — folder "A1"), "B" 33%, a file 17% → ring 1: A [0°, 180°),
-/// B [180°, 300°), the file [300°, 360°).
+/// a file. The scanned folder — <see cref="ChartFixture"/>.
 /// </summary>
 [TestClass]
 public sealed class ChartClickTests
 {
-    private const string A = "A";
-    private const string A1 = "A1";
-    private const string B = "B";
-    private static readonly TimeSpan FocusTimeout = TimeSpan.FromSeconds(10);
-
-    private static (TestFolder Folder, string File) CreateFolder()
-    {
-        var folder = TestFolder.InTemp();
-        folder.AddFolder(A);
-        folder.AddFolder(Path.Combine(A, A1));
-        folder.AddFile(Path.Combine(A, A1, TestFolder.NewName()), 300_000);
-        folder.AddFolder(B);
-        folder.AddFile(Path.Combine(B, TestFolder.NewName()), 200_000);
-        string file = Path.GetFileName(folder.AddFile(TestFolder.NewName(), 100_000));
-        return (folder, file);
-    }
-
-    /// <summary>Scans <paramref name="folder"/> and waits for the rings.</summary>
-    private static AppSession ScanDrawn(TestFolder folder)
-    {
-        var app = AppSession.Scan(folder.LocalPath);
-        try
-        {
-            return AppSession.WaitFor(() => app.IsChartDrawn() ? app : null, "chart drawn after the scan");
-        }
-        catch
-        {
-            app.Dispose(); // the caller never gets it
-            throw;
-        }
-    }
-
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-04")]
     public void FolderClick_ZoomsIn_CenterClick_GoesUp_ChartStaysDrawn()
     {
-        var (folder, _) = CreateFolder();
+        var (folder, _, _) = CreateFolder();
         using (folder)
         {
             using var app = ScanDrawn(folder);
@@ -64,7 +32,7 @@ public sealed class ChartClickTests
     [TestProperty("Requirement", "FR-VIZ-04")]
     public void DoubleClickOnFolder_GoesOneLevelOnly()
     {
-        var (folder, _) = CreateFolder();
+        var (folder, _, _) = CreateFolder();
         using (folder)
         {
             using var app = ScanDrawn(folder);
@@ -95,7 +63,7 @@ public sealed class ChartClickTests
     [TestProperty("Requirement", "FR-VIZ-04")]
     public void FileClick_SelectsIt_FocusStays()
     {
-        var (folder, file) = CreateFolder();
+        var (folder, file, _) = CreateFolder();
         using (folder)
         {
             using var app = ScanDrawn(folder);

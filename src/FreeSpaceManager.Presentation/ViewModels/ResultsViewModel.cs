@@ -182,12 +182,14 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         }
     }
 
-    /// <summary>A file was clicked on the chart: the chart is the active pane, the file is the selection (FR-VIZ-04, UX-06).</summary>
+    /// <summary>The chart selection changed: the chart is the active pane, its selection the target (FR-VIZ-04, UX-06).</summary>
     void IChartHost.ChartSelectionChanged()
     {
         ActivePane = ActivePane.Chart;
         UpdateSelection();
     }
+
+    Task IChartHost.OpenAsync(NodeId id) => Actions.OpenNodeAsync(id);
 
     /// <summary>
     /// "N small items" of <paramref name="folder"/> were clicked (FR-VIZ-02): an aggregate deeper than ring 1 first makes its

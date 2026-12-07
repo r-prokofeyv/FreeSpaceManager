@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using FreeSpaceManager.Core.Categories;
+using FreeSpaceManager.Core.Charts;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Volumes;
@@ -251,6 +252,22 @@ internal static class ResultsTestHelpers
 
     /// <summary>Index of the chart segment of the node at <paramref name="relative"/> (-1 — not drawn).</summary>
     public static int IndexOf(ResultsViewModel r, string relative) => r.Chart.Layout.IndexOf(Trees.Find(r.Tree, relative));
+
+    /// <summary>The "N small items" segment of <paramref name="parent"/> in the current layout.</summary>
+    public static int SmallItemsOf(ResultsViewModel r, string parent)
+    {
+        var id = parent.Length == 0 ? r.Tree.Root : Trees.Find(r.Tree, parent);
+        var segments = r.Chart.Layout.Segments;
+        for (int i = 0; i < segments.Length; i++)
+        {
+            if (segments[i].Kind == SegmentKind.SmallItems && segments[i].Parent == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 }
 
 internal static class Trees
@@ -343,10 +360,13 @@ internal sealed class FakeShell : FreeSpaceManager.Core.Shell.IShellService
 
     public FreeSpaceManager.Core.Shell.ShellOutcome Outcome { get; set; } = FreeSpaceManager.Core.Shell.ShellOutcome.Success;
 
+    /// <summary>Set to keep "Open" pending until the test completes it.</summary>
+    public TaskCompletionSource<FreeSpaceManager.Core.Shell.ShellOutcome>? PendingOpen { get; set; }
+
     public Task<FreeSpaceManager.Core.Shell.ShellOutcome> OpenAsync(string path, CancellationToken cancellationToken)
     {
         Opened.Add(path);
-        return Task.FromResult(Outcome);
+        return PendingOpen?.Task ?? Task.FromResult(Outcome);
     }
 
     public Task<FreeSpaceManager.Core.Shell.ShellOutcome> ShowInExplorerAsync(FreeSpaceManager.Core.Shell.ExplorerSelection selection, CancellationToken cancellationToken)

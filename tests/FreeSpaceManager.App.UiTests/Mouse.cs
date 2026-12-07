@@ -19,6 +19,9 @@ internal static partial class Mouse
     public const byte Control = 0x11;
     public const byte Escape = 0x1B;
     public const byte Shift = 0x10;
+    public const byte Left = 0x25;
+    public const byte Up = 0x26;
+    public const byte Right = 0x27;
     public const byte Down = 0x28;
     public const byte F10 = 0x79;
     public const byte Delete = 0x2E;
@@ -61,7 +64,7 @@ internal static partial class Mouse
         KeyRelease(key);
     }
 
-    private static uint Extended(byte key) => key is Delete or Down ? ExtendedKey : 0;
+    private static uint Extended(byte key) => key is Delete or Left or Up or Right or Down ? ExtendedKey : 0;
 
     private static void Click(uint down, uint up)
     {
