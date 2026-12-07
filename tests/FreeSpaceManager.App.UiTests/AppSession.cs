@@ -17,7 +17,7 @@ internal sealed class AppSession : IDisposable
     public const string LargeFilesList = "LargeFilesList";
     public const string ExtensionsList = "ExtensionsList";
 
-    /// <summary>The five selection actions of the command bar (UX-02).</summary>
+    /// <summary>The five selection actions of the title bar (UX-02).</summary>
     public static readonly string[] CommandButtons = ["CommandOpen", "CommandShowInExplorer", "CommandCopyPath", "CommandProperties", "CommandDelete"];
 
     /// <summary>The five items of the object menu of "Contents" (FR-VIZ-08).</summary>
