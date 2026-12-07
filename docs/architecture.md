@@ -85,7 +85,7 @@ public interface IScanner
 | Entry | Condition | Behavior |
 |---|---|---|
 | Directory | `IsReparseTagNameSurrogate(tag)` (junction, symlink, etc.) | Do not traverse; 0 B leaf, link icon, tooltip with target (P2) |
-| Directory | cloud tag `IO_REPARSE_TAG_CLOUD*` | Traverse (with the "do not expand online-only" setting and `RECALL_ON_DATA_ACCESS` → `IsCloudNotLoaded` leaf) |
+| Directory | cloud tag `IO_REPARSE_TAG_CLOUD*` | Traverse (`ScanOptions.DoNotExpandNotLoadedCloudFolders` → `CloudNotLoaded` leaf exists in code but is not exposed, FR-SET-01) |
 | Directory | other tags | Traverse; tag — to log at Debug |
 | File | any tag | Leaf; sizes from the directory entry (WOF — with refinement, see below; SYMLINK, APPEXECLINK, LX_SYMLINK — as is) |
 | File | `RECALL_ON_DATA_ACCESS` / `RECALL_ON_OPEN` / `OFFLINE` | Never open |
@@ -165,7 +165,7 @@ HKCU\Software\Classes\<base>\shell\FreeSpaceManager
 For a drive, `C:"` arrives → normalized (FR-SCAN-02). Registration/removal — from settings and CLI (FR-INT-01); on language change — re-registration.
 
 ## ARC-14 Settings and language
-Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: `ApplicationLanguages.PrimaryLanguageOverride` is set **on every start before resources load** (not persisted in unpackaged); a change takes effect after restart.
+Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: the Windows display language (resource fallback — en-US); no `PrimaryLanguageOverride`, no language setting (FR-SET-01).
 
 ## ARC-15 Logging and errors
 Serilog → `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-{pid}-.log` (file per process, rolling by day and 5 MB, 10 files; at startup delete those older than 14 days). Level Information; full paths — Debug only. Global handlers `Application.UnhandledException`, `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` → log + `ContentDialog`. Diagnostics: `FSM_UI_LAG_PROBE=1` — UI thread stall detector, `FSM_LOG_DEBUG=1` — Debug level.

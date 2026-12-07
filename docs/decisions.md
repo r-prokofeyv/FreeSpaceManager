@@ -11,7 +11,7 @@
 
 ### ADR-003 Unpackaged self-contained, no MSIX — Accepted
 **Decision:** folder publish with ReadyToRun (ARC-01). Single-file is not used (extraction slows the first start). Native AOT — a P2 experiment.
-**Consequences:** no package identity → no Win11 top-level menu (ADR-005); the language is set on every start (ARC-14).
+**Consequences:** no package identity → no Win11 top-level menu (ADR-005); the language follows Windows (ARC-14).
 
 ### ADR-004 Sunburst and Treemap — own implementation on Win2D — Accepted
 **Context:** there are no ready-made WinUI sunburst/treemap libraries with the needed interactivity; XAML Path is slow; SkiaSharp renders on the CPU. Sunburst conveys depth better (in the Stasko et al., 2000 comparison, users preferred it to treemap — 51 vs 9 **[not verified]**), treemap uses area better.
@@ -58,7 +58,7 @@
 
 ### ADR-014 Traversing reparse points and cloud folders — Accepted
 **Context:** OneDrive directories are themselves reparse points with a cloud tag; enumerating a non-downloaded directory fetches the list of names but not the content.
-**Decision:** skip only directories with name-surrogate tags (`IsReparseTagNameSurrogate`); traverse cloud directories; never open cloud files; setting "Don't expand cloud folders that are not downloaded". Table — ARC-06.
+**Decision:** skip only directories with name-surrogate tags (`IsReparseTagNameSurrogate`); traverse cloud directories; never open cloud files; no setting to skip not-downloaded cloud folders (owner, 2026-12-07). Table — ARC-06.
 
 ### ADR-015 Network volumes in MVP — Accepted
 **Decision:** UNC and network drives in P1 (8 threads, "slow" mark, polling with a timeout). Deletion on them — as in File Explorer: there is no Recycle Bin, Windows asks "Delete permanently?" (ADR-017). The ban covers internet services and telemetry, not SMB to user-selected paths.
