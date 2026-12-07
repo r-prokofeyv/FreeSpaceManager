@@ -5,7 +5,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="AppDisplayName" xml:space="preserve"><value>FreeSpaceManager</value></data>
-  <data name="AppTitleBar.Title" xml:space="preserve"><value>FreeSpaceManager</value></data>
   <data name="ErrorDialogTitle" xml:space="preserve"><value>Непредвиденная ошибка</value></data>
   <data name="ErrorDialogContentFormat" xml:space="preserve"><value>{0}
 
@@ -62,10 +61,6 @@
   <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Данные неполные: показано то, что успели просканировать.</value></data>
   <data name="Results_VolumeUnavailableBar.Title" xml:space="preserve"><value>Том недоступен</value></data>
   <data name="Results_VolumeUnavailableBar.Message" xml:space="preserve"><value>Действия с файлами отключены. Подключите диск и пересканируйте (F5).</value></data>
-  <data name="Results_AccessErrorsFormat" xml:space="preserve"><value>Ошибок доступа: {0} — размеры могут быть занижены.</value></data>
-  <data name="Results_ShowErrorsButton.Content" xml:space="preserve"><value>Показать</value></data>
-  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ошибки доступа</value></data>
-  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ошибки доступа</value></data>
   <data name="Results_ErrorsTruncated.Text" xml:space="preserve"><value>Показаны первые 10 000 ошибок.</value></data>
   <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Дерево папок</value></data>
   <data name="Results_ContentTab.Text" xml:space="preserve"><value>Содержимое</value></data>
@@ -159,38 +154,25 @@
   <data name="Extensions_AverageColumn.Header" xml:space="preserve"><value>Средний</value></data>
   <data name="Extensions_None" xml:space="preserve"><value>(без расширения)</value></data>
   <data name="Start_PathHint.Text" xml:space="preserve"><value>Полный путь, например D:\Work или \\server\share.</value></data>
-  <data name="Results_FoldersTitle.Text" xml:space="preserve"><value>Папки</value></data>
-  <data name="Results_TreeHide.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Скрыть дерево папок</value></data>
-  <data name="Results_TreeHide.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Скрыть дерево папок</value></data>
-  <data name="Results_TreeShow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать дерево папок</value></data>
-  <data name="Results_TreeShow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать дерево папок</value></data>
-  <data name="Results_VolumeSpaceFormat" xml:space="preserve"><value>занято {0} из {1} · свободно {2}</value></data>
   <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Диски</value></data>
   <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Диски</value></data>
   <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Анализ</value></data>
   <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализ</value></data>
   <data name="Command_Browse.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Анализировать папку… (Ctrl+O)</value></data>
   <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Анализировать папку</value></data>
-  <data name="Command_BrowseText.Text" xml:space="preserve"><value>Анализировать папку…</value></data>
   <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Пересканировать (F5)</value></data>
   <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Пересканировать</value></data>
-  <data name="Command_RescanText.Text" xml:space="preserve"><value>Пересканировать</value></data>
   <data name="Command_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Открыть (Enter)</value></data>
   <data name="Command_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Открыть</value></data>
-  <data name="Command_OpenText.Text" xml:space="preserve"><value>Открыть</value></data>
   <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показать в Проводнике (Ctrl+E)</value></data>
   <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показать в Проводнике</value></data>
-  <data name="Command_ShowInExplorerText.Text" xml:space="preserve"><value>Показать в Проводнике</value></data>
   <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Копировать путь (Ctrl+Shift+C)</value></data>
   <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Копировать путь</value></data>
-  <data name="Command_CopyPathText.Text" xml:space="preserve"><value>Копировать путь</value></data>
   <data name="Command_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Свойства (Alt+Enter)</value></data>
   <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Свойства</value></data>
-  <data name="Command_PropertiesText.Text" xml:space="preserve"><value>Свойства</value></data>
-  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Удалить в Корзину (Del)</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>В Корзину (Del)</value></data>
   <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>В Корзину</value></data>
-  <data name="Command_DeleteText.Text" xml:space="preserve"><value>В Корзину</value></data>
-  <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Цвет:</value></data>
+  <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Цвет</value></data>
   <data name="Chart_SchemeBranch.Content" xml:space="preserve"><value>Папки</value></data>
   <data name="Chart_SchemeType.Content" xml:space="preserve"><value>Типы</value></data>
   <data name="Chart_SchemeAge.Content" xml:space="preserve"><value>Возраст</value></data>
@@ -205,4 +187,19 @@
   <data name="Status_Selected" xml:space="preserve"><value>Выделено</value></data>
   <data name="Delete_VolumeHint" xml:space="preserve"><value>Том недоступен: подключите его и пересканируйте.</value></data>
   <data name="Delete_RunningHint" xml:space="preserve"><value>Удаление уже выполняется.</value></data>
+  <data name="Window_TitleFormat" xml:space="preserve"><value>{0} — FreeSpaceManager</value></data>
+  <data name="Tree_Hide" xml:space="preserve"><value>Скрыть дерево папок</value></data>
+  <data name="Tree_Show" xml:space="preserve"><value>Показать дерево папок</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Другие команды</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Другие команды</value></data>
+  <data name="Menu_Browse.Text" xml:space="preserve"><value>Анализировать папку…</value></data>
+  <data name="Menu_Browse.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+O</value></data>
+  <data name="Menu_Rescan.Text" xml:space="preserve"><value>Пересканировать</value></data>
+  <data name="Menu_Rescan.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>F5</value></data>
+  <data name="Chart_VolumeUsedLabel.Text" xml:space="preserve"><value>Занято</value></data>
+  <data name="Chart_VolumeFreeLabel.Text" xml:space="preserve"><value>Свободно</value></data>
+  <data name="Chart_VolumeTotalLabel.Text" xml:space="preserve"><value>Всего</value></data>
+  <data name="Results_InaccessibleFormat" xml:space="preserve"><value>Недоступно: {0}</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Размеры могут быть занижены</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Размеры могут быть занижены</value></data>
 </root>

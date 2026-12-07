@@ -40,13 +40,16 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
         _size = size;
-        VolumeSpaceText = volumeInfo is { Status: VolumeStatus.Ready }
-            ? display.Strings.Format(
-                "Results_VolumeSpaceFormat",
-                display.Size(volumeInfo.UsedBytes),
-                display.Size(volumeInfo.TotalBytes),
-                display.Size(volumeInfo.FreeBytes))
-            : string.Empty;
+        if (volumeInfo is { Status: VolumeStatus.Ready })
+        {
+            HasVolumeSpace = true;
+            VolumeUsedText = display.Size(volumeInfo.UsedBytes);
+            VolumeFreeText = display.Size(volumeInfo.FreeBytes);
+            VolumeTotalText = display.Size(volumeInfo.TotalBytes);
+            VolumeUsedPercent = DisplayFormat.Fraction(volumeInfo.UsedBytes, volumeInfo.TotalBytes) * 100;
+            IsVolumeLowSpace = VolumeItemViewModel.IsLow(volumeInfo);
+        }
+
         Volume = volume ?? VolumeWatch.CreateNone();
         Actions = new SelectionActionsViewModel(() => Tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         var classifier = categories ?? FileCategoryClassifier.Default;
@@ -66,10 +69,8 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
             display.Count(root.FileCount),
             display.Size(root.Allocated),
             DisplayFormat.Elapsed(result.Elapsed, display.Culture));
-        ErrorCountText = display.Count(result.ErrorCount);
-        AccessErrorsMessage = display.Strings.Format("Results_AccessErrorsFormat", display.Count(result.ErrorCount));
+        ErrorsStatusText = display.Strings.Format("Results_InaccessibleFormat", display.Count(result.ErrorCount));
         IsCancelledBarOpen = result.Cancelled;
-        IsAccessErrorsBarOpen = result.ErrorCount > 0;
         Focus = Tree.Root;
         ShowFocus();
     }
@@ -237,10 +238,20 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     [ObservableProperty]
     public partial string FocusFilesText { get; private set; } = string.Empty;
 
-    /// <summary>"used X of Y · free Z" of the scanned volume in the chart header (UX-02); empty — no volume info (UNC).</summary>
-    public string VolumeSpaceText { get; }
+    /// <summary>The scanned path has a volume to show in the chart footer (UX-02); not for UNC or a vanished one.</summary>
+    public bool HasVolumeSpace { get; }
 
-    public bool HasVolumeSpace => VolumeSpaceText.Length > 0;
+    public string VolumeUsedText { get; } = string.Empty;
+
+    public string VolumeFreeText { get; } = string.Empty;
+
+    public string VolumeTotalText { get; } = string.Empty;
+
+    /// <summary>Used, 0…100 (for <c>ProgressBar</c>).</summary>
+    public double VolumeUsedPercent { get; }
+
+    /// <summary>Less than 10% free: the bar takes the critical color (UX-02, as on the start screen).</summary>
+    public bool IsVolumeLowSpace { get; }
 
     /// <summary>Left part of the status bar (UX-02, FR-VIZ-03): what is under the pointer, otherwise the selection.</summary>
     [ObservableProperty]
@@ -295,7 +306,8 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 
     public bool HasErrors { get; }
 
-    public string ErrorCountText { get; }
+    /// <summary>"N inaccessible" of the status bar, the only place for access errors (FR-SCAN-05, UX-05).</summary>
+    public string ErrorsStatusText { get; }
 
     public IReadOnlyList<ScanErrorItem> ErrorItems { get; }
 
@@ -305,12 +317,6 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     /// <summary>"Scan interrupted — data incomplete" (FR-SCAN-03 AC2, UX-05).</summary>
     [ObservableProperty]
     public partial bool IsCancelledBarOpen { get; set; }
-
-    /// <summary>"N access errors — sizes may be understated" (FR-SCAN-05, UX-05).</summary>
-    [ObservableProperty]
-    public partial bool IsAccessErrorsBarOpen { get; set; }
-
-    public string AccessErrorsMessage { get; }
 
     /// <summary>Navigate to a folder (tree, "Contents", breadcrumbs). A nonexistent node is ignored (FR-MODEL-01).</summary>
     public void NavigateTo(NodeId id)

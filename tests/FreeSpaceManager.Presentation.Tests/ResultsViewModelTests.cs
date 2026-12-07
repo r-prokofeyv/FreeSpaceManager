@@ -293,7 +293,6 @@ public sealed class ResultsViewModelTests
         var r = Create();
         Assert.AreEqual("Status_ScanFormat(4|0.98 KB|0:24)", r.StatusText);
         Assert.IsFalse(r.HasErrors);
-        Assert.IsFalse(r.IsAccessErrorsBarOpen);
         Assert.IsFalse(r.Cancelled);
     }
 }

@@ -184,7 +184,7 @@ public sealed class MainViewModelTests
         using var vm = Create();
         await vm.ScanPathAsync(@"D:\Work");
         Assert.IsTrue(vm.Results!.Tree.UnaccountedNode.IsNone);
-        Assert.IsTrue(vm.Results.HasVolumeSpace); // the chart header (UX-02)
+        Assert.IsTrue(vm.Results.HasVolumeSpace); // the chart footer (UX-02)
         Assert.AreEqual(1, _volumes.InfoCalls);
     }
 
@@ -200,7 +200,7 @@ public sealed class MainViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-05")]
-    public async Task AccessErrors_ShowInfoBarAndList()
+    public async Task AccessErrors_StatusBarCountAndList_NoInfoBar()
     {
         _scanner.Handler = (t, _, _) => Task.FromResult(Trees.Result(
             Trees.Sample(t.Path),
@@ -210,14 +210,32 @@ public sealed class MainViewModelTests
 
         var r = vm.Results!;
         Assert.IsTrue(r.HasErrors);
-        Assert.IsTrue(r.IsAccessErrorsBarOpen);
-        Assert.AreEqual("Results_AccessErrorsFormat(2)", r.AccessErrorsMessage);
-        Assert.AreEqual("2", r.ErrorCountText);
+        Assert.AreEqual("Results_InaccessibleFormat(2)", r.ErrorsStatusText);
         Assert.HasCount(2, r.ErrorItems);
         Assert.AreEqual("Win32_AccessDenied", r.ErrorItems[0].Message);
         Assert.AreEqual("Win32_OtherFormat(1234)", r.ErrorItems[1].Message);
         Assert.IsFalse(r.ErrorListTruncated);
         Assert.IsFalse(r.IsCancelledBarOpen);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "UX-02")]
+    public async Task WindowTitle_NamesTheScanRoot_OnlyWhileTheResultIsShown()
+    {
+        using var vm = Create();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.AreEqual("AppDisplayName", vm.WindowTitle);
+
+        await vm.ScanPathAsync(@"D:\Work");
+        Assert.AreEqual(@"Window_TitleFormat(D:\Work)", vm.WindowTitle);
+        Assert.Contains(nameof(MainViewModel.WindowTitle), changed);
+
+        vm.GoHome();
+        Assert.AreEqual("AppDisplayName", vm.WindowTitle);
+
+        vm.ShowAnalysis();
+        Assert.AreEqual(@"Window_TitleFormat(D:\Work)", vm.WindowTitle);
     }
 
     [TestMethod]

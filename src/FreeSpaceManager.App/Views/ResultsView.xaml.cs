@@ -4,12 +4,10 @@ using FreeSpaceManager.Presentation.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-using Windows.Foundation;
-
 namespace FreeSpaceManager.App.Views;
 
 /// <summary>
-/// Result screen. Code-behind is only visual layout logic (pane widths and collapsing, command labels);
+/// Result screen. Code-behind is only visual layout logic (pane widths and collapsing);
 /// behavior lives in <see cref="ResultsViewModel"/>.
 /// </summary>
 public sealed partial class ResultsView : UserControl
@@ -62,33 +60,9 @@ public sealed partial class ResultsView : UserControl
         }
     }
 
-    /// <summary>Command bar labels hide when they do not fit; icons, names and tooltips stay (UX-02).</summary>
-    private void OnCommandBarSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) < 0.5)
-        {
-            return;
-        }
-
-        SetCommandLabels(Visibility.Visible);
-        CommandPanel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var chrome = CommandCard.Padding.Left + CommandCard.Padding.Right + CommandCard.BorderThickness.Left + CommandCard.BorderThickness.Right;
-        if (CommandPanel.DesiredSize.Width > e.NewSize.Width - chrome)
-        {
-            SetCommandLabels(Visibility.Collapsed);
-        }
-    }
-
-    private void SetCommandLabels(Visibility visibility)
-    {
-        foreach (var label in (TextBlock[])[BrowseLabel, RescanLabel, OpenLabel, ShowInExplorerLabel, CopyPathLabel, PropertiesLabel, DeleteLabel])
-        {
-            label.Visibility = visibility;
-        }
-    }
-
-    /// <summary>Collapsible Folders pane (UX-02); while hidden, the chart header has the button that brings it back.</summary>
-    private void OnToggleTreePane(object sender, RoutedEventArgs e)
+    /// <summary>Hides or shows the Folders card (UX-02, the title bar button).</summary>
+    /// <returns>Whether the card is shown now.</returns>
+    public bool ToggleTreePane()
     {
         var hide = TreeColumn.Width.Value > 0;
         if (hide)
@@ -99,6 +73,6 @@ public sealed partial class ResultsView : UserControl
         TreeColumn.Width = new GridLength(hide ? 0 : _treeWidthBeforeCollapse);
         FoldersCard.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
         TreeSplitter.Visibility = FoldersCard.Visibility;
-        TreeShowButton.Visibility = hide ? Visibility.Visible : Visibility.Collapsed;
+        return !hide;
     }
 }

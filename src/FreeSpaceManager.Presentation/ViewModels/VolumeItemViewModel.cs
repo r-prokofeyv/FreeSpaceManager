@@ -107,7 +107,7 @@ public sealed partial class VolumeItemViewModel : ObservableObject
                 FileSystem = info.FileSystem ?? string.Empty;
                 UsedPercent = DisplayFormat.Fraction(info.UsedBytes, info.TotalBytes) * 100;
                 FreeText = _display.Strings.Format("Volume_FreeFormat", _display.Size(info.FreeBytes), _display.Size(info.TotalBytes));
-                IsLowSpace = info.TotalBytes > 0 && info.FreeBytes < info.TotalBytes / 10.0;
+                IsLowSpace = IsLow(info);
                 State = VolumeCardState.Ready;
                 break;
             case VolumeStatus.Timeout:
@@ -118,6 +118,9 @@ public sealed partial class VolumeItemViewModel : ObservableObject
                 break;
         }
     }
+
+    /// <summary>Less than 10% free (UX-03).</summary>
+    internal static bool IsLow(VolumeInfo info) => info.TotalBytes > 0 && info.FreeBytes < info.TotalBytes / 10.0;
 
     internal static string KindFor(DriveKind drive, StorageKind storage, IStringProvider strings) => drive switch
     {

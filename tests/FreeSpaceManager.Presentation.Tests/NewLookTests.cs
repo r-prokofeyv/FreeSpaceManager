@@ -22,17 +22,31 @@ public sealed class NewLookTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-01")]
-    public async Task VolumeSpace_UsedTotalFree_HiddenWithoutVolumeInfo()
+    public async Task VolumeSpace_UsedFreeTotalColumns_HiddenWithoutVolumeInfo()
     {
         var with = await CreateAsync(FakeVolumeService.Ready(@"D:\", total: 1000, free: 300));
         Assert.IsTrue(with.HasVolumeSpace);
-        Assert.AreEqual("Results_VolumeSpaceFormat(700 B|0.98 KB|300 B)", with.VolumeSpaceText);
+        Assert.AreEqual("700 B", with.VolumeUsedText);
+        Assert.AreEqual("300 B", with.VolumeFreeText);
+        Assert.AreEqual("0.98 KB", with.VolumeTotalText);
+        Assert.AreEqual(70, with.VolumeUsedPercent, 0.001);
+        Assert.IsFalse(with.IsVolumeLowSpace);
 
         var network = await CreateAsync();
         Assert.IsFalse(network.HasVolumeSpace);
 
         var gone = await CreateAsync(VolumeInfo.Unavailable(@"D:\", VolumeStatus.NotReady, 21));
         Assert.IsFalse(gone.HasVolumeSpace);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-VIZ-01")]
+    [DataRow(99L, true)]
+    [DataRow(100L, false)]
+    public async Task VolumeSpace_CriticalUnderTenPercentFree(long free, bool critical)
+    {
+        var r = await CreateAsync(FakeVolumeService.Ready(@"D:\", total: 1000, free: free));
+        Assert.AreEqual(critical, r.IsVolumeLowSpace);
     }
 
     [TestMethod]
