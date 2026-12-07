@@ -67,17 +67,20 @@ public sealed partial class SunburstChart : UserControl
         InitializeComponent();
         SizeChanged += (_, _) => Reset();
         ActualThemeChanged += (_, _) => Reset();
-        Loaded += (_, _) => _accessibility.HighContrastChanged += OnHighContrastChanged;
+        Loaded += (_, _) => _uiSettings.ColorValuesChanged += OnColorValuesChanged;
         Unloaded += (_, _) =>
         {
-            _accessibility.HighContrastChanged -= OnHighContrastChanged;
+            _uiSettings.ColorValuesChanged -= OnColorValuesChanged;
             StopTransition();
             DropScene();
         };
     }
 
-    /// <summary>High Contrast turned on or off, or another contrast theme (UX-06): redraw with the new colors, no restart.</summary>
-    private void OnHighContrastChanged(AccessibilitySettings sender, object args) => DispatcherQueue.TryEnqueue(Reset);
+    /// <summary>
+    /// System colors changed — High Contrast turned on or off, another contrast theme (UX-06): redraw with the new colors, no
+    /// restart. Raised off the UI thread. (<c>AccessibilitySettings.HighContrastChanged</c> fails to subscribe in a desktop app.)
+    /// </summary>
+    private void OnColorValuesChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(Reset);
 
     /// <summary>Light or dark palette (FR-VIZ-05), or one from the system High Contrast colors (UX-06).</summary>
     private ChartPalette CurrentPalette()
