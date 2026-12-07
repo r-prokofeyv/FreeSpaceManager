@@ -183,7 +183,7 @@ public sealed partial class ChartViewModel : ObservableObject
 
     /// <summary>
     /// An arrow key (UX-09): the selection moves along the ring, to the parent or to the first child; with nothing selected
-    /// ←, → or ↓ selects ring 1's first segment. Narrator announces the new selection (FR-VIZ-07). A move drops the pointer
+    /// ←, → or ↓ selects ring 1's first segment; Narrator announces it (<see cref="Announced"/>). A move drops the pointer
     /// hover, so the card names what the actions now apply to, not what the resting pointer is over. Returns whether it moved.
     /// </summary>
     public bool Move(ChartMove direction)
@@ -207,10 +207,6 @@ public sealed partial class ChartViewModel : ObservableObject
 
         ClearHover();
         Select(next, _host);
-        string text = next == SunburstHitTest.Center
-            ? Announcement(DescribeCenter(Layout).Title, Layout.FocusSize)
-            : Announcement(Label(Layout[next]), Layout[next].Size);
-        Announced?.Invoke(this, new ChartAnnouncementEventArgs(text));
         return true;
     }
 
@@ -223,15 +219,28 @@ public sealed partial class ChartViewModel : ObservableObject
         _ => SunburstHitTest.None,
     };
 
-    /// <summary>Narrator text for a keyboard selection (FR-VIZ-07): "name, size"; raised on the UI thread.</summary>
+    /// <summary>
+    /// Narrator text when the user changes the chart selection — a click, a right click or keys (FR-VIZ-07): "name, size";
+    /// raised on the UI thread. Not raised when another pane or a focus change clears the selection.
+    /// </summary>
     public event EventHandler<ChartAnnouncementEventArgs>? Announced;
 
     private string Announcement(string name, long size) => _display.Strings.Format("Chart_AnnouncementFormat", name, _display.Size(size));
 
+    /// <summary>Selects segment <paramref name="index"/> (<see cref="SunburstHitTest.Center"/> — the focus) and announces it if it changed.</summary>
     private void Select(int index, IChartHost host)
     {
-        SelectedNode = index >= 0 ? Layout[index].Node : NodeId.None;
+        var node = index >= 0 ? Layout[index].Node : NodeId.None;
+        bool changed = node != SelectedNode;
+        SelectedNode = node;
         host.ChartSelectionChanged();
+        if (changed)
+        {
+            string text = index >= 0
+                ? Announcement(Label(Layout[index]), Layout[index].Size)
+                : Announcement(DescribeCenter(Layout).Title, Layout.FocusSize);
+            Announced?.Invoke(this, new ChartAnnouncementEventArgs(text));
+        }
     }
 
     /// <summary>
