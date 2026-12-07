@@ -49,11 +49,11 @@ Windows itself asks "Delete permanently?" (ADR-017).
 
 ---
 
-### 🔄 I4 Details panel
+### ✅ I4 Details panel — done (confirmed 2026-12-07)
 Why this stage: answer the question "which files exactly take up the space" without walking folders by hand.
 
 #### ✅ I4.1 Large files — done (confirmed 2026-12-06)
-- What: the 1000 largest files inside the current folder — sorting, "at least N MB" filter, multi-row selection; deletion is also possible from here (I3). No name search; the "Type" column shows the extension until I4.2; the number 1000 becomes a setting with the settings window; a file with hard links is listed once (owner decisions 2026-12-04).
+- What: the 1000 largest files inside the current folder — sorting, "at least N MB" filter, multi-row selection; deletion is also possible from here (I3). No name search; the "Type" column shows the extension until I4.2; a file with hard links is listed once (owner decisions 2026-12-04).
 - Why: the largest files often sit deep, and finding them folder by folder takes long.
 - Done when: the list is built in no more than 0.2 s on model L and is recalculated in the background when the folder changes.
 - Where to look: FR-LIST-02, NFR-PERF-06, FR-MODEL-01 (background calculations check `ModelVersion`); ARC-16 (sub-budgets); UX-07 "Large files"; ADR-009 (WinUI.TableView: row models without `required`/`init`); measurement — `tools/ScanBench` (`model L`), `docs/perf.md`.
@@ -71,11 +71,11 @@ Why this stage: answer the question "which files exactly take up the space" with
 - Done when: sums by extension match the sum of the folder's files (tests).
 - Where to look: FR-LIST-04; ARC-10; UX-07 "Extensions".
 
-**Done when (whole stage):** the run "find the 5 largest items and delete one" fits in 30 s: stopwatch, 3 runs on `C:\` after a scan (VIS-04, goal G1); repeat with the diagram — I5.
+**Done when (whole stage):** items I4.1–I4.3 confirmed; the timed run of VIS-04 G1 was dropped by the owner (2026-12-07).
 
 ---
 
-### 🔄 I5 Sunburst diagram — the key feature
+### ✅ I5 Sunburst diagram — the key feature — done (confirmed 2026-12-07)
 Why this stage: see at once and visually where the "heavy" stuff is on the drive.
 
 #### ✅ I5.1 Diagram — done (confirmed 2026-12-06)
@@ -97,14 +97,14 @@ Why this stage: see at once and visually where the "heavy" stuff is on the drive
 - Done when: a double click does not "skip" two levels; animation is disabled if it is turned off in Windows.
 - Where to look: FR-VIZ-04 (no history — it is in I7), FR-VIZ-02 (click on an aggregate); ARC-09 (animation); UX-06.
 
-#### I5.4 Colors
+#### ✅ I5.4 Colors — done (confirmed 2026-12-07)
 - What: coloring by branch (a palette distinguishable with color vision deficiencies), by file type (from I4) and by age; light, dark and high-contrast themes.
 - Why: tell branches and file types apart at first glance.
 - From the owner: approve the colors.
 - Done when: colors approved; marks ☁ (cloud, not downloaded) and ⓘ (unaccounted space) drawn on the chart (UX-06); in the high-contrast theme — system colors and outlines.
 - Where to look: FR-VIZ-05, NFR-UX-01; ARC-10 (category colors); UX-06 "Colors". From design: exact palettes (Okabe-Ito by branch, category colors, age scale) for the light and dark theme, contrast check and color-blindness simulation.
 
-#### 🔄 I5.5 Menu and keyboard
+#### ✅ I5.5 Menu and keyboard — done (confirmed 2026-12-07)
 - What: right-click on a sector — the same actions as in I3; arrow-key navigation; Narrator announces the selected sector; double-click on a file — open (UX-06). A folder can be selected (right click, keys) without becoming the focus (owner, 2026-12-07).
 - Why: everything is available without a mouse too.
 - Done when: all menu actions work from the diagram; Narrator reads the name and size.
@@ -115,11 +115,17 @@ Why this stage: see at once and visually where the "heavy" stuff is on the drive
 ### I6 Settings, languages, File Explorer, release
 Why this stage: bring the program to the "copy the folder — use it" state.
 
+#### I6.0 New look
+- What: the layout and visual language approved by the owner 2026-12-07 — Mica with layered cards, rail (Disks, Analysis, Settings), one-row command bar with the selection actions, Folders | Details | Chart, the chart's header (navigation, breadcrumbs, volume space) and footer (color scheme, size mode), status bar with hover and selection details; the "Under cursor / Selection" card removed; start screen with one folder field ("Browse…" inside, "Analyze" after it) and recent paths; share bars in the segment color.
+- Why: the app looked like a rough draft; one place per thing, the panes in the order they depend on each other.
+- Done when: the main and start screens match UX-02/UX-03 in light, dark and High Contrast; nothing the card offered is lost (its text — status bar, its buttons — command bar, Delete hint for Narrator); UI tests and their AutomationIds moved from the card to the command bar and pass; going to Disks keeps the last result, which is released when the next scan starts — never two trees in memory (NFR-PERF-02); `checklists/deletion.md` 9a, `file-actions.md` 8, 10 and `scan-and-navigation.md` 15 re-checked.
+- Where to look: UX-01, UX-02, UX-03, UX-06, UX-07, UX-08; FR-VIZ-03, FR-VIZ-05, FR-LIST-01, FR-LIST-05, FR-ACT-06, NFR-UX-01; mock — link in UX-02; code `src/FreeSpaceManager.App/Views/` (`MainWindow`, `ResultsView`, `StartView`), `tests/FreeSpaceManager.App.UiTests`.
+
 #### I6.1 Settings page
-- What: theme, language, number of rings and colors, animations, units (as in File Explorer or decimal), hard links accounting, "do not expand cloud folders not downloaded", "About" (version, path, menu removal command), open the logs folder.
-- Why: tailor the program to yourself.
+- What: a short rail page (owner, 2026-12-07; after I6.0) — hard links accounting, "About" (name and version), open the logs folder; the File Explorer menu switch comes with I6.4. The last size mode and chart color scheme are remembered.
+- Why: the few choices that change the numbers or the system, plus diagnostics.
 - Done when: settings are saved; a corrupted file does not break startup; several program windows do not corrupt the settings.
-- Where to look: FR-SET-01, FR-SET-03, FR-SCAN-07 (cloud folders), FR-SCAN-09 (link accounting), NFR-REL-04, NFR-BUILD-01 (version); ARC-14; UX-10 (units); ADR-007, ADR-012; code `src/FreeSpaceManager.Core/Settings/`.
+- Where to look: FR-SET-01, FR-SET-03, FR-SCAN-09 (link accounting), NFR-REL-04, NFR-BUILD-01 (version); ADR-007, ADR-012; code `src/FreeSpaceManager.Core/Settings/`.
 
 #### I6.2 Recent paths
 - What: the last 5 folders on the start screen, non-existent ones grayed out, a "Clear" button.
@@ -128,19 +134,19 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 - Where to look: FR-SET-02; UX-03; ADR-012.
 
 #### I6.3 Languages
-- What: Russian and English with switching (after restart), numbers and dates in the language's format.
+- What: Russian and English by the Windows display language (no own switch — owner, 2026-12-07), numbers and dates in the language's format.
 - Why: the program speaks the user's language.
-- Done when: after switching, all labels are in the selected language.
+- Done when: with either Windows display language, all labels are in that language.
 - Where to look: NFR-L10N-01; ARC-14 (language at startup); UX-10; ADR-003.
 
 #### I6.4 "Analyze disk usage" item in the File Explorer menu
-- What: turned on in settings, only for the current user account; removed with the `--unregister-shell` command; if the program has moved — it offers to update the item.
+- What: a toggle on the Settings page adds and removes it, only for the current user account; its description asks to turn it off before deleting the program folder; `--unregister-shell` for a leftover item (README); if the program has moved — it offers to update the item.
 - Why: start the analysis right from File Explorer.
 - Done when: the item works on a folder, folder background and drive; disappears after being turned off; nothing is written outside the current user's keys.
 - Where to look: FR-INT-01 (`--register-shell`), FR-INT-02; ARC-13 (registry keys — the only ones allowed); ADR-005.
 
 #### I6.5 Narrow window, icon, accessibility
-- What: layout at width < 1000 px, app icon, checks with keyboard, Narrator, in high-contrast and dark theme.
+- What: narrow-window layout (UX-02: < 1150 and < 900 effective px), app icon, checks with keyboard, Narrator, in high-contrast and dark theme.
 - Why: convenient on a small screen and for people with special needs.
 - Done when: Accessibility Insights checks without serious issues.
 - Where to look: NFR-A11Y-01, NFR-UX-01; UX-02 (narrow window), UX-11 (.ico icon 16–256 px, ring diagram).
@@ -200,10 +206,8 @@ Why this stage: make what already works more convenient. No new features.
 The single list; the log and checklists only link here.
 | What | When |
 |---|---|
-| I4 stage check: "find the 5 largest items and delete one" ≤ 30 s, stopwatch, 3 runs on `C:\` after a scan (VIS-04); owner started I5 first (2026-12-06) | during I5 |
 | Manual items in `checklists/file-actions.md` | when convenient |
-| Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator incl. the chart — item 24a, UNC) | before I6 |
-| I5.5 in the app: right-click menu on the chart, arrows, Enter, double click on a file, Narrator on the chart | I5.5 |
+| Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |

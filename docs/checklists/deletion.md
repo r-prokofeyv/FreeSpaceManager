@@ -14,7 +14,7 @@ Automated by `tests/FreeSpaceManager.App.UiTests` (opt-in: build, then `FSM_UI_T
 | 6 | "Cancel" in the Windows progress window (several hundred files) | The numbers match what actually went | ✅ UI test (1500 files), 2026-12-06 |
 | 7 | Scan root selected | "Delete" disabled with the hint "analyze its parent folder" | ✅ UI test (hint — HelpText of the button), 2026-12-06 |
 | 8 | *Optional:* owner's USB drive without a Recycle Bin | Windows asks "Delete permanently?" | ✅ UI test on the owner's drive, 2026-12-06 |
-| 9a | USB drive scanned, then "Safely remove", window active (I3.5) | Within 5 s InfoBar "Volume unavailable"; all 5 card buttons and menu items disabled; Del/Enter/double-click do nothing; tree and lists can be browsed (NFR-REL-03) | ✅ UI test (`subst`), 2026-12-06 |
+| 9a | USB drive scanned, then "Safely remove", window active (I3.5) | Within 5 s InfoBar "Volume unavailable"; all 5 action buttons (now the command bar, UX-02) and menu items disabled; Del/Enter/double-click do nothing; tree and lists can be browsed (NFR-REL-03) | ✅ UI test (`subst`), 2026-12-06 |
 | 9b | Drive removed while the window is minimized/inactive, then return to it | InfoBar at once | ✅ UI test (`subst`), 2026-12-06 |
 | 9c | Drive removed and Del pressed at once (< 5 s) | Nothing deleted, numbers unchanged, InfoBar shown | ✅ UI test (`subst`), 2026-12-06 |
 | 9d | Drive inserted back | InfoBar stays, actions disabled; F5 — a normal rescan, after it everything works | ✅ UI test (`subst`), 2026-12-06 |
