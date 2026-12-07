@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app mark for 16-24 px (UX-11): a thicker ring. Also the title bar icon. See AppIcon.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <circle cx="16" cy="16" r="12" fill="none" stroke="#0072B2" stroke-width="6" />
+  <path d="M 16,4 A 12,12 0 0 1 27.818,18.084" fill="none" stroke="#E69F00" stroke-width="6" />
+  <circle cx="16" cy="16" r="4.5" fill="#0F6CBD" />
+</svg>

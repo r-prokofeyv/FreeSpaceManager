@@ -26,6 +26,7 @@ internal sealed partial class MainWindow : Window
         InitializeComponent();
 
         Title = viewModel.WindowTitle;
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico")); // taskbar and Alt+Tab (UX-11)
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // caption buttons as high as the 48 px bar
