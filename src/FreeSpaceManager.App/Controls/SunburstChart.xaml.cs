@@ -52,7 +52,6 @@ public sealed partial class SunburstChart : UserControl
 
     private readonly int[] _path = new int[SunburstOptions.MaxRings];
     private readonly UISettings _uiSettings = new();
-    private readonly AccessibilitySettings _accessibility = new();
     private Point _pointer;
     private ChartPalette? _palette; // of the current theme or High Contrast colors; dropped by Reset
     private CanvasCommandList? _scene;
@@ -85,27 +84,7 @@ public sealed partial class SunburstChart : UserControl
     private void OnColorValuesChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(Reset);
 
     /// <summary>Light or dark palette (FR-VIZ-05), or one from the system High Contrast colors (UX-06).</summary>
-    private ChartPalette CurrentPalette()
-    {
-        if (_palette is not null)
-        {
-            return _palette;
-        }
-
-        if (!_accessibility.HighContrast)
-        {
-            return _palette = ChartPalette.For(ActualTheme == ElementTheme.Dark);
-        }
-
-        uint System(UIElementType type)
-        {
-            var c = _uiSettings.UIElementColor(type);
-            return ((uint)c.A << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
-        }
-
-        return _palette = ChartPalette.HighContrast(
-            System(UIElementType.Window), System(UIElementType.WindowText), System(UIElementType.GrayText), System(UIElementType.Highlight));
-    }
+    private ChartPalette CurrentPalette() => _palette ??= ChartPalettes.Current(ActualTheme, _uiSettings);
 
     public ChartViewModel? ViewModel
     {
@@ -421,8 +400,7 @@ public sealed partial class SunburstChart : UserControl
 
         var ds = args.DrawingSession;
         ds.DrawImage(_scene);
-        SunburstRenderer.DrawSelection(ds, model.Layout, geometry, palette, model.SelectedIndex);
-        DrawHover(ds, model, geometry, palette);
+        DrawHighlights(ds, model, geometry, palette);
         if (FrameProbe)
         {
             if (rebuilt)
@@ -439,18 +417,22 @@ public sealed partial class SunburstChart : UserControl
         }
     }
 
-    /// <summary>The hovered segment and its path to the center, or the center circle (FR-VIZ-03).</summary>
-    private void DrawHover(CanvasDrawingSession ds, ChartViewModel model, SunburstGeometry geometry, ChartPalette palette)
+    /// <summary>
+    /// Over the replayed scene: the dimming of everything outside the hovered path (FR-VIZ-03, UX-06), then the selection, so
+    /// it stays at full strength, then the hover outlines.
+    /// </summary>
+    private void DrawHighlights(CanvasDrawingSession ds, ChartViewModel model, SunburstGeometry geometry, ChartPalette palette)
     {
-        int hovered = model.HoveredIndex;
-        if (hovered == SunburstHitTest.None)
-        {
-            return;
-        }
-
         var layout = model.Layout;
-        int count = hovered == SunburstHitTest.Center ? 0 : SunburstHighlight.PathToCenter(layout, hovered, _path);
-        SunburstRenderer.DrawHover(ds, layout, geometry, palette, hovered, _path.AsSpan(0, count));
+        int hovered = model.HoveredIndex;
+        int count = hovered < 0 ? 0 : SunburstHighlight.PathToCenter(layout, hovered, _path);
+        var path = _path.AsSpan(0, count);
+        SunburstRenderer.DrawDim(ds, _scene!, layout, geometry, palette, path);
+        SunburstRenderer.DrawSelection(ds, layout, geometry, palette, model.SelectedIndex);
+        if (hovered != SunburstHitTest.None)
+        {
+            SunburstRenderer.DrawHover(ds, layout, geometry, palette, hovered, path);
+        }
     }
 
     private void DrawProbe(CanvasDrawingSession ds, string kind)
