@@ -28,6 +28,10 @@
 
 **I5.5. Menu and keyboard — confirmed 2026-12-07; stage I5 done.** Owner checked in the app: chart right-click menu, arrows, Enter, double click on a file, Narrator (checklist item 24a). Owner decisions (UX-06): a folder can be selected on the chart without becoming the focus; double click on a file opens it. Core `SunburstNavigation`; `ChartViewModel.SelectAt`/`Move`/`ActivateCommand`/`DoubleClickAt`; Narrator "name, size" on every selection change (FR-VIZ-07 P1); chart `ContextFlyout`, `ChartBehaviors`. 723 tests — 692 passed, 31 skipped; UI tests `ChartClickTests`, `ChartMenuKeysTests`, `ContextMenuSelectionTests` 15/15. Not done: Ctrl+click multi-selection on the chart (UX-06), UIA elements per segment (P2-9).
 
+## I6.0 — in progress (awaiting the owner)
+The new look is built on `feat/i6.0-new-look`: rail, command bar, three cards, chart header and footer, status bar, dimming hover, segment colors in the lists, new start screen; "Disks" keeps the result until the next scan. Own rail control (UX-02). Build 0 warnings; 700 tests passed, 32 skipped (UI tests without opt-in, symlinks). The app crashed on start until a style that WinUI does not have was removed — build and unit tests do not catch that.
+Not checked yet: UI tests with `FSM_UI_TESTS=1`, dark and High Contrast, UI thread stalls, chart frame time, memory release after "Disks" and a new scan, the keys of the command bar.
+
 ## Owner decision (2026-12-07): new look
 The owner approved a new layout and visual language (Outlook's design language, not its layout); written into UX-01–UX-03, UX-06–UX-08, FR-VIZ-03, FR-VIZ-05, FR-SCAN-08, FR-LIST-01, FR-LIST-05, FR-ACT-06, FR-INT-02 AC3, FR-SET-01, FR-SET-02, NFR-UX-01 and checklist wording; work — plan I6.0. Kept on purpose, though the mock dropped them: row icons (they carry cloud/link/lock), the tree's share bar (FR-LIST-05; now in the segment color instead of the mock's color squares), the tooltip at the cursor (FR-VIZ-03), the multi-selection total and "nothing selected → the focus folder" in the status bar, the Delete hint for Narrator. `--unregister-shell` moved from "About" to the README and the toggle's description.
 
