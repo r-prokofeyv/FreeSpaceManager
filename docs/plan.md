@@ -203,7 +203,7 @@ The single list; the log and checklists only link here.
 | I4 stage check: "find the 5 largest items and delete one" ≤ 30 s, stopwatch, 3 runs on `C:\` after a scan (VIS-04); owner started I5 first (2026-12-06) | during I5 |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
-| Diagram colors | I5 |
+| I5.4 in the app: the three schemes on light/dark, a High Contrast theme, ☁/ⓘ marks, the selection look | I5.4 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |

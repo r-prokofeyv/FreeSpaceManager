@@ -33,6 +33,12 @@ public sealed class SunburstLayout
     /// <summary>Nothing to show (no focus yet, or the tree was released).</summary>
     public static SunburstLayout Empty { get; } = new(NodeId.None, 0, SizeMode.Allocated, -1, SunburstOptions.Default, [], [0]);
 
+    /// <summary>
+    /// The segments carry the "by type" and "by age" keys (<see cref="SunburstSegment.Category"/>,
+    /// <see cref="SunburstSegment.AgeStep"/>): the layout was built with a <see cref="SunburstColoring"/>.
+    /// </summary>
+    public bool HasColorKeys { get; private init; }
+
     public NodeId Focus { get; }
 
     /// <summary>Focus size in <see cref="Mode"/>; 0 — the center shows "Empty" and there are no rings (FR-MODEL-02).</summary>
@@ -83,8 +89,17 @@ public sealed class SunburstLayout
         return -1;
     }
 
-    /// <summary>Builds the layout of <paramref name="focus"/> (a folder of <paramref name="tree"/>).</summary>
-    public static SunburstLayout Build(FileTree tree, NodeId focus, SizeMode mode, SunburstOptions? options = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Builds the layout of <paramref name="focus"/> (a folder of <paramref name="tree"/>); with <paramref name="coloring"/> —
+    /// also the "by type" and "by age" color keys (FR-VIZ-05: one more pass over the focus subtree).
+    /// </summary>
+    public static SunburstLayout Build(
+        FileTree tree,
+        NodeId focus,
+        SizeMode mode,
+        SunburstOptions? options = null,
+        SunburstColoring? coloring = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(tree);
         var o = (options ?? SunburstOptions.Default).Clamped();
@@ -93,10 +108,10 @@ public sealed class SunburstLayout
         long focusSize = info.Size(mode);
         if (!info.IsDirectory || focusSize <= 0)
         {
-            return new SunburstLayout(focus, Math.Max(0, focusSize), mode, version, o, [], [0]);
+            return new SunburstLayout(focus, Math.Max(0, focusSize), mode, version, o, [], [0]) { HasColorKeys = coloring is not null };
         }
 
-        return new Builder(tree, mode, o, cancellationToken).Run(focus, focusSize, version);
+        return new Builder(tree, mode, o, cancellationToken).Run(focus, focusSize, version, coloring);
     }
 
     /// <summary>
@@ -164,7 +179,7 @@ public sealed class SunburstLayout
         private readonly List<(int Index, long Size)> _large = [];
         private int _branches;
 
-        public SunburstLayout Run(NodeId focus, long focusSize, long version)
+        public SunburstLayout Run(NodeId focus, long focusSize, long version, SunburstColoring? coloring)
         {
             var root = new SunburstSegment(focus, NodeId.None, 0, 0, 360, focusSize, SegmentKind.Folder, -1, 1, NodeTraits.Directory, Name: null);
             List<int> ringStarts = [0];
@@ -180,7 +195,8 @@ public sealed class SunburstLayout
                 ringStarts.Add(_segments.Count);
             }
 
-            return new SunburstLayout(focus, focusSize, mode, version, options, [.. _segments], [.. ringStarts]);
+            coloring?.Apply(tree, _segments, focus.Index, mode, cancellationToken);
+            return new SunburstLayout(focus, focusSize, mode, version, options, [.. _segments], [.. ringStarts]) { HasColorKeys = coloring is not null };
         }
 
         /// <summary>Ring <paramref name="ring"/>: the children of the folders laid out in [<paramref name="parentsStart"/>, <paramref name="parentsEnd"/>).</summary>

@@ -15,9 +15,10 @@ using Windows.UI;
 namespace FreeSpaceManager.App.Controls;
 
 /// <summary>
-/// Draws a <see cref="SunburstLayout"/> into a command list (ARC-09): segments with a 1 DIP gap, "N small items" hatched,
-/// incomplete and not-downloaded cloud folders with a dashed outline (UX-06); segments below 0.3 px along the arc are skipped
-/// (FR-VIZ-02); a label is drawn where it fits (FR-VIZ-06).
+/// Draws a <see cref="SunburstLayout"/> into a command list (ARC-09): segments with a 1 DIP gap in the colors of the scheme
+/// (FR-VIZ-05), "N small items" hatched, incomplete and not-downloaded cloud folders with a dashed outline, a cloud or info
+/// mark before the label (UX-06); High Contrast — every segment outlined in the text color (dashed for the special ones);
+/// segments below 0.3 px along the arc are skipped (FR-VIZ-02); a label is drawn where it fits (FR-VIZ-06).
 /// </summary>
 internal sealed partial class SunburstRenderer : IDisposable
 {
@@ -26,7 +27,11 @@ internal sealed partial class SunburstRenderer : IDisposable
     private const float LabelPadding = 8f;
     private const float LabelFontSize = 12f;
     private const int HatchTile = 8;
-    private const uint Black = 0xFF000000;
+    private const string IconFont = "Segoe Fluent Icons";
+
+    /// <summary>Selection (UX-06): the outer outline width and where the inner background line runs, DIP inside the edge.</summary>
+    private const float SelectionWidth = 3f;
+    private const double SelectionInset = 2.5;
 
     /// <summary>One line of a label: centered on <c>Angle</c>, its vertical center on <c>Radius</c>.</summary>
     private readonly record struct ArcLine(double Angle, double Radius, bool Lower);
@@ -38,12 +43,12 @@ internal sealed partial class SunburstRenderer : IDisposable
     private readonly ChartViewModel _labels;
     private readonly SunburstGeometry _geometry;
     private readonly ChartPalette _palette;
+    private readonly ChartScheme _scheme;
     private readonly float _lineHeight;
     private readonly CanvasCommandList _hatchTile;
     private readonly CanvasImageBrush _hatch;
     private readonly CanvasStrokeStyle _dashes = new() { DashStyle = CanvasDashStyle.Dash };
-    private readonly CanvasSolidColorBrush _blackText; // ChartPalette.TextOn gives only black or white
-    private readonly CanvasSolidColorBrush _whiteText;
+    private readonly Dictionary<uint, CanvasSolidColorBrush> _textBrushes = []; // black, white; High Contrast — the text color
     private readonly GlyphCollector _glyphs = new();
     private readonly CanvasGlyph[] _single = new CanvasGlyph[1];
     private readonly CanvasTextFormat _format = new()
@@ -61,13 +66,12 @@ internal sealed partial class SunburstRenderer : IDisposable
         _labels = labels;
         _geometry = geometry;
         _palette = palette;
+        _scheme = labels.Scheme;
         using (var probe = new CanvasTextLayout(creator, "Ag", _format, 0, 0))
         {
             _lineHeight = (float)probe.LayoutBounds.Height;
         }
 
-        _blackText = new CanvasSolidColorBrush(creator, ToColor(Black));
-        _whiteText = new CanvasSolidColorBrush(creator, ToColor(0xFFFFFFFF));
         _hatchTile = CreateHatchTile(creator, palette);
         _hatch = new CanvasImageBrush(creator, _hatchTile)
         {
@@ -102,8 +106,11 @@ internal sealed partial class SunburstRenderer : IDisposable
 
     public void Dispose()
     {
-        _blackText.Dispose();
-        _whiteText.Dispose();
+        foreach (var brush in _textBrushes.Values)
+        {
+            brush.Dispose();
+        }
+
         _hatch.Dispose();
         _hatchTile.Dispose();
         _dashes.Dispose();
@@ -117,7 +124,7 @@ internal sealed partial class SunburstRenderer : IDisposable
         {
             if (IsVisible(segment.Sweep, _geometry.OuterRadius(segment.Ring), dpiScale))
             {
-                uint fill = _palette.Fill(segment);
+                uint fill = _palette.Fill(segment, _scheme);
                 DrawSegment(ds, segment, fill);
                 DrawLabel(ds, segment, fill);
             }
@@ -128,10 +135,23 @@ internal sealed partial class SunburstRenderer : IDisposable
     {
         using var shape = CreateSegment(_creator, _geometry, segment);
         FillShape(ds, shape, segment, fill);
+    }
 
-        if ((segment.Traits & (NodeTraits.Incomplete | NodeTraits.CloudNotLoaded)) != NodeTraits.None)
+    /// <summary>
+    /// Dashed: incomplete and not-downloaded cloud folders (and unaccounted space in High Contrast); High Contrast — the
+    /// other segments get a solid outline in the text color, 2 DIP for folders, 1 DIP otherwise (UX-06).
+    /// </summary>
+    private void OutlineShape(CanvasDrawingSession ds, CanvasGeometry shape, in SunburstSegment segment)
+    {
+        bool dashed = (segment.Traits & (NodeTraits.Incomplete | NodeTraits.CloudNotLoaded)) != NodeTraits.None
+            || (_palette.IsHighContrast && segment.Kind == SegmentKind.Unaccounted);
+        if (dashed)
         {
-            ds.DrawGeometry(shape, ToColor(_palette.Outline), 1f, _dashes);
+            ds.DrawGeometry(shape, ToColor(_palette.Outline), _palette.IsHighContrast ? 2f : 1f, _dashes);
+        }
+        else if (_palette.IsHighContrast)
+        {
+            ds.DrawGeometry(shape, ToColor(_palette.Text), segment.Kind == SegmentKind.Folder ? 2f : 1f);
         }
     }
 
@@ -171,7 +191,8 @@ internal sealed partial class SunburstRenderer : IDisposable
     }
 
     /// <summary>
-    /// The file selected on the chart (FR-VIZ-04, UX-06): a thick outline over the cached scene. Provisional look — I5.4.
+    /// The file selected on the chart (FR-VIZ-04, UX-06), over the cached scene: a 3 DIP outline in the text color (High
+    /// Contrast — the selection color) and a 1 DIP line of the background just inside it, so it shows on any fill.
     /// </summary>
     public static void DrawSelection(CanvasDrawingSession ds, SunburstLayout layout, SunburstGeometry geometry, ChartPalette palette, int selected)
     {
@@ -180,8 +201,21 @@ internal sealed partial class SunburstRenderer : IDisposable
             return;
         }
 
-        using var shape = CreateSegment(ds, geometry, layout[selected]);
-        ds.DrawGeometry(shape, ToColor(palette.HoverOutline), 3f);
+        ref readonly var segment = ref layout[selected];
+        using (var shape = CreateSegment(ds, geometry, segment))
+        {
+            ds.DrawGeometry(shape, ToColor(palette.Selection), SelectionWidth);
+        }
+
+        var (inner, outer) = DrawnRadii(geometry, segment.Ring);
+        inner += SelectionInset;
+        outer -= SelectionInset;
+        double angle = segment.IsFullCircle ? 0 : SelectionInset / inner * 180 / Math.PI;
+        if (outer - inner >= 1 && segment.Sweep - (2 * angle) > 0)
+        {
+            using var inset = CreateSector(ds, geometry, segment.StartAngle + angle, segment.Sweep - (2 * angle), inner, outer);
+            ds.DrawGeometry(inset, ToColor(palette.Background), 1f);
+        }
     }
 
     /// <summary>
@@ -207,14 +241,14 @@ internal sealed partial class SunburstRenderer : IDisposable
             }
 
             using var shape = CreateSector(_creator, _geometry, start, sweep, innerRadius, outerRadius);
-            FillShape(ds, shape, segment, _palette.Fill(segment));
+            FillShape(ds, shape, segment, _palette.Fill(segment, _scheme));
         }
     }
 
     /// <summary>An arc of <paramref name="sweep"/> degrees at <paramref name="radius"/> is at least 0.3 px long.</summary>
     private static bool IsVisible(double sweep, double radius, float dpiScale) => sweep * Math.PI / 180 * radius * dpiScale >= MinArcPixels;
 
-    /// <summary>A segment's fill, hatched for "N small items" (FR-VIZ-02).</summary>
+    /// <summary>A segment's fill, hatched for "N small items" (FR-VIZ-02), and its outline (<see cref="OutlineShape"/>).</summary>
     private void FillShape(CanvasDrawingSession ds, CanvasGeometry shape, in SunburstSegment segment, uint fill)
     {
         ds.FillGeometry(shape, ToColor(fill));
@@ -222,6 +256,8 @@ internal sealed partial class SunburstRenderer : IDisposable
         {
             ds.FillGeometry(shape, _hatch);
         }
+
+        OutlineShape(ds, shape, segment);
     }
 
     /// <summary>A renderer for transition frames (<see cref="DrawTransition"/>); the caller disposes it.</summary>
@@ -232,14 +268,15 @@ internal sealed partial class SunburstRenderer : IDisposable
     /// A ring sector, or a whole ring for a full circle (FR-MODEL-02: a single child), inset by half the gap on each edge — the
     /// same shape for the scene and the hover overlay.
     /// </summary>
-    private static CanvasGeometry CreateSegment(ICanvasResourceCreator creator, SunburstGeometry geometry, in SunburstSegment segment) =>
-        CreateSector(
-            creator,
-            geometry,
-            segment.StartAngle,
-            segment.Sweep,
-            geometry.InnerRadius(segment.Ring) + (Gap / 2),
-            geometry.OuterRadius(segment.Ring) - (Gap / 2));
+    private static CanvasGeometry CreateSegment(ICanvasResourceCreator creator, SunburstGeometry geometry, in SunburstSegment segment)
+    {
+        var (inner, outer) = DrawnRadii(geometry, segment.Ring);
+        return CreateSector(creator, geometry, segment.StartAngle, segment.Sweep, inner, outer);
+    }
+
+    /// <summary>The radii a segment of <paramref name="ring"/> is drawn between: the ring less half the gap on each side.</summary>
+    private static (double Inner, double Outer) DrawnRadii(SunburstGeometry geometry, int ring) =>
+        (geometry.InnerRadius(ring) + (Gap / 2), geometry.OuterRadius(ring) - (Gap / 2));
 
     /// <summary>A sector between two radii (DIP), or a whole ring for a full circle; the angular gap is applied here.</summary>
     private static CanvasGeometry CreateSector(
@@ -275,7 +312,8 @@ internal sealed partial class SunburstRenderer : IDisposable
     /// <summary>
     /// The name, and the size below it if the ring is tall enough, written along the arc (FR-VIZ-06): a line is drawn only if
     /// the arc at the line's inner edge is at least the text width + 8 px, so the text never leaves its segment. In the lower
-    /// half the text runs the other way round the circle to stay upright.
+    /// half the text runs the other way round the circle to stay upright. A cloud or info mark (UX-06) goes before the name;
+    /// where the name does not fit, the mark alone is drawn if it fits.
     /// </summary>
     private void DrawLabel(CanvasDrawingSession ds, in SunburstSegment segment, uint fill)
     {
@@ -287,30 +325,71 @@ internal sealed partial class SunburstRenderer : IDisposable
             return;
         }
 
-        double mid = inner + (_geometry.RingWidth / 2);
         var (angle, lower) = LabelDirection(segment);
+        var center = new ArcLine(angle, inner + (_geometry.RingWidth / 2), lower);
         uint color = _palette.TextOn(fill);
-        using var name = new CanvasTextLayout(_creator, _labels.Label(segment), _format, 0, 0);
-        if (ringHeight >= (2 * _lineHeight) + 2)
+        string? mark = ChartViewModel.Mark(segment);
+        using var name = CreateText(mark is null ? _labels.Label(segment) : mark + " " + _labels.Label(segment), mark is not null);
+        if (ringHeight >= (2 * _lineHeight) + 2 && TryDrawWithSize(ds, segment, name, sweep, center, color))
         {
-            // Two lines: the name above the size as read — farther from the center in the upper half, nearer in the lower.
-            double shift = _lineHeight / 2 * (lower ? -1 : 1);
-            if (Fits(name, sweep, mid + shift))
-            {
-                using var size = new CanvasTextLayout(_creator, _labels.SizeText(segment), _format, 0, 0);
-                if (Fits(size, sweep, mid - shift))
-                {
-                    DrawOnArc(ds, name, new ArcLine(angle, mid + shift, lower), color);
-                    DrawOnArc(ds, size, new ArcLine(angle, mid - shift, lower), color);
-                    return;
-                }
-            }
+            return;
         }
 
-        if (Fits(name, sweep, mid))
+        if (Fits(name, sweep, center.Radius))
         {
-            DrawOnArc(ds, name, new ArcLine(angle, mid, lower), color);
+            DrawOnArc(ds, name, center, color);
         }
+        else if (mark is not null)
+        {
+            using var alone = CreateText(mark, withMark: true);
+            if (Fits(alone, sweep, center.Radius))
+            {
+                DrawOnArc(ds, alone, center, color);
+            }
+        }
+    }
+
+    /// <summary>Two lines round <paramref name="center"/>: the name above the size as read — farther from the center in the upper half, nearer in the lower.</summary>
+    private bool TryDrawWithSize(CanvasDrawingSession ds, in SunburstSegment segment, CanvasTextLayout name, double sweep, ArcLine center, uint color)
+    {
+        double shift = _lineHeight / 2 * (center.Lower ? -1 : 1);
+        if (!Fits(name, sweep, center.Radius + shift))
+        {
+            return false;
+        }
+
+        using var size = CreateText(_labels.SizeText(segment), withMark: false);
+        if (!Fits(size, sweep, center.Radius - shift))
+        {
+            return false;
+        }
+
+        DrawOnArc(ds, name, center with { Radius = center.Radius + shift }, color);
+        DrawOnArc(ds, size, center with { Radius = center.Radius - shift }, color);
+        return true;
+    }
+
+    /// <summary>A label line; with <paramref name="withMark"/> its first character is a Segoe Fluent Icons glyph.</summary>
+    private CanvasTextLayout CreateText(string text, bool withMark)
+    {
+        var layout = new CanvasTextLayout(_creator, text, _format, 0, 0);
+        if (withMark)
+        {
+            layout.SetFontFamily(0, 1, IconFont);
+        }
+
+        return layout;
+    }
+
+    private CanvasSolidColorBrush TextBrush(uint color)
+    {
+        if (_textBrushes.TryGetValue(color, out var brush))
+        {
+            return brush;
+        }
+
+        _textBrushes.Add(color, new CanvasSolidColorBrush(_creator, ToColor(color))); // disposed with the renderer
+        return _textBrushes[color];
     }
 
     /// <summary>Where a label is centered, and whether it is in the lower half (written counterclockwise to stay upright).</summary>
@@ -345,7 +424,7 @@ internal sealed partial class SunburstRenderer : IDisposable
         }
 
         float middle = (glyphs.Left + glyphs.Right) / 2;
-        var brush = color == Black ? _blackText : _whiteText;
+        var brush = TextBrush(color);
         var saved = ds.Transform;
         var single = _single;
         foreach (var g in glyphs.Glyphs)

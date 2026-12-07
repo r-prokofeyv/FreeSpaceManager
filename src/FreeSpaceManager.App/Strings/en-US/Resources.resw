@@ -66,6 +66,11 @@ Details are written to the log: {1}</value></data>
   <data name="Results_BrowseButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Analyze folder</value></data>
   <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Rescan (F5)</value></data>
   <data name="Results_RescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rescan</value></data>
+  <data name="Results_SchemeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Chart colors</value></data>
+  <data name="Results_SchemeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Chart colors</value></data>
+  <data name="Chart_SchemeBranch.Text" xml:space="preserve"><value>By branch</value></data>
+  <data name="Chart_SchemeType.Text" xml:space="preserve"><value>By file type</value></data>
+  <data name="Chart_SchemeAge.Text" xml:space="preserve"><value>By age</value></data>
   <data name="Results_CancelledBar.Title" xml:space="preserve"><value>Scan cancelled</value></data>
   <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Data is incomplete: showing what was scanned so far.</value></data>
   <data name="Results_VolumeUnavailableBar.Title" xml:space="preserve"><value>Volume unavailable</value></data>

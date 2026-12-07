@@ -50,7 +50,9 @@ public sealed partial class SunburstChart : UserControl
 
     private readonly int[] _path = new int[SunburstOptions.MaxRings];
     private readonly UISettings _uiSettings = new();
+    private readonly AccessibilitySettings _accessibility = new();
     private Point _pointer;
+    private ChartPalette? _palette; // of the current theme or High Contrast colors; dropped by Reset
     private CanvasCommandList? _scene;
     private double _sceneMs;
     private double _frameMs;
@@ -65,11 +67,42 @@ public sealed partial class SunburstChart : UserControl
         InitializeComponent();
         SizeChanged += (_, _) => Reset();
         ActualThemeChanged += (_, _) => Reset();
+        Loaded += (_, _) => _uiSettings.ColorValuesChanged += OnColorValuesChanged;
         Unloaded += (_, _) =>
         {
+            _uiSettings.ColorValuesChanged -= OnColorValuesChanged;
             StopTransition();
             DropScene();
         };
+    }
+
+    /// <summary>
+    /// System colors changed — High Contrast turned on or off, another contrast theme (UX-06): redraw with the new colors, no
+    /// restart. Raised off the UI thread. (<c>AccessibilitySettings.HighContrastChanged</c> fails to subscribe in a desktop app.)
+    /// </summary>
+    private void OnColorValuesChanged(UISettings sender, object args) => DispatcherQueue.TryEnqueue(Reset);
+
+    /// <summary>Light or dark palette (FR-VIZ-05), or one from the system High Contrast colors (UX-06).</summary>
+    private ChartPalette CurrentPalette()
+    {
+        if (_palette is not null)
+        {
+            return _palette;
+        }
+
+        if (!_accessibility.HighContrast)
+        {
+            return _palette = ChartPalette.For(ActualTheme == ElementTheme.Dark);
+        }
+
+        uint System(UIElementType type)
+        {
+            var c = _uiSettings.UIElementColor(type);
+            return ((uint)c.A << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
+        }
+
+        return _palette = ChartPalette.HighContrast(
+            System(UIElementType.Window), System(UIElementType.WindowText), System(UIElementType.GrayText), System(UIElementType.Highlight));
     }
 
     public ChartViewModel? ViewModel
@@ -118,6 +151,14 @@ public sealed partial class SunburstChart : UserControl
                 break;
             case nameof(ChartViewModel.Hover):
                 UpdateTip();
+                break;
+            case nameof(ChartViewModel.Scheme):
+                // FR-VIZ-05: the same layout in other colors; one without the color keys the scheme needs is rebuilt and redraws.
+                if (ViewModel is { } model && (model.IsBranchScheme || model.Layout.HasColorKeys))
+                {
+                    Reset();
+                }
+
                 break;
             default:
                 break; // other properties do not change the picture
@@ -277,6 +318,7 @@ public sealed partial class SunburstChart : UserControl
     /// <summary>The scene and the transition renderer (its geometry, palette and device) are out of date.</summary>
     private void DropScene()
     {
+        _palette = null;
         _scene?.Dispose();
         _scene = null;
         _frames?.Dispose();
@@ -296,7 +338,7 @@ public sealed partial class SunburstChart : UserControl
 
         bool rebuilt = false;
         var geometry = CurrentGeometry();
-        var palette = ChartPalette.For(ActualTheme == ElementTheme.Dark);
+        var palette = CurrentPalette();
         if (_transition is { } transition)
         {
             _frames ??= SunburstRenderer.ForFrames(sender, model, geometry, palette);
