@@ -182,7 +182,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         }
     }
 
-    /// <summary>The chart selection changed or the chart got focus: it is the active pane, its selection the target (FR-VIZ-04, UX-06).</summary>
+    /// <summary>The chart selection changed: the chart is the active pane, its selection the target (FR-VIZ-04, UX-06).</summary>
     void IChartHost.ChartSelectionChanged()
     {
         ActivePane = ActivePane.Chart;

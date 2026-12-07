@@ -12,8 +12,8 @@ namespace FreeSpaceManager.App.Behaviors;
 
 /// <summary>
 /// Keys of the sunburst (UX-09, FR-VIZ-07) bound to its <see cref="ChartViewModel"/> without code-behind (fsm-code: the
-/// control's code-behind is rendering and pointer events): arrows move the selection, Enter enters a folder or opens a file;
-/// keyboard focus makes the chart the active pane.
+/// control's code-behind is rendering, pointer events and UI Automation): arrows move the selection, Enter enters a folder or
+/// opens a file. Keyboard focus makes the chart the active pane through <see cref="SelectionBehaviors"/>, as for the lists.
 /// </summary>
 public static class ChartBehaviors
 {
@@ -32,7 +32,6 @@ public static class ChartBehaviors
         }
 
         chart.KeyDown += OnKeyDown;
-        chart.GotFocus += (_, _) => chart.ViewModel?.Focused();
     }
 
     private static void OnKeyDown(object sender, KeyRoutedEventArgs e)

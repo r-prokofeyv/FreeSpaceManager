@@ -43,20 +43,6 @@ public sealed class ChartKeysTests
 
     private static NodeId Node(ResultsViewModel r, string relative) => Trees.Find(r.Tree, relative);
 
-    private static int SmallItems(ResultsViewModel r)
-    {
-        var segments = r.Chart.Layout.Segments;
-        for (int i = 0; i < segments.Length; i++)
-        {
-            if (segments[i].Kind == SegmentKind.SmallItems && segments[i].Ring == 1)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-08")]
     public async Task RightClickOnAFolder_SelectsItWithoutChangingTheFocus()
@@ -93,7 +79,7 @@ public sealed class ChartKeysTests
         var r = await CreateAsync();
         r.Chart.SelectAt(IndexOf(r, "file.bin"));
 
-        Assert.IsFalse(r.Chart.SelectAt(SmallItems(r)));
+        Assert.IsFalse(r.Chart.SelectAt(SmallItemsOf(r, string.Empty)));
         Assert.IsFalse(r.Chart.SelectAt(SunburstHitTest.None));
         Assert.IsFalse(r.Chart.SelectAt(r.Chart.Layout.Count));
 
@@ -282,7 +268,7 @@ public sealed class ChartKeysTests
         var r = await CreateAsync();
         r.ActivatePane(ActivePane.Content);
 
-        r.Chart.Focused();
+        r.ActivatePane(ActivePane.Chart); // what SelectionBehaviors does on GotFocus
 
         Assert.AreEqual(ActivePane.Chart, r.ActivePane);
         Assert.IsTrue(r.Actions.Selection.SequenceEqual([r.Tree.Root]));

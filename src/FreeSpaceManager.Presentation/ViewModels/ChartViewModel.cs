@@ -150,7 +150,7 @@ public sealed partial class ChartViewModel : ObservableObject
             return true;
         }
 
-        return index >= 0 && index < Layout.Count && Click(_host, Layout[index]);
+        return index >= 0 && index < Layout.Count && Click(_host, index);
     }
 
     /// <summary>
@@ -172,13 +172,7 @@ public sealed partial class ChartViewModel : ObservableObject
             return false;
         }
 
-        if (index == SunburstHitTest.Center)
-        {
-            Select(SunburstHitTest.Center, _host);
-            return true;
-        }
-
-        if (index < 0 || index >= Layout.Count || !SunburstNavigation.IsSelectable(Layout[index]))
+        if (index != SunburstHitTest.Center && (index < 0 || index >= Layout.Count || !SunburstNavigation.IsSelectable(Layout[index])))
         {
             return false;
         }
@@ -259,7 +253,7 @@ public sealed partial class ChartViewModel : ObservableObject
             return Task.CompletedTask;
         }
 
-        return segment.Kind == SegmentKind.File ? OpenOnceAsync(_host, segment.Node) : Task.CompletedTask;
+        return OpenOnceAsync(_host, segment.Node); // only folders and files can be selected
     }
 
     /// <summary>Opens <paramref name="file"/> unless it is being opened already (a held Enter repeats).</summary>
@@ -297,25 +291,16 @@ public sealed partial class ChartViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>The chart got keyboard focus (Tab, a click): its selection, or the focus, becomes the actions' target (UX-06).</summary>
-    public void Focused()
+    private bool Click(IChartHost host, int index)
     {
-        if (_host is not null && !Layout.Focus.IsNone)
-        {
-            _host.ChartSelectionChanged();
-        }
-    }
-
-    private bool Click(IChartHost host, in SunburstSegment segment)
-    {
+        ref readonly var segment = ref Layout[index];
         switch (segment.Kind)
         {
             case SegmentKind.Folder:
                 host.NavigateTo(segment.Node);
                 return true;
             case SegmentKind.File:
-                SelectedNode = segment.Node;
-                host.ChartSelectionChanged();
+                Select(index, host);
                 return true;
             case SegmentKind.SmallItems:
                 host.ShowSmallItems(segment.Parent);

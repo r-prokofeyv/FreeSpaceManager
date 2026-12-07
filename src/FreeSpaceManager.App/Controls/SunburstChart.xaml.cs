@@ -183,7 +183,7 @@ public sealed partial class SunburstChart : UserControl
             return; // the picture is moving: hit tests of the new layout would not match it
         }
 
-        model.HoverAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), _pointer.X, _pointer.Y));
+        model.HoverAt(HitTest(model, _pointer));
         PlaceTip();
     }
 
@@ -198,8 +198,7 @@ public sealed partial class SunburstChart : UserControl
             return;
         }
 
-        var point = e.GetPosition(Canvas);
-        if (model.ClickAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), point.X, point.Y)))
+        if (model.ClickAt(HitTest(model, e.GetPosition(Canvas))))
         {
             // Keyboard focus moves here, so a later click in a list raises its GotFocus and takes the selection (UX-06).
             Focus(FocusState.Pointer);
@@ -219,8 +218,7 @@ public sealed partial class SunburstChart : UserControl
             return;
         }
 
-        var point = e.GetPosition(Canvas);
-        e.Handled = model.DoubleClickAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), point.X, point.Y));
+        e.Handled = model.DoubleClickAt(HitTest(model, e.GetPosition(Canvas)));
     }
 
     /// <summary>
@@ -241,7 +239,7 @@ public sealed partial class SunburstChart : UserControl
 
         if (args.TryGetPosition(Canvas, out var point))
         {
-            if (!model.SelectAt(SunburstHitTest.Find(model.Layout, CurrentGeometry(), point.X, point.Y)))
+            if (!model.SelectAt(HitTest(model, point)))
             {
                 args.Handled = true; // nothing to act on: no menu
                 return;
@@ -367,6 +365,9 @@ public sealed partial class SunburstChart : UserControl
 
         Canvas.Invalidate();
     }
+
+    /// <summary>The <see cref="SunburstHitTest"/> result for a point of the canvas.</summary>
+    private int HitTest(ChartViewModel model, Point point) => SunburstHitTest.Find(model.Layout, CurrentGeometry(), point.X, point.Y);
 
     private SunburstGeometry CurrentGeometry() =>
         SunburstGeometry.Fit(ActualWidth, ActualHeight, ViewModel?.Options.Rings ?? SunburstOptions.DefaultRings);

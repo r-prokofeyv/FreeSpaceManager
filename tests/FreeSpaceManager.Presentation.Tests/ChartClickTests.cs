@@ -42,22 +42,6 @@ public sealed class ChartClickTests
         return tree;
     }
 
-    /// <summary>The "N small items" segment of <paramref name="parent"/> in the current layout.</summary>
-    private static int SmallItemsOf(ResultsViewModel r, string parent)
-    {
-        var id = parent.Length == 0 ? r.Tree.Root : Trees.Find(r.Tree, parent);
-        var segments = r.Chart.Layout.Segments;
-        for (int i = 0; i < segments.Length; i++)
-        {
-            if (segments[i].Kind == SegmentKind.SmallItems && segments[i].Parent == id)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
     /// <summary>
     /// The background build finished before the test looked (rare, a loaded thread pool): there was no moment between
     /// "started" and "applied" to check.

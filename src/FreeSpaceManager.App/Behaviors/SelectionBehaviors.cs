@@ -10,8 +10,9 @@ using Windows.Foundation;
 namespace FreeSpaceManager.App.Behaviors;
 
 /// <summary>
-/// Selection and activity of the result lists (I3.1, I4.1): selected "Contents" / "Large files" rows → model; receiving input focus →
-/// active pane (the selection for actions depends on it); before the context menu, the row under the pointer is selected.
+/// Selection and activity of the result panes (I3.1, I4.1): selected "Contents" / "Large files" rows → model; a pane (list or
+/// chart) receiving input focus → active pane (the selection for actions depends on it); before a list's context menu, the row
+/// under the pointer is selected.
 /// </summary>
 public static class SelectionBehaviors
 {
@@ -19,7 +20,7 @@ public static class SelectionBehaviors
     public static readonly DependencyProperty RowsTargetProperty = DependencyProperty.RegisterAttached(
         "RowsTarget", typeof(IRowSelection), typeof(SelectionBehaviors), new PropertyMetadata(defaultValue: null, OnRowsTargetChanged));
 
-    /// <summary>Result screen that is notified when the list receives focus.</summary>
+    /// <summary>Result screen that is notified when the pane receives focus.</summary>
     public static readonly DependencyProperty ResultsProperty = DependencyProperty.RegisterAttached(
         "Results", typeof(ResultsViewModel), typeof(SelectionBehaviors), new PropertyMetadata(defaultValue: null, OnResultsChanged));
 
@@ -54,12 +55,17 @@ public static class SelectionBehaviors
 
     private static void OnResultsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not ListViewBase list || e.OldValue is not null)
+        if (d is not UIElement pane || e.OldValue is not null)
         {
             return;
         }
 
-        list.GotFocus += (_, _) => GetResults(list)?.ActivatePane(GetPane(list));
+        pane.GotFocus += (_, _) => GetResults(pane)?.ActivatePane(GetPane(pane));
+        if (pane is not ListViewBase list)
+        {
+            return; // the chart selects the segment under the pointer itself
+        }
+
         // handledEventsToo: the list's ContextFlyout marks the event handled first, so "+=" would never be called.
         list.AddHandler(UIElement.ContextRequestedEvent, new TypedEventHandler<UIElement, ContextRequestedEventArgs>(OnContextRequested), handledEventsToo: true);
     }

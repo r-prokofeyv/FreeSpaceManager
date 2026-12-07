@@ -1,3 +1,5 @@
+using FreeSpaceManager.Core.Model;
+
 namespace FreeSpaceManager.Core.Charts;
 
 /// <summary>
@@ -14,16 +16,7 @@ public static class SunburstNavigation
     public static int First(SunburstLayout layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
-        var ring = layout.Ring(1);
-        for (int i = 0; i < ring.Length; i++)
-        {
-            if (IsSelectable(ring[i]))
-            {
-                return layout.RingStart(1) + i;
-            }
-        }
-
-        return SunburstHitTest.None;
+        return FirstSelectable(layout, 1, layout.Focus);
     }
 
     /// <summary>
@@ -83,12 +76,18 @@ public static class SunburstNavigation
         }
 
         ref readonly var folder = ref layout[index];
-        var ring = layout.Ring(folder.Ring + 1);
+        return FirstSelectable(layout, folder.Ring + 1, folder.Node);
+    }
+
+    /// <summary>The first selectable child of <paramref name="parent"/> on ring <paramref name="ringNumber"/>, in angle order.</summary>
+    private static int FirstSelectable(SunburstLayout layout, int ringNumber, NodeId parent)
+    {
+        var ring = layout.Ring(ringNumber);
         for (int i = 0; i < ring.Length; i++)
         {
-            if (ring[i].Parent == folder.Node && IsSelectable(ring[i]))
+            if (ring[i].Parent == parent && IsSelectable(ring[i]))
             {
-                return layout.RingStart(folder.Ring + 1) + i;
+                return layout.RingStart(ringNumber) + i;
             }
         }
 
