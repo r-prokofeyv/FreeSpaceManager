@@ -121,8 +121,14 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 - Done when: the main and start screens match UX-02/UX-03 in light, dark and High Contrast; nothing the card offered is lost (its text — status bar, its buttons — command bar, Delete hint for Narrator); UI tests and their AutomationIds moved from the card to the command bar and pass; going to Disks keeps the last result, which is released when the next scan starts — never two trees in memory (NFR-PERF-02); `checklists/deletion.md` 9a, `file-actions.md` 8, 10 and `scan-and-navigation.md` 15 re-checked.
 - Where to look: UX-01, UX-02, UX-03, UX-06, UX-07, UX-08; FR-VIZ-03, FR-VIZ-05, FR-LIST-01, FR-LIST-05, FR-ACT-06, NFR-UX-01; mock — link in UX-02; code `src/FreeSpaceManager.App/Views/` (`MainWindow`, `ResultsView`, `StartView`), `tests/FreeSpaceManager.App.UiTests`.
 
+#### I6.0a Compact layout
+- What: the compact variant approved by the owner 2026-12-07, on top of I6.0 — the commands move into the title bar (icon only, tooltips), the rail becomes a Disks | Analysis switch and a gear there, the command bar card and the "Folders" header go, the breadcrumbs take the whole chart header, the volume becomes Used · Free · Total columns in the chart footer, the access errors InfoBar goes (the status bar's "⚠ N" stays); plus the I6.0 review findings (untranslated ru-RU strings).
+- Why: space for the content — about 60 px of height and 56 px of width back; nothing said twice.
+- Done when: the main and start screens match UX-02/UX-03 in light, dark and High Contrast; the window drags by the free part of the title bar; every accelerator and AutomationId of I6.0 still works (UI tests pass); Narrator reads each title bar command's name and, for a disabled Delete, why; no English strings in the ru-RU UI; `checklists/scan-and-navigation.md` 10, 15, 16 and `file-actions.md` 10 re-checked.
+- Where to look: UX-02, UX-03, UX-05; FR-SCAN-05, FR-SCAN-08, FR-SET-01; mock — link in UX-02, board "Анализ: вариант 2"; code `src/FreeSpaceManager.App/Views/` (`MainWindow`, `ResultsView`, `StartView`), `tests/FreeSpaceManager.App.UiTests`.
+
 #### I6.1 Settings page
-- What: a short rail page (owner, 2026-12-07; after I6.0) — hard links accounting, "About" (name and version), open the logs folder; the File Explorer menu switch comes with I6.4. The last size mode and chart color scheme are remembered.
+- What: a short page behind the title bar gear (owner, 2026-12-07; after I6.0) — hard links accounting, "About" (name and version), open the logs folder; the File Explorer menu switch comes with I6.4. The last size mode and chart color scheme are remembered.
 - Why: the few choices that change the numbers or the system, plus diagnostics.
 - Done when: settings are saved; a corrupted file does not break startup; several program windows do not corrupt the settings.
 - Where to look: FR-SET-01, FR-SET-03, FR-SCAN-09 (link accounting), NFR-REL-04, NFR-BUILD-01 (version); ADR-007, ADR-012; code `src/FreeSpaceManager.Core/Settings/`.

@@ -38,6 +38,9 @@ Not checked: dark theme, High Contrast, window drag by the title, Narrator, Ctrl
 ## Owner decision (2026-12-07): new look
 The owner approved a new layout and visual language (Outlook's design language, not its layout); written into UX-01–UX-03, UX-06–UX-08, FR-VIZ-03, FR-VIZ-05, FR-SCAN-08, FR-LIST-01, FR-LIST-05, FR-ACT-06, FR-INT-02 AC3, FR-SET-01, FR-SET-02, NFR-UX-01 and checklist wording; work — plan I6.0. Kept on purpose, though the mock dropped them: row icons (they carry cloud/link/lock), the tree's share bar (FR-LIST-05; now in the segment color instead of the mock's color squares), the tooltip at the cursor (FR-VIZ-03), the multi-selection total and "nothing selected → the focus folder" in the status bar, the Delete hint for Narrator. `--unregister-shell` moved from "About" to the README and the toggle's description.
 
+## Owner decision (2026-12-07): compact layout
+After seeing I6.0 in the app, the owner asked to save space and approved the mock's variant 2: the commands in the title bar (icon only), a Disks | Analysis switch and a gear instead of the rail, no command bar card and no "Folders" header, the breadcrumbs across the whole chart header (this also settles the clipped root path above), the volume as Used · Free · Total columns in the chart footer, no access errors InfoBar (the status bar's "⚠ N" is enough). Written into UX-01–UX-03, UX-05, UX-06, UX-08, FR-ACT-06, FR-SCAN-05, FR-SET-01 and `scan-and-navigation.md` 10, 15, 16; work — plan I6.0a. Kept on purpose: the volume numbers stay visible (free space is why the app is opened); "On disk | Logical" stays under the chart next to "Color" (FR-SCAN-08).
+
 ## Owner decision (2026-12-07): no timed run for G1; stage I4 done
 The "find the 5 largest items and delete one ≤ 30 s" stopwatch run is dropped: deletion time depends on Windows windows. VIS-04 G1 now has no timed metric; stage I4 closed on its confirmed items.
 
