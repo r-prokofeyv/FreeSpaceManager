@@ -343,10 +343,13 @@ internal sealed class FakeShell : FreeSpaceManager.Core.Shell.IShellService
 
     public FreeSpaceManager.Core.Shell.ShellOutcome Outcome { get; set; } = FreeSpaceManager.Core.Shell.ShellOutcome.Success;
 
+    /// <summary>Set to keep "Open" pending until the test completes it.</summary>
+    public TaskCompletionSource<FreeSpaceManager.Core.Shell.ShellOutcome>? PendingOpen { get; set; }
+
     public Task<FreeSpaceManager.Core.Shell.ShellOutcome> OpenAsync(string path, CancellationToken cancellationToken)
     {
         Opened.Add(path);
-        return Task.FromResult(Outcome);
+        return PendingOpen?.Task ?? Task.FromResult(Outcome);
     }
 
     public Task<FreeSpaceManager.Core.Shell.ShellOutcome> ShowInExplorerAsync(FreeSpaceManager.Core.Shell.ExplorerSelection selection, CancellationToken cancellationToken)

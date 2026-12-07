@@ -49,6 +49,7 @@ Legend: ✅ agent — checked by the agent (run, screenshot, log, UI Automation/
 | 22 | Scaling 100% / 150% / 200% | Layout without clipping, minimum window size enforced | ⏳ |
 | 23 | Light / dark theme, UI language ru-RU / en-US | All strings translated, contrast OK | ⏳ |
 | 24 | Narrator: tree and "Contents" | Rows read as "name, size[, share]" | ⏳ |
+| 24a | Narrator: the chart — Tab to it, arrows | "Disk usage chart"; each arrow reads "name, size" of the new segment, ↑ from ring 1 — the open folder (FR-VIZ-07) | ⏳ |
 
 ## UNC (DoD I2)
 
