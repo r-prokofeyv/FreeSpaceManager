@@ -77,10 +77,15 @@ try {
     $baselineExists = $null -ne (Get-Api "components/show?component=$ProjectKey").component
     $before = if ($PublishOnly) { @{} } else { Get-IssueKeys }
 
-    # sonar-scan.ps1 = begin -> build -> tests with coverage -> end. It throws on a build or test failure.
+    # A plain build first: the scanner's build below does not fail on warnings. Then
+    # sonar-scan.ps1 = begin -> build -> tests with coverage -> end; it throws on a build or test failure.
     $scanFailure = $null
     if (-not $PublishOnly) {
-        try { & (Join-Path $PSScriptRoot 'sonar-scan.ps1') -ProjectKey $ProjectKey -HostUrl $HostUrl -SkipTests:$SkipTests }
+        try {
+            & dotnet build FreeSpaceManager.slnx -c Debug --no-incremental -warnaserror
+            if ($LASTEXITCODE -ne 0) { throw "the build has warnings or errors (dotnet build exited with code $LASTEXITCODE)" }
+            & (Join-Path $PSScriptRoot 'sonar-scan.ps1') -ProjectKey $ProjectKey -HostUrl $HostUrl -SkipTests:$SkipTests
+        }
         catch { $scanFailure = $_.Exception.Message }
     }
 
@@ -116,10 +121,11 @@ if (-not $PublishOnly -and -not $baselineExists) { $problems += 'no earlier anal
 if ($dirty) { $problems += 'the working tree has uncommitted changes: the result may not match the commit' }
 
 $passed = ($problems.Count -eq 0)
+$build = if ($PublishOnly) { 'build not run here' } else { 'build and analyzers without warnings' }
 $tests = if ($PublishOnly) { 'tests not run here' } elseif ($SkipTests) { 'tests skipped' } else { 'tests passed' }
 $issues = if ($PublishOnly) { "open Sonar issues: $($after.Count)" } else { "new Sonar issues: 0 (open before: $($before.Count), after: $($after.Count))" }
 $line = if ($passed) {
-    "Pre-PR check passed on $commit ($branch), $(Get-Date -Format 'yyyy-MM-dd HH:mm'): build and analyzers without warnings, $tests, " +
+    "Pre-PR check passed on $commit ($branch), $(Get-Date -Format 'yyyy-MM-dd HH:mm'): $build, $tests, " +
         "Sonar Quality Gate $gate, $issues."
 }
 else {

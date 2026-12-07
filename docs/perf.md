@@ -58,6 +58,8 @@ Build `dotnet build FreeSpaceManager.slnx -c Release`; run `tools\ScanBench\bin\
 
 **Sunburst layout (FR-VIZ-01, FR-VIZ-02 AC1; I5.1, 2026-12-06)** — same command, 5 runs, `SunburstLayout.Build` with 5 rings and 1°: from the root in the sort mode — median **13.9 ms** (max 20.1, 61 segments); in the other size mode — 15.0 ms (max 18.6); from a folder with 1,000,000 files — 8.3 ms (max 8.7, 118 segments); a separate in-memory folder of 100,000 small files next to one large file — 1.2 ms (max 1.7, 2 segments: the file and "100,000 small items").
 
+**Sunburst color keys (FR-VIZ-05; I5.4, 2026-12-07)** — same command, 7 runs: from the root in the sort mode with the "by type"/"by age" keys (`SunburstColoring`, the extension map included) — median **39.6 ms** (max 54.3 — the first run, with JIT), within NFR-PERF-06 (50 ms); the same layout without keys in that run — 14.0 ms. Keys are built only while such a scheme is on.
+
 ## Chart frame (NFR-PERF-05)
 **Method:** `FSM_FRAME_PROBE=1` draws in the chart's top-left corner the time of the previous frame (`Draw` handler, CPU on the UI thread) and of the last scene build (all rings and labels into a `CanvasCommandList`). A scene is rebuilt on a new layout, resize, theme or device change; other frames only replay it.
 

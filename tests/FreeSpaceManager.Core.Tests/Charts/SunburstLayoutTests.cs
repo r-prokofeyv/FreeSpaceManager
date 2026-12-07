@@ -138,7 +138,7 @@ public sealed class SunburstLayoutTests
         tree.Complete(false);
 
         var byDefault = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
-        var coarse = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(MinAngle: 3), TestContext.CancellationToken);
+        var coarse = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(MinAngle: 3), cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(3, byDefault.Count);
         Assert.AreEqual(2, coarse.Count);
@@ -185,7 +185,7 @@ public sealed class SunburstLayoutTests
         tree.Complete(false);
 
         var layout = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, cancellationToken: TestContext.CancellationToken);
-        var three = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(Rings: 3), TestContext.CancellationToken);
+        var three = SunburstLayout.Build(tree, tree.Root, SizeMode.Allocated, new SunburstOptions(Rings: 3), cancellationToken: TestContext.CancellationToken);
 
         Assert.AreEqual(5, layout.RingCount);
         Assert.AreEqual(3, three.RingCount);
