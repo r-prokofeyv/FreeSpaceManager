@@ -218,6 +218,7 @@ Why this stage: make what already works more convenient. No new features.
 The single list; the log and checklists only link here.
 | What | When |
 |---|---|
+| I6.0b: look in light, dark and High Contrast, Narrator, manual items with "Files" in `checklists/file-actions.md` and `deletion.md`; accept or not the stalls over 50 ms and answer the open points (`progress.md`) | to close I6.0b |
 | I6.0a: look in light, dark and High Contrast, drag, Narrator; accept or not the stalls over 50 ms and the open points (`progress.md`) | to close I6.0a |
 | I6.0: look in light, dark and High Contrast, drag by the title, Narrator, Alt+Enter and Ctrl+Shift+C by hand, hover on the chart; accept or not the stalls over 50 ms (`progress.md`) | to close I6.0 |
 | Manual items in `checklists/file-actions.md` | when convenient |
