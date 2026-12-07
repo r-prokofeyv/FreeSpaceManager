@@ -116,7 +116,7 @@ Letters — `GetLogicalDrives` (instant); details — asynchronously, 3 s timeou
 - `CanvasControl` + `Invalidate()`; during animation — `CompositionTarget.Rendering` (or `CanvasAnimatedControl` — choose by measurement).
 - Static rings — in a `CanvasCommandList`, hover/selection on top.
 - Segments < 0.3 px are not drawn; text — shaped by `CanvasTextLayout`, its glyphs placed one by one along the arc (`GlyphCollector`), fit checked by the arc length at the line's inner edge (FR-VIZ-06).
-- Palettes — `ChartPalette` (Core) per theme; High Contrast — `AccessibilitySettings.HighContrast` and the system colors from `UISettings.UIElementColor` (Window, WindowText, GrayText, Highlight); theme, contrast or scheme change → redraw. Device loss (`CreateResources`), DPI.
+- Palettes — `ChartPalette` (Core) per theme; High Contrast — `AccessibilitySettings.HighContrast` (changes — `UISettings.ColorValuesChanged`: `HighContrastChanged` cannot be subscribed in a desktop app) and the system colors from `UISettings.UIElementColor` (Window, WindowText, GrayText, Highlight); theme, contrast or scheme change → redraw. Device loss (`CreateResources`), DPI.
 - Accessibility (P1): `AutomationProperties.Name` + `RaiseNotificationEvent` on selection change (FR-VIZ-07).
 
 ## ARC-10 Categories (Core) — `FileCategoryClassifier`
