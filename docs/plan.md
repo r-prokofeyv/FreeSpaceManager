@@ -127,6 +127,12 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 - Done when: the main and start screens match UX-02/UX-03 in light, dark and High Contrast; the window drags by the free part of the title bar; every accelerator and AutomationId of I6.0 still works (UI tests pass); Narrator reads each title bar command's name and, for a disabled Delete, why; no English strings in the ru-RU UI; `checklists/scan-and-navigation.md` 10, 15, 16 and `file-actions.md` 10 re-checked.
 - Where to look: UX-02, UX-03, UX-05; FR-SCAN-05, FR-SCAN-08, FR-SET-01; mock — link in UX-02, board "Анализ: вариант 2"; code `src/FreeSpaceManager.App/Views/` (`MainWindow`, `ResultsView`, `StartView`), `tests/FreeSpaceManager.App.UiTests`.
 
+#### I6.0b Details without tables, icon, switches
+- What: the Details pane redrawn as rows (owner, 2026-12-07) — tabs Contents | Files | Types, Types with "Categories | Extensions", the size filter as a chip with a menu, tiles tinted with the item's color; `WinUI.TableView` removed; the app icon (.ico and the title bar mark); one segmented switch style for Disks | Analysis, Color and Categories | Extensions; plus I6.0a leftovers — the footer volume columns at narrow widths, "⋯" reachable at the minimum width, the mock's accent and critical command icons.
+- Why: the tables broke the style and clipped every value at 384 px; one look for every tab and switch.
+- Done when: UX-07, UX-01 (switches) and UX-11 (icon) are met in light, dark and High Contrast; Files and Types keep every function of the old Large files, Types and Extensions (filters, chips, sorting, multi-selection, menu, Enter, double click, Del, click → files); no `WinUI.TableView` reference left; the icon shows in the title bar, the taskbar and Alt+Tab; UI tests pass; `checklists/file-actions.md` and `deletion.md` items that use "Large files" re-checked.
+- Where to look: UX-01, UX-02, UX-07, UX-11; FR-LIST-02, FR-LIST-03, FR-LIST-04, FR-VIZ-05; ADR-009; mock — link in UX-02, boards "Подробности: вкладки без таблиц" and "Значок приложения"; code `src/FreeSpaceManager.App/Views/ResultsView.xaml`, `tests/FreeSpaceManager.App.UiTests`.
+
 #### I6.1 Settings page
 - What: a short page behind the title bar gear (owner, 2026-12-07; after I6.0) — hard links accounting, "About" (name and version), open the logs folder; the File Explorer menu switch comes with I6.4. The last size mode and chart color scheme are remembered.
 - Why: the few choices that change the numbers or the system, plus diagnostics.
@@ -151,11 +157,11 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 - Done when: the item works on a folder, folder background and drive; disappears after being turned off; nothing is written outside the current user's keys.
 - Where to look: FR-INT-01 (`--register-shell`), FR-INT-02; ARC-13 (registry keys — the only ones allowed); ADR-005.
 
-#### I6.5 Narrow window, icon, accessibility
-- What: narrow-window layout (UX-02: < 1150 and < 900 effective px), app icon, checks with keyboard, Narrator, in high-contrast and dark theme.
+#### I6.5 Narrow window, accessibility
+- What: narrow-window layout (UX-02: < 1150 and < 900 effective px), checks with keyboard, Narrator, in high-contrast and dark theme.
 - Why: convenient on a small screen and for people with special needs.
 - Done when: Accessibility Insights checks without serious issues.
-- Where to look: NFR-A11Y-01, NFR-UX-01; UX-02 (narrow window), UX-11 (.ico icon 16–256 px, ring diagram).
+- Where to look: NFR-A11Y-01, NFR-UX-01; UX-02 (narrow window).
 
 #### I6.6 Reliability
 - What: check that the program does not crash on unusual paths, on drive ejection and with several windows at once.

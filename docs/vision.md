@@ -14,7 +14,7 @@ A single user — an experienced Windows 11 developer/user. Personal use, no Mic
 ## VIS-04 Goals
 | # | Goal | Metric |
 |---|------|---------|
-| G1 | Find large items fast | Right after the scan the largest items are visible without walking folders: the chart and "Large files" (no timed run — deletion time depends on Windows windows; owner, 2026-12-07) |
+| G1 | Find large items fast | Right after the scan the largest items are visible without walking folders: the chart and "Files" (no timed run — deletion time depends on Windows windows; owner, 2026-12-07) |
 | G2 | Fast scanning | NFR-PERF-01 |
 | G3 | Safe cleanup | Recycle Bin only by default, confirmation, protected paths (FR-ACT-06..08, NFR-SAFE) |
 | G4 | Lightweight | NFR-PERF-02, NFR-PERF-03 |
