@@ -60,7 +60,7 @@ public sealed class ResultsViewModelTests
         var r = Create();
         r.FolderTree.SelectedRow = r.FolderTree.Rows[1];
         Assert.AreEqual(Trees.Find(r.Tree, "big"), r.Focus);
-        Assert.AreSequenceEqual([@"D:\Work", "big"], r.Breadcrumbs.Select(b => b.Name));
+        Assert.AreSequenceEqual(["D:", "Work", "big"], r.Breadcrumbs.Select(b => b.Name));
         Assert.IsTrue(r.CanGoUp);
     }
 
@@ -188,9 +188,9 @@ public sealed class ResultsViewModelTests
 
         Assert.AreEqual(sub, r.Focus);
         Assert.AreEqual("sub", r.FolderTree.SelectedRow!.Name);
-        Assert.AreSequenceEqual([@"D:\Work", "big", "sub"], r.Breadcrumbs.Select(b => b.ToString()));
+        Assert.AreSequenceEqual(["D:", "Work", "big", "sub"], r.Breadcrumbs.Select(b => b.ToString()));
 
-        r.NavigateToBreadcrumb(0);
+        r.NavigateToBreadcrumb(1);
         Assert.AreEqual(r.Tree.Root, r.Focus);
         Assert.IsFalse(r.CanGoUp);
         r.GoUp(); // at the root: nothing

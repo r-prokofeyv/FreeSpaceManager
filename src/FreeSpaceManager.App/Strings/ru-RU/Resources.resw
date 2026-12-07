@@ -193,7 +193,6 @@
   <data name="Status_Selected" xml:space="preserve"><value>Выделено</value></data>
   <data name="Delete_VolumeHint" xml:space="preserve"><value>Том недоступен: подключите его и пересканируйте.</value></data>
   <data name="Delete_RunningHint" xml:space="preserve"><value>Удаление уже выполняется.</value></data>
-  <data name="Window_TitleFormat" xml:space="preserve"><value>{0} — FreeSpaceManager</value></data>
   <data name="Tree_Hide" xml:space="preserve"><value>Скрыть дерево папок</value></data>
   <data name="Tree_Show" xml:space="preserve"><value>Показать дерево папок</value></data>
   <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Другие команды</value></data>

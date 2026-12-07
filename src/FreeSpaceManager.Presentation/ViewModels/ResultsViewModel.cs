@@ -348,12 +348,28 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         }
     }
 
+    /// <summary>Analyzes a folder above the scanned one: a breadcrumb leads there, the model does not (UX-02).</summary>
+    internal Func<string, Task>? AnalyzeFolder { get; init; }
+
+    /// <summary>The last scan a breadcrumb started (for tests).</summary>
+    internal Task LastBreadcrumbScan { get; private set; } = Task.CompletedTask;
+
     [RelayCommand]
     public void NavigateToBreadcrumb(int index)
     {
-        if (index >= 0 && index < Breadcrumbs.Count)
+        if (index < 0 || index >= Breadcrumbs.Count)
         {
-            NavigateTo(Breadcrumbs[index].Id);
+            return;
+        }
+
+        var item = Breadcrumbs[index];
+        if (item.ScanPath is not { } path)
+        {
+            NavigateTo(item.Id);
+        }
+        else if (AnalyzeFolder is not null)
+        {
+            LastBreadcrumbScan = AnalyzeFolder(path);
         }
     }
 
@@ -534,7 +550,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     private void UpdateFocusSummary()
     {
         var info = Tree.GetInfo(Focus);
-        FocusName = Focus == Tree.Root ? Tree.RootPath : Tree.GetName(Focus).ToString();
+        FocusName = Focus == Tree.Root ? PathCrumbs.NameOf(Tree.RootPath) : Tree.GetName(Focus).ToString();
         FocusSizeText = _display.Size(info.Allocated);
         FocusFilesText = info.Allocated > 0
             ? _display.Strings.Format("Focus_FilesFormat", _display.Count(info.FileCount))
@@ -546,10 +562,12 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         var chain = new List<BreadcrumbItem>();
         for (var n = Focus; !n.IsNone; n = Tree.GetParent(n))
         {
-            string name = n == Tree.Root ? Tree.RootPath : Tree.GetName(n).ToString();
+            // The scanned folder by its own name: the folders above it are crumbs of their own.
+            string name = n == Tree.Root ? PathCrumbs.Split(Tree.RootPath)[^1].Name : Tree.GetName(n).ToString();
             chain.Add(new BreadcrumbItem(n, name));
         }
 
+        chain.AddRange(PathCrumbs.Split(Tree.RootPath).SkipLast(1).Reverse().Select(c => new BreadcrumbItem(NodeId.None, c.Name, c.Path)));
         chain.Reverse();
         Breadcrumbs.Clear();
         foreach (var item in chain)

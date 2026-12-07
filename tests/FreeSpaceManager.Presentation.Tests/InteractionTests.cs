@@ -59,7 +59,7 @@ public sealed class InteractionTests
     {
         var r = Results();
         r.NavigateTo(Trees.Find(r.Tree, @"big\sub"));
-        r.NavigateToBreadcrumbCommand.Execute(1);
+        r.NavigateToBreadcrumbCommand.Execute(2);
         Assert.AreEqual(Trees.Find(r.Tree, "big"), r.Focus);
     }
 
@@ -68,7 +68,7 @@ public sealed class InteractionTests
     public void FocusSummary_NameSizeFiles()
     {
         var r = Results();
-        Assert.AreEqual(@"D:\Work", r.FocusName);
+        Assert.AreEqual("Work", r.FocusName);
         Assert.AreEqual("0.98 KB", r.FocusSizeText);
         Assert.AreEqual("Focus_FilesFormat(4)", r.FocusFilesText);
         r.NavigateTo(Trees.Find(r.Tree, "small"));
