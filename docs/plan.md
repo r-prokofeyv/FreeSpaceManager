@@ -143,10 +143,10 @@ The settings page and recent paths are in the Backlog below; the numbers stay fr
 - Where to look: NFR-L10N-01; ARC-14 (language at startup); UX-10; ADR-003.
 
 #### I6.4 Store build and the "Analyze disk usage" item in the File Explorer menu
-- What: a second build — the same app packaged as MSIX for the Microsoft Store (owner, 2026-12-09) — with the item in the Windows 11 top-level menu of a folder, folder background and drive. The folder build is unchanged and has no item. No registry writes, no toggle, no `--register-shell`. Two steps: (1) a spike — the packaged app runs; where its settings and logs go; it can read every folder it scans; (2) the `IExplorerCommand` component and the manifest declaration.
+- What: a second build — the same app packaged as MSIX for the Microsoft Store (owner, 2026-12-09) — with the item in the Windows 11 top-level menu of a folder and a folder background (no drive: the manifest has no type for it). The folder build is unchanged and has no item. No registry writes, no toggle, no `--register-shell`. Two steps: (1) a spike — the packaged app runs; where its settings and logs go; it can read every folder it scans; (2) the `IExplorerCommand` component and the manifest declaration.
 - Why: start the analysis right from File Explorer, one click, without "Show more options".
 - From the owner: a Microsoft Store developer account and a reserved app name (needed for the package identity and for publishing).
-- Done when: the spike's answers are written into ADR-020; in the packaged build the item works on a folder, folder background and drive; the folder build adds nothing to File Explorer; neither build writes to the registry.
+- Done when: the spike's answers are written into ADR-020; in the packaged build the item works on a folder and a folder background; the folder build adds nothing to File Explorer; neither build writes to the registry.
 - Where to look: FR-INT-02, FR-INT-01; ARC-13; ADR-020, ADR-003; `FreeSpaceManager.App.csproj` (packaging settings).
 
 #### I6.5 Narrow window, accessibility
