@@ -2,6 +2,7 @@ using System.Globalization;
 
 using FreeSpaceManager.App.Services;
 using FreeSpaceManager.Presentation;
+using FreeSpaceManager.Windows.Explorer;
 
 using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Dispatching;
@@ -18,12 +19,21 @@ namespace FreeSpaceManager.App;
 /// </summary>
 internal static class Program
 {
+    /// <summary>How long the File Explorer item's COM server (ADR-020) stays after its last use.</summary>
+    private static readonly TimeSpan ExplorerServerIdle = TimeSpan.FromMinutes(1);
+
     [STAThread]
-    private static void Main()
+    private static int Main(string[] args)
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
         IHost? host = null;
         UseOneUiLanguage();
+        if (ExplorerCommandServer.IsRequested(args))
+        {
+            // The package manifest starts this exe as the COM server of the File Explorer item: no window, no host (ARC-13).
+            return ExplorerCommandServer.Run(Strings.Get("ExplorerItem_Title"), ExplorerServerIdle);
+        }
+
         try
         {
             Application.Start(callbackParams =>
@@ -39,6 +49,8 @@ internal static class Program
         {
             host?.Dispose();
         }
+
+        return 0;
     }
 
     /// <summary>
