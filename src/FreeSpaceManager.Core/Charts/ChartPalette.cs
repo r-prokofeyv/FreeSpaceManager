@@ -47,7 +47,7 @@ public sealed class ChartPalette
         Hatch = 0x50000000,
         Unaccounted = 0xFF5A5A5A,
         Outline = 0xFF606060,
-        HoverVeil = 0x59FFFFFF,
+        Dim = 0x99FFFFFF,
         HoverOutline = 0xE6000000,
         Ages = [0xFFDBE9FC, 0xFFB4D0F5, 0xFF8AB4EA, 0xFF5D94DA, 0xFF3072C1, 0xFF0051A0],
     };
@@ -63,7 +63,7 @@ public sealed class ChartPalette
         Hatch = 0x60FFFFFF,
         Unaccounted = 0xFF484848,
         Outline = 0xFFB0B0B0,
-        HoverVeil = 0x40FFFFFF,
+        Dim = 0x99202020,
         HoverOutline = 0xF0FFFFFF,
         Ages = [0xFF2B3E57, 0xFF385984, 0xFF4A76AE, 0xFF6598D8, 0xFF8CBAF7, 0xFFC3DDFF],
     };
@@ -86,8 +86,10 @@ public sealed class ChartPalette
     /// <summary>Dashed outline of incomplete, not-downloaded cloud and unaccounted segments (UX-06).</summary>
     public uint Outline { get; private init; }
 
-    /// <summary>Veil over the hovered segment (FR-VIZ-03): lighter on both themes; none in High Contrast.</summary>
-    public uint HoverVeil { get; private init; }
+    /// <summary>
+    /// Veil over the segments outside the hovered path (FR-VIZ-03, UX-06): the background, translucent; none in High Contrast.
+    /// </summary>
+    public uint Dim { get; private init; }
 
     /// <summary>Outline of the hovered segment and of its path to the center (FR-VIZ-03): the text color; High Contrast — the selection color.</summary>
     public uint HoverOutline { get; private init; }

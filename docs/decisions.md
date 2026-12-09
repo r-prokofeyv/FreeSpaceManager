@@ -11,7 +11,7 @@
 
 ### ADR-003 Unpackaged self-contained, no MSIX — Accepted
 **Decision:** folder publish with ReadyToRun (ARC-01). Single-file is not used (extraction slows the first start). Native AOT — a P2 experiment.
-**Consequences:** no package identity → no Win11 top-level menu (ADR-005); the language is set on every start (ARC-14).
+**Consequences:** no package identity → no Win11 top-level menu (ADR-005); the language follows Windows (ARC-14).
 
 ### ADR-004 Sunburst and Treemap — own implementation on Win2D — Accepted
 **Context:** there are no ready-made WinUI sunburst/treemap libraries with the needed interactivity; XAML Path is slow; SkiaSharp renders on the CPU. Sunburst conveys depth better (in the Stasko et al., 2000 comparison, users preferred it to treemap — 51 vs 9 **[not verified]**), treemap uses area better.
@@ -32,9 +32,9 @@
 **Decision:** all Win32/COM — via CsWin32 with COM source generators, no manual `ComImport`. Configuration in `FreeSpaceManager.Windows`: `CsWin32RunAsBuildTask=true`, `DisableRuntimeMarshalling`, `CsWin32PlatformTarget=x64` (otherwise structs with architecture-specific packing, e.g. `SHQUERYRBINFO`, are not generated; x64 and arm64 packing is the same); `NativeMethods.json`: `allowMarshaling: true`, `comInterop.useComSourceGenerators: true`, `preserveSigMethods: ["*"]`. Sink — `[GeneratedComClass] partial class`; CLSID — `FileOperation.CreateInstance<IFileOperation>()`.
 **Consequences:** trimmed build — 0 warnings from our code and CsWin32; 35 IL2081 warnings from the Windows SDK projection — to be considered in the AOT experiment (P2).
 
-### ADR-009 UI dependencies: CommunityToolkit.WinUI 8.2 + WinUI.TableView — Accepted
-**Decision:** SettingsControls and Sizers 8.2, tables — WinUI.TableView 1.x; they work on WinAppSDK 2.x + .NET 10 (spike S1).
-**Consequences:** the XAML compiler generates setters for row types in `{Binding}` → TableView row models have no `required`/`init` (otherwise CS9035/CS8852). For AOT (P2) — `[GeneratedBindableCustomProperty]`.
+### ADR-009 UI dependencies: CommunityToolkit.WinUI 8.2 — Accepted
+**Decision:** SettingsControls and Sizers 8.2; they work on WinAppSDK 2.x + .NET 10 (spike S1). No table control: the Details lists are rows (UX-07; owner, 2026-12-07, which removed `WinUI.TableView`). No segmented control package: the switches are an own style over `RadioButton` (UX-01).
+**Consequences:** for AOT (P2) — `[GeneratedBindableCustomProperty]` on types bound with `{Binding}`.
 
 ### ADR-010 Honest "freed" semantics — Accepted
 **Decision:** after deletion to the Recycle Bin — "Moved X to the Recycle Bin — space will be freed after it is emptied" + "Open Recycle Bin"; what Windows deleted permanently (with the user's consent, ADR-017) is named separately: "Deleted permanently: Y". The model is updated immediately. Undoing a deletion and emptying the Recycle Bin from the app — P3.
@@ -58,7 +58,7 @@
 
 ### ADR-014 Traversing reparse points and cloud folders — Accepted
 **Context:** OneDrive directories are themselves reparse points with a cloud tag; enumerating a non-downloaded directory fetches the list of names but not the content.
-**Decision:** skip only directories with name-surrogate tags (`IsReparseTagNameSurrogate`); traverse cloud directories; never open cloud files; setting "Don't expand cloud folders that are not downloaded". Table — ARC-06.
+**Decision:** skip only directories with name-surrogate tags (`IsReparseTagNameSurrogate`); traverse cloud directories; never open cloud files; no setting to skip not-downloaded cloud folders (owner, 2026-12-07). Table — ARC-06.
 
 ### ADR-015 Network volumes in MVP — Accepted
 **Decision:** UNC and network drives in P1 (8 threads, "slow" mark, polling with a timeout). Deletion on them — as in File Explorer: there is no Recycle Bin, Windows asks "Delete permanently?" (ADR-017). The ban covers internet services and telemetry, not SMB to user-selected paths.

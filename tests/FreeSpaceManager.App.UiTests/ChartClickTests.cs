@@ -23,7 +23,7 @@ public sealed class ChartClickTests
             Assert.IsTrue(app.IsChartDrawn(), "the chart is drawn after zooming into a folder");
 
             app.ClickChart(0, ring: 0);
-            app.WaitFocus(folder.LocalPath, FocusTimeout);
+            app.WaitFocus(Path.GetFileName(folder.LocalPath), FocusTimeout);
             Assert.IsTrue(app.IsChartDrawn(), "the chart is drawn after going up");
         }
     }
@@ -70,8 +70,8 @@ public sealed class ChartClickTests
 
             app.ClickChart(330, ring: 1);
 
-            Assert.AreEqual(file, app.CardTitle, "the \"Selected\" card shows the clicked file");
-            Assert.AreEqual(folder.LocalPath, app.FocusName);
+            Assert.AreEqual(file, app.SelectedName(), "the status bar names the clicked file");
+            Assert.AreEqual(Path.GetFileName(folder.LocalPath), app.FocusName);
             Assert.IsTrue(app.IsChartDrawn());
         }
     }

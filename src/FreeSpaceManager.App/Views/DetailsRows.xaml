@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The two-line row of every Details tab (UX-07): tile, name and size, details and a right value, 3 px share bar. The tile and
+  the bar are painted by SegmentColorBehaviors, which finds them by name.
+-->
+<ResourceDictionary
+    x:Class="FreeSpaceManager.App.Views.DetailsRows"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:b="using:FreeSpaceManager.App.Behaviors"
+    xmlns:v="using:FreeSpaceManager.App.Views"
+    xmlns:vm="using:FreeSpaceManager.Presentation.ViewModels">
+
+    <Style x:Key="DetailsRowContainerStyle" BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="10,6" />
+    </Style>
+
+    <DataTemplate x:Key="DetailsRowTemplate" x:DataType="vm:IDetailsRow">
+        <Grid ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneTime}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="Tile" Width="32" Height="32" Margin="0,0,10,0" VerticalAlignment="Center" CornerRadius="6">
+                <Grid>
+                    <FontIcon x:Name="TileGlyph" FontSize="16" Glyph="{x:Bind Glyph, Mode=OneTime}" />
+                    <Viewbox Margin="3,0" StretchDirection="DownOnly">
+                        <TextBlock x:Name="TileLabel" FontSize="11" FontWeight="SemiBold" Text="{x:Bind TileText, Mode=OneTime}" />
+                    </Viewbox>
+                </Grid>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontWeight="SemiBold" Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{x:Bind SizeText, Mode=OneTime}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Left-aligned: the head gets an ellipsis and the tail stays next to it (middle ellipsis, UX-10). -->
+                    <Grid HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind DetailText, Mode=OneTime}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind DetailTail, Mode=OneTime}" TextWrapping="NoWrap" />
+                    </Grid>
+                    <TextBlock Grid.Column="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind RightText, Mode=OneTime}" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <!-- A scaled Rectangle, not a ProgressBar: that template is costly in every row (NFR-PERF-04). -->
+                <Grid Height="3" Margin="0,3,0,0">
+                    <Rectangle Fill="{ThemeResource ControlStrokeColorDefaultBrush}" RadiusX="1.5" RadiusY="1.5" />
+                    <Rectangle x:Name="ShareBar" Fill="{ThemeResource ControlStrongStrokeColorDefaultBrush}" RadiusX="1.5" RadiusY="1.5">
+                        <Rectangle.RenderTransform>
+                            <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
+                        </Rectangle.RenderTransform>
+                    </Rectangle>
+                </Grid>
+            </StackPanel>
+            <FontIcon
+                Grid.Column="2"
+                Margin="8,0,0,0"
+                FontSize="10"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Glyph="{x:Bind ChevronGlyph, Mode=OneWay}"
+                Visibility="{x:Bind b:Visuals.ShownWhenAny(ChevronGlyph), Mode=OneTime}" />
+        </Grid>
+    </DataTemplate>
+
+    <!-- An extension inside an expanded category: indented, one line and its share of the category. -->
+    <DataTemplate x:Key="CategoryExtensionRowTemplate" x:DataType="vm:CategoryExtensionRowViewModel">
+        <StackPanel Margin="42,0,0,0" ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneTime}">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock MaxWidth="120" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Extension, Mode=OneTime}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <TextBlock Grid.Column="1" Margin="-8,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind DetailText, Mode=OneTime}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <TextBlock Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind SizeText, Mode=OneTime}" Typography.NumeralAlignment="Tabular" />
+            </Grid>
+            <Grid Height="3" Margin="0,3,0,0">
+                <Rectangle Fill="{ThemeResource ControlStrokeColorDefaultBrush}" RadiusX="1.5" RadiusY="1.5" />
+                <Rectangle x:Name="ShareBar" Fill="{ThemeResource ControlStrongStrokeColorDefaultBrush}" RadiusX="1.5" RadiusY="1.5">
+                    <Rectangle.RenderTransform>
+                        <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+            </Grid>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="CategoryFilesRowTemplate" x:DataType="vm:CategoryFilesRowViewModel">
+        <StackPanel Margin="42,0,0,0" Orientation="Horizontal" Spacing="6">
+            <TextBlock Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Text, Mode=OneTime}" />
+            <FontIcon FontSize="10" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Glyph="&#xE76C;" />
+        </StackPanel>
+    </DataTemplate>
+
+    <v:CategoryRowSelector
+        x:Key="CategoryRowSelector"
+        Category="{StaticResource DetailsRowTemplate}"
+        Extension="{StaticResource CategoryExtensionRowTemplate}"
+        Files="{StaticResource CategoryFilesRowTemplate}" />
+</ResourceDictionary>

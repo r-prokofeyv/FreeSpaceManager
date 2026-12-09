@@ -4,6 +4,7 @@ using FreeSpaceManager.App.Services;
 using FreeSpaceManager.Presentation.ViewModels;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -11,6 +12,7 @@ namespace FreeSpaceManager.App.Views;
 
 internal sealed partial class MainWindow : Window
 {
+    private const double MinDragWidth = 48; // as TitleBarMinDragRegionWidth
     private readonly ILogger<MainWindow> _logger;
     private readonly WindowPlacementService _placement;
     private bool _firstLoadedLogged;
@@ -23,9 +25,13 @@ internal sealed partial class MainWindow : Window
         _logger = logger;
         InitializeComponent();
 
-        Title = Strings.Get("AppDisplayName");
+        Title = viewModel.WindowTitle;
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico")); // taskbar and Alt+Tab (UX-11)
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall; // caption buttons as high as the 48 px bar
+        Commands.Loaded += (_, _) => FitCommands();
+        Commands.ToggleTreeRequested += (_, _) => Commands.ShowTreeState(Results.ToggleTreePane());
 
         if (placement.Window is { } saved)
         {
@@ -78,6 +84,21 @@ internal sealed partial class MainWindow : Window
         {
             _errorDialogOpen = false;
         }
+    }
+
+    private void OnTitleBarSizeChanged(object sender, SizeChangedEventArgs e) => FitCommands();
+
+    /// <summary>Room for the title bar content: the bar without the icon, the drag area and the caption buttons (UX-02).</summary>
+    private void FitCommands()
+    {
+        if (RootGrid.XamlRoot is not { } root || !Commands.IsLoaded)
+        {
+            return;
+        }
+
+        double left = Commands.TransformToVisual(AppTitleBar).TransformPoint(default).X;
+        double captions = AppWindow.TitleBar.RightInset / root.RasterizationScale;
+        Commands.Fit(AppTitleBar.ActualWidth - left - captions - MinDragWidth);
     }
 
     private void OnRootLoaded(object sender, RoutedEventArgs e)

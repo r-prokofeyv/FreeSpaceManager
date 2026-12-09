@@ -29,6 +29,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private VolumeWatch? _volumeWatch; // the results screen's watch; released together with the results
     private string? _lastScanPath;
     private bool _windowActive;
+    private readonly TypesViewMemory _typesView = new();
 
     public MainViewModel(
         ScanServices scan,
@@ -76,7 +77,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ScanProgressViewModel Progress { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStart), nameof(IsScanning), nameof(IsResults), nameof(CanRescan))]
+    [NotifyPropertyChangedFor(nameof(IsStart), nameof(IsScanning), nameof(IsResults), nameof(CanRescan), nameof(IsNotScanning))]
     public partial AppScreen Screen { get; private set; }
 
     public bool IsStart => Screen == AppScreen.Start;
@@ -85,9 +86,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool IsResults => Screen == AppScreen.Results;
 
-    /// <summary>Result (only on the results screen); the old tree is discarded before a new scan.</summary>
+    /// <summary>Title of the window and its bar (UX-02): the program name.</summary>
+    public string WindowTitle => _display.Strings.GetString("AppDisplayName");
+
+    /// <summary>
+    /// The last result, kept while the start screen is shown (UX-02 switch); discarded before the next scan, so only one tree
+    /// is in memory (NFR-PERF-02).
+    /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasResults))]
     public partial ResultsViewModel? Results { get; private set; }
+
+    /// <summary>The switch's "Analysis" is available (UX-02).</summary>
+    public bool HasResults => Results is not null;
+
+    /// <summary>The switch is unavailable while a scan runs (it has its own "Cancel").</summary>
+    public bool IsNotScanning => Screen != AppScreen.Scanning;
 
     public bool CanRescan => Screen != AppScreen.Scanning && !IsDeleting && _lastScanPath is not null;
 
@@ -201,19 +215,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        await FinishScanAsync(result, isVolumeRoot ? volumeRoot : null, previousTree);
-        ShowResults(result, WatchRoot(path, normalized.IsUnc, volumeRoot));
+        var volume = await FinishScanAsync(result, volumeRoot, isVolumeRoot, previousTree);
+        ShowResults(result, WatchRoot(path, normalized.IsUnc, volumeRoot), volume);
     }
 
     /// <param name="result">Successful or cancelled scan.</param>
-    /// <param name="scannedVolumeRoot">The volume root if the whole volume was the target, otherwise <see langword="null"/>.</param>
+    /// <param name="volumeRoot">The volume of the scanned path; <see langword="null"/> — UNC or unknown.</param>
+    /// <param name="isVolumeRoot">The whole volume was the target.</param>
     /// <param name="previousTree">The discarded tree, to log whether it was released.</param>
-    private async Task FinishScanAsync(ScanResult result, string? scannedVolumeRoot, WeakReference<Core.Model.FileTree>? previousTree)
+    /// <returns>The volume info for the chart footer (UX-02), if there is any.</returns>
+    private async Task<VolumeInfo?> FinishScanAsync(
+        ScanResult result, string? volumeRoot, bool isVolumeRoot, WeakReference<Core.Model.FileTree>? previousTree)
     {
         Progress.MarkFinishing();
-        if (scannedVolumeRoot is not null && !result.Cancelled)
+        var volume = volumeRoot is null || result.Cancelled ? null : await TryGetVolumeInfoAsync(volumeRoot);
+        if (volumeRoot is not null && isVolumeRoot && !result.Cancelled)
         {
-            await ApplyUnaccountedAsync(result, scannedVolumeRoot);
+            await ApplyUnaccountedAsync(result, volumeRoot, volume);
         }
 
         // Full collection returning memory to the OS (I1: otherwise Private Bytes depend on scan history).
@@ -221,6 +239,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (previousTree is not null)
         {
             _log.PreviousTreeReleased(!previousTree.TryGetTarget(out _));
+        }
+
+        return volume;
+    }
+
+    private async Task<VolumeInfo?> TryGetVolumeInfoAsync(string volumeRoot)
+    {
+        try
+        {
+            return await _volumes.GetVolumeInfoAsync(volumeRoot, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -264,11 +296,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         await Task.Run(_compactor.Compact, CancellationToken.None);
     }
 
-    private void ShowResults(ScanResult result, string? watchRoot)
+    private void ShowResults(ScanResult result, string? watchRoot, VolumeInfo? volume)
     {
         _volumeWatch?.Dispose();
         _volumeWatch = new VolumeWatch(_volumes, watchRoot, TimeProvider, _dispatcher, _actions.Log);
-        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, _volumeWatch, _categories);
+        Results = new ResultsViewModel(result, _display, _log.ContentApplied, _actions, _volumeWatch, _categories, volume) { AnalyzeFolder = ScanPathAsync, TypesView = _typesView };
         _volumeWatch.SetWindowActive(_windowActive);
         Screen = AppScreen.Results;
         ScanFinished?.Invoke(this, EventArgs.Empty);
@@ -310,19 +342,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Return to the start screen (new scan). The tree is discarded, memory is returned to the OS.</summary>
+    /// <summary>
+    /// The switch's "Disks" (UX-02): the start screen with fresh volumes. The result is kept; <see cref="ScanPathAsync"/> is
+    /// the one place that discards it.
+    /// </summary>
     [RelayCommand]
-    public async Task GoHomeAsync()
+    public void GoHome()
     {
         if (Screen != AppScreen.Results || IsDeleting)
         {
             return;
         }
 
-        DiscardResults();
         Screen = AppScreen.Start;
         _ = Start.LoadVolumesAsync();
-        await Task.Run(_compactor.Compact, CancellationToken.None);
+    }
+
+    /// <summary>The switch's "Analysis" (UX-02): back to the kept result.</summary>
+    [RelayCommand]
+    public void ShowAnalysis()
+    {
+        if (Screen == AppScreen.Start && Results is not null)
+        {
+            Start.ClearError();
+            Screen = AppScreen.Results;
+        }
     }
 
     /// <summary>Dropped object (drop, FR-SCAN-02): folder — scan; not a folder (<see langword="null"/>) — notification.</summary>
@@ -345,7 +389,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Start.Dispose();
     }
 
-    /// <summary>The result is discarded (new scan, return to start): the tree and the volume watch are released.</summary>
+    /// <summary>The result is discarded (before a new scan): the tree and the volume watch are released.</summary>
     private void DiscardResults()
     {
         Results?.Detach();
@@ -354,14 +398,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _volumeWatch = null;
     }
 
-    private async Task ApplyUnaccountedAsync(ScanResult result, string volumeRoot)
+    private async Task ApplyUnaccountedAsync(ScanResult result, string volumeRoot, VolumeInfo? info)
     {
-        VolumeInfo info;
-        try
-        {
-            info = await _volumes.GetVolumeInfoAsync(volumeRoot, CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        if (info is null)
         {
             _log.UnaccountedSkipped(volumeRoot, -1);
             return;

@@ -26,14 +26,14 @@ public sealed class ContextMenuSelectionTests
     {
         using var app = new AppSession(First, Second, Third);
         app.Click(Second);
-        Assert.AreEqual(Second, app.CardTitle, "precondition: left click selects the file");
+        Assert.AreEqual(Second, app.SelectedName(), "precondition: left click selects the file");
 
         app.RightClick(Second);
 
         Assert.IsTrue(app.IsSelected(Second), "the row lost its selection");
-        Assert.AreEqual(Second, app.CardTitle);
+        Assert.AreEqual(Second, app.SelectedName());
         app.CloseMenu();
-        Assert.AreEqual(Second, app.CardTitle);
+        Assert.AreEqual(Second, app.SelectedName());
     }
 
     [TestMethod]
@@ -47,7 +47,7 @@ public sealed class ContextMenuSelectionTests
 
         Assert.IsTrue(app.IsSelected(Third));
         Assert.IsFalse(app.IsSelected(First));
-        Assert.AreEqual(Third, app.CardTitle);
+        Assert.AreEqual(Third, app.SelectedName());
         app.CloseMenu();
     }
 
@@ -58,17 +58,17 @@ public sealed class ContextMenuSelectionTests
         using var app = new AppSession(First, Second, Third);
         app.Click(First);
         app.ControlClick(Second);
-        string title = app.CardTitle;
+        string title = app.SelectedName();
 
         app.RightClick(Second);
 
         Assert.IsTrue(app.IsSelected(First), "first row lost its selection");
         Assert.IsTrue(app.IsSelected(Second), "second row lost its selection");
-        Assert.AreEqual(title, app.CardTitle);
+        Assert.AreEqual(title, app.SelectedName());
         app.CloseMenu();
     }
 
-    /// <summary>The reported bug: nothing selected, so the card and "Delete" meant the open folder.</summary>
+    /// <summary>The reported bug: nothing selected, so the actions and "Delete" meant the open folder.</summary>
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-08")]
     public void RightClickWithNothingSelected_SelectsTheRow()
@@ -78,7 +78,7 @@ public sealed class ContextMenuSelectionTests
         app.RightClick(Second);
 
         Assert.IsTrue(app.IsSelected(Second));
-        Assert.AreEqual(Second, app.CardTitle);
+        Assert.AreEqual(Second, app.SelectedName());
         app.CloseMenu();
     }
 
@@ -92,7 +92,7 @@ public sealed class ContextMenuSelectionTests
         app.OpenMenuOnNextRowByKeyboard();
 
         Assert.IsTrue(app.IsSelected(Second));
-        Assert.AreEqual(Second, app.CardTitle);
+        Assert.AreEqual(Second, app.SelectedName());
         app.CloseMenu();
     }
 
@@ -107,7 +107,7 @@ public sealed class ContextMenuSelectionTests
         app.RightClick(Third, AppSession.LargeFilesList);
 
         Assert.IsTrue(app.IsSelected(Third, AppSession.LargeFilesList));
-        Assert.AreEqual(Third, app.CardTitle);
+        Assert.AreEqual(Third, app.SelectedName());
         app.CloseMenu();
     }
 
@@ -119,7 +119,7 @@ public sealed class ContextMenuSelectionTests
 
         app.RightClick(AppSession.Subfolder, AppSession.FolderTree);
 
-        Assert.AreEqual(AppSession.Subfolder, app.CardTitle);
+        Assert.AreEqual(AppSession.Subfolder, app.SelectedName());
         app.CloseMenu();
     }
 }

@@ -136,7 +136,7 @@ public sealed class ChartClickTests
         Assert.AreEqual(file, r.Chart.SelectedNode);
         Assert.AreEqual(index, r.Chart.SelectedIndex);
         Assert.IsTrue(r.Actions.Selection.SequenceEqual([file]));
-        Assert.AreEqual("file.bin", r.Actions.Title);
+        Assert.EndsWith(@"\file.bin", r.StatusDetail.Name);
         Assert.AreEqual(r.Tree.Root, r.Focus);
     }
 

@@ -12,7 +12,7 @@ Set-Content -Encoding utf8 (Join-Path $root 'a\inner.txt') 'inner'
 $root
 ```
 
-Then "Analyze folder…" (Ctrl+O) → pick this folder. After the check the folder can be deleted: `Remove-Item -Recurse <path>`.
+Then "Analyze folder…" (Ctrl+O) or "Browse…" on the start screen → pick this folder. After the check the folder can be deleted: `Remove-Item -Recurse <path>`.
 
 | # | Action | Expected | Result |
 |---|---|---|---|
@@ -23,9 +23,9 @@ Then "Analyze folder…" (Ctrl+O) → pick this folder. After the check the fold
 | 5 | Ctrl+E when a drive root is open (scan of `C:\`, nothing selected in the list) | "This PC" with the drive selected | ☐ |
 | 6 | Ctrl+Shift+C on two rows → paste into Notepad | One line per path | ☐ (agent ✅) |
 | 7 | Alt+Enter on one row; select two rows | Properties window; with two rows "Open" and "Properties" are grayed out | ☐ (agent ✅) |
-| 8 | Nothing selected in "Contents" (change folder) | The card shows the current folder, actions apply to it | ☐ |
+| 8 | Nothing selected in "Contents" (change folder) | The status bar shows the current folder as "Selected", actions apply to it | ☐ |
 | 9 | Rename `doc.txt` in File Explorer after the scan → "Open" on it | Red info bar at the top "Could not …: object not found" | ☐ |
-| 10 | Narrator: menu and card buttons | Action names are announced | ☐ |
+| 10 | Narrator: menu and command bar buttons | Action names are announced | ☐ (2026-12-07 agent: names and Delete reason via UI Automation; Narrator itself not run) |
 | 11 | *OneDrive (owner):* online-only file → "Open" | Warning "The file will be downloaded from the cloud" with size; Enter = "Cancel", cloud icon remains | ☐ awaiting owner |
 
 Selection on a right click is also covered by `tests/FreeSpaceManager.App.UiTests` (opt-in: build, then set `FSM_UI_TESTS=1`; they open the app on a temp folder and move the mouse).

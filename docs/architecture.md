@@ -18,7 +18,6 @@
 | CommunityToolkit.Mvvm | Presentation, App | MVVM source generators |
 | CommunityToolkit.WinUI.Controls.SettingsControls, .Sizers | App | `SettingsCard`/`SettingsExpander`, `GridSplitter` (ADR-009) |
 | Microsoft.Graphics.Win2D | App | GPU rendering of charts (ADR-004) |
-| WinUI.TableView | App | Sortable tables; row models have no `required`/`init` (ADR-009) |
 | Microsoft.Extensions.Hosting | App | DI, configuration; 10.x line, not 11.x |
 | Serilog (+ Extensions.Hosting 10.x, Sinks.File) | App | File logs |
 | MSTest, Microsoft.Testing.Extensions.CodeCoverage | tests | ADR-011 |
@@ -85,7 +84,7 @@ public interface IScanner
 | Entry | Condition | Behavior |
 |---|---|---|
 | Directory | `IsReparseTagNameSurrogate(tag)` (junction, symlink, etc.) | Do not traverse; 0 B leaf, link icon, tooltip with target (P2) |
-| Directory | cloud tag `IO_REPARSE_TAG_CLOUD*` | Traverse (with the "do not expand online-only" setting and `RECALL_ON_DATA_ACCESS` → `IsCloudNotLoaded` leaf) |
+| Directory | cloud tag `IO_REPARSE_TAG_CLOUD*` | Traverse (`ScanOptions.DoNotExpandNotLoadedCloudFolders` → `CloudNotLoaded` leaf exists in code but is not exposed, FR-SET-01) |
 | Directory | other tags | Traverse; tag — to log at Debug |
 | File | any tag | Leaf; sizes from the directory entry (WOF — with refinement, see below; SYMLINK, APPEXECLINK, LX_SYMLINK — as is) |
 | File | `RECALL_ON_DATA_ACCESS` / `RECALL_ON_OPEN` / `OFFLINE` | Never open |
@@ -165,7 +164,7 @@ HKCU\Software\Classes\<base>\shell\FreeSpaceManager
 For a drive, `C:"` arrives → normalized (FR-SCAN-02). Registration/removal — from settings and CLI (FR-INT-01); on language change — re-registration.
 
 ## ARC-14 Settings and language
-Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: `ApplicationLanguages.PrimaryLanguageOverride` is set **on every start before resources load** (not persisted in unpackaged); a change takes effect after restart.
+Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: one for the whole UI — the first language of the Windows language list that the app has, otherwise en-US (`UiLanguage`). At startup, before XAML loads, it is set as `ApplicationLanguages.PrimaryLanguageOverride` and as the UI culture of numbers and dates: without the override XAML (`x:Uid`) looks up only the first language of the list while `ResourceLoader` matches the whole list, and the UI mixes languages. The override comes from the Windows list only; there is no language setting (FR-SET-01).
 
 ## ARC-15 Logging and errors
 Serilog → `%LOCALAPPDATA%\FreeSpaceManager\logs\fsm-{pid}-.log` (file per process, rolling by day and 5 MB, 10 files; at startup delete those older than 14 days). Level Information; full paths — Debug only. Global handlers `Application.UnhandledException`, `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` → log + `ContentDialog`. Diagnostics: `FSM_UI_LAG_PROBE=1` — UI thread stall detector, `FSM_LOG_DEBUG=1` — Debug level.
@@ -191,4 +190,4 @@ User-facing budgets — NFR-PERF-01..06. Targets: hit-test ≤ 0.1 ms; `CanvasCo
 - `GetFileInformationByName` is marked prerelease, minimum OS not stated in docs (Win11 24H2+ expected) **[not verified]**; works on the test bench (26200).
 - `%V` in File Explorer menu keys is not documented on Learn **[not verified]**; in practice works for Directory, Directory\Background, Drive.
 - `SHOpenFolderAndSelectItems` selects only within a single folder; `SHObjectProperties` — single object.
-- Toolkit DataGrid not ported to 8.x, Labs DataTable — prerelease → `WinUI.TableView`.
+- Tables are not used (UX-07, owner 2026-12-07); `WinUI.TableView` was removed with them.

@@ -205,17 +205,17 @@ public sealed class ChartKeysTests
 
     [TestMethod]
     [TestProperty("Requirement", "UX-09")]
-    public async Task ArrowWhileThePointerRestsOnTheChart_CardShowsTheNewSelection()
+    public async Task ArrowWhileThePointerRestsOnTheChart_StatusBarShowsTheNewSelection()
     {
         var r = await CreateAsync();
         r.Chart.SelectAt(IndexOf(r, "data"));
         r.Chart.HoverAt(IndexOf(r, "data"));
-        Assert.IsTrue(r.Actions.IsUnderCursor, "precondition: the card follows the pointer");
+        Assert.AreEqual("Status_UnderCursor", r.StatusDetail.Label, "precondition: the status bar follows the pointer");
 
         Assert.IsTrue(r.Chart.Move(ChartMove.Next));
 
-        Assert.IsFalse(r.Actions.IsUnderCursor);
-        Assert.AreEqual("file.bin", r.Actions.Title);
+        Assert.AreEqual("Status_Selected", r.StatusDetail.Label);
+        Assert.EndsWith(@"\file.bin", r.StatusDetail.Name);
         Assert.AreEqual(SunburstHitTest.None, r.Chart.HoveredIndex);
     }
 

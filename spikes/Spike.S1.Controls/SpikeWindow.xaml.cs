@@ -32,7 +32,7 @@ public sealed partial class SpikeWindow : Window
         {
             await Task.Delay(2000);
             SpikeReport.Write($"Win2D: Draw calls={_drawCount}, Canvas.ReadyToDraw={Canvas.ReadyToDraw}");
-            SpikeReport.Write($"TableView: Items={Table.Items.Count}, Columns={Table.Columns.Count}, ActualWidth={Table.ActualWidth:F0}");
+            SpikeReport.Write($"ListView: Items={Table.Items.Count}, ActualWidth={Table.ActualWidth:F0}");
             SpikeReport.Write($"GridSplitter: ActualWidth={Splitter.ActualWidth:F0}");
             SpikeReport.Write($"SettingsCard: Header='{Card.Header}', Expander.Header='{Expander.Header}'");
             SpikeReport.Write("DONE");
@@ -52,7 +52,7 @@ public sealed partial class SpikeWindow : Window
     }
 }
 
-// Spike note: XamlTypeInfo.g.cs generates setters for the TableView row types,
+// Spike note: XamlTypeInfo.g.cs generates setters for a table control's row types,
 // so required/init properties do not compile (CS9035/CS8852); get; set; is needed.
 public sealed class SpikeRow
 {

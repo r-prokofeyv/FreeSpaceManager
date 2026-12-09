@@ -1,16 +1,21 @@
 using FreeSpaceManager.Core.Categories;
+using FreeSpaceManager.Core.Formatting;
+using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
-/// "Extensions" row (FR-LIST-04, UX-07): .ext, category with its color, size, file count, average size.
-/// No <c>required</c>/<c>init</c> members: the XAML compiler generates setters for TableView rows (ADR-009).
+/// An extension (FR-LIST-04, UX-07): a row of "Extensions" (tile — the extension, name — the category) and, inside an
+/// expanded category, the source of an indented row.
 /// </summary>
-public sealed class ExtensionRowViewModel
+public sealed class ExtensionRowViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject, IDetailsRow
 {
-    internal ExtensionRowViewModel(int extensionId, string extension, FileCategory category, uint color, long size, int count, DisplayContext display)
+    internal ExtensionRowViewModel(
+        int extensionId, string extension, FileCategory category, uint color, FileTotals totals, long total, DisplayContext display)
     {
+        long size = totals.Size(extensionId);
+        int count = totals.Count(extensionId);
         ExtensionId = extensionId;
         Extension = ExtensionsViewModel.DisplayName(extension, display);
         Category = category;
@@ -22,6 +27,11 @@ public sealed class ExtensionRowViewModel
         SizeText = display.Size(size);
         CountText = display.Count(count);
         AverageText = display.Size(Average);
+        DetailText = display.Strings.Format("Extensions_DetailFormat", CountText, AverageText);
+        Fraction = DisplayFormat.Fraction(size, total);
+        PercentText = DisplayFormat.Percent(size, total, display.Culture);
+        TileText = extension.Length == 0 ? DisplayFormat.Dash : Extension;
+        Name = extension.Length == 0 ? Extension : CategoryName;
     }
 
     /// <summary>Extension id of the tree.</summary>
@@ -50,6 +60,31 @@ public sealed class ExtensionRowViewModel
     public string CountText { get; }
 
     public string AverageText { get; }
+
+    /// <summary>"N files · average X".</summary>
+    public string DetailText { get; }
+
+    /// <summary>Share of the files in the focus (0..1).</summary>
+    public double Fraction { get; }
+
+    public string PercentText { get; }
+
+    public string TileText { get; }
+
+    /// <summary>The category; "(no extension)" for the files without one.</summary>
+    public string Name { get; }
+
+    public string Glyph => string.Empty;
+
+    public string DetailTail => string.Empty;
+
+    public string RightText => PercentText;
+
+    public string ToolTip => Extension + " · " + CategoryName;
+
+    public string ChevronGlyph => NodeVisuals.ForwardGlyph;
+
+    public uint? TileColor => Color;
 
     /// <summary>Element name for UI Automation and Narrator (NFR-A11Y-01).</summary>
     public override string ToString() => Extension + ", " + CategoryName + ", " + SizeText + ", " + CountText;

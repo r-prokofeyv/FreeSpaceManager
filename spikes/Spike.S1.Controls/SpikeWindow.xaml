@@ -5,7 +5,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     xmlns:win2d="using:Microsoft.Graphics.Canvas.UI.Xaml"
-    xmlns:tv="using:WinUI.TableView"
     xmlns:local="using:Spike.S1.Controls">
     <Window.SystemBackdrop>
         <MicaBackdrop />
@@ -29,7 +28,7 @@
             </tk:SettingsExpander>
         </StackPanel>
 
-        <!-- Toolkit Sizers: GridSplitter between Win2D and TableView -->
+        <!-- Toolkit Sizers: GridSplitter between Win2D and a list -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="120" />
@@ -41,12 +40,7 @@
 
             <tk:GridSplitter x:Name="Splitter" Grid.Column="1" Width="12" ResizeBehavior="BasedOnAlignment" ResizeDirection="Auto" Loaded="OnControlLoaded" />
 
-            <tv:TableView x:Name="Table" Grid.Column="2" ItemsSource="{x:Bind Items}" AutoGenerateColumns="False" Loaded="OnControlLoaded">
-                <tv:TableView.Columns>
-                    <tv:TableViewTextColumn x:Uid="SpikeColumnName" Binding="{Binding Name}" />
-                    <tv:TableViewNumberColumn x:Uid="SpikeColumnSize" Binding="{Binding Size}" />
-                </tv:TableView.Columns>
-            </tv:TableView>
+            <ListView x:Name="Table" Grid.Column="2" DisplayMemberPath="Name" ItemsSource="{x:Bind Items}" Loaded="OnControlLoaded" />
         </Grid>
     </Grid>
 </Window>
