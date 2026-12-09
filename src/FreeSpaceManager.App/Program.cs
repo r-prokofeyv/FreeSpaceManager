@@ -56,11 +56,13 @@ internal static class Program
     /// <summary>
     /// One language for the whole UI (ARC-14). On its own XAML (<c>x:Uid</c>) looks up only the first language of the Windows
     /// list while <c>ResourceLoader</c> matches the whole list, so with a first language the app does not have the two disagree.
-    /// The override is set from that list only, never from a setting, and before XAML loads any resource.
+    /// The override is set from that list, never from a setting, and before XAML loads any resource; for checks the
+    /// environment variable <see cref="UiLanguage.OverrideVariable"/> may name the language instead.
     /// </summary>
     private static void UseOneUiLanguage()
     {
-        string language = UiLanguage.Choose(GlobalizationPreferences.Languages);
+        string language = UiLanguage.Choose(
+            GlobalizationPreferences.Languages, Environment.GetEnvironmentVariable(UiLanguage.OverrideVariable));
         ApplicationLanguages.PrimaryLanguageOverride = language;
 
         // Numbers and dates follow the same language (NFR-L10N-01): both cultures, on this thread and every later one.

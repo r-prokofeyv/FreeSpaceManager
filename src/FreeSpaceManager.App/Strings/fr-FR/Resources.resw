@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppDisplayName" xml:space="preserve"><value>FreeSpaceManager</value></data>
+  <data name="AppDescription" xml:space="preserve"><value>Montre où est passé l’espace disque : une carte interactive de la taille des dossiers et des fichiers.</value></data>
+  <data name="ErrorDialogTitle" xml:space="preserve"><value>Erreur inattendue</value></data>
+  <data name="ErrorDialogContentFormat" xml:space="preserve"><value>{0}
+
+Les détails sont enregistrés dans le journal : {1}</value></data>
+  <data name="ErrorDialogClose" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Size_Suffixes" xml:space="preserve"><value>o;Ko;Mo;Go;To;Po</value></data>
+  <data name="Start_Title.Text" xml:space="preserve"><value>Que faut-il analyser ?</value></data>
+  <data name="Start_Volumes.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Lecteurs</value></data>
+  <data name="Start_BrowseButton.Content" xml:space="preserve"><value>Parcourir…</value></data>
+  <data name="Start_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Choisir un dossier (Ctrl+O)</value></data>
+  <data name="Start_PathBox.PlaceholderText" xml:space="preserve"><value>Chemin d’un dossier, d’un lecteur ou d’un partage réseau</value></data>
+  <data name="Start_PathBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Chemin à analyser</value></data>
+  <data name="Start_AnalyzeButton.Content" xml:space="preserve"><value>Analyser</value></data>
+  <data name="Start_DropHint.Text" xml:space="preserve"><value>Ou déposez un dossier n’importe où dans cette fenêtre.</value></data>
+  <data name="Drop_Caption" xml:space="preserve"><value>Analyser</value></data>
+  <data name="Drop_NotFolder" xml:space="preserve"><value>Déposez un dossier ou un lecteur — les fichiers ne peuvent pas être analysés.</value></data>
+  <data name="Volume_Loading" xml:space="preserve"><value>Obtention des informations…</value></data>
+  <data name="Volume_NotResponding" xml:space="preserve"><value>Ne répond pas</value></data>
+  <data name="Volume_Unavailable" xml:space="preserve"><value>Indisponible</value></data>
+  <data name="Volume_TitleFormat" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Volume_FreeFormat" xml:space="preserve"><value>{0} libres sur {1}</value></data>
+  <data name="Volume_KindNetwork" xml:space="preserve"><value>Réseau</value></data>
+  <data name="Volume_KindUsb" xml:space="preserve"><value>USB</value></data>
+  <data name="Volume_KindSsd" xml:space="preserve"><value>SSD</value></data>
+  <data name="Volume_KindHdd" xml:space="preserve"><value>HDD</value></data>
+  <data name="Volume_Slow.Text" xml:space="preserve"><value>lent</value></data>
+  <data name="PathError_Empty" xml:space="preserve"><value>Entrez le chemin d’un dossier ou d’un lecteur.</value></data>
+  <data name="PathError_Relative" xml:space="preserve"><value>Un chemin complet est requis, par exemple D:\Travail ou \\serveur\partage.</value></data>
+  <data name="PathError_Shell" xml:space="preserve"><value>Les chemins shell:… ne sont pas pris en charge — indiquez un dossier sur un lecteur.</value></data>
+  <data name="PathError_FileUri" xml:space="preserve"><value>Les adresses file://… ne sont pas prises en charge — utilisez un chemin comme D:\Travail.</value></data>
+  <data name="PathError_Scheme" xml:space="preserve"><value>Les adresses web ne sont pas prises en charge — indiquez un dossier sur un lecteur ou le réseau.</value></data>
+  <data name="PathError_InvalidChars" xml:space="preserve"><value>Le chemin contient des caractères non valides.</value></data>
+  <data name="PathError_Unsupported" xml:space="preserve"><value>Cette forme de chemin n’est pas prise en charge.</value></data>
+  <data name="ScanError_RootFormat" xml:space="preserve"><value>Impossible d’ouvrir « {0} » : {1}</value></data>
+  <data name="ScanError_Failed" xml:space="preserve"><value>Échec de l’analyse : {0}</value></data>
+  <data name="Win32_NotFound" xml:space="preserve"><value>chemin introuvable</value></data>
+  <data name="Win32_AccessDenied" xml:space="preserve"><value>accès refusé</value></data>
+  <data name="Win32_SharingViolation" xml:space="preserve"><value>utilisé par un autre processus</value></data>
+  <data name="Win32_NotReady" xml:space="preserve"><value>périphérique non prêt</value></data>
+  <data name="Win32_NetworkPath" xml:space="preserve"><value>chemin réseau indisponible</value></data>
+  <data name="Win32_NotDirectory" xml:space="preserve"><value>ce n’est pas un dossier</value></data>
+  <data name="Win32_OtherFormat" xml:space="preserve"><value>erreur Windows {0}</value></data>
+  <data name="Progress_Scanning" xml:space="preserve"><value>Analyse en cours…</value></data>
+  <data name="Progress_Cancelling" xml:space="preserve"><value>Annulation… préparation d’un résultat partiel</value></data>
+  <data name="Progress_Finishing" xml:space="preserve"><value>Préparation du résultat…</value></data>
+  <data name="Progress_FilesLabel.Text" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="Progress_FoldersLabel.Text" xml:space="preserve"><value>Dossiers</value></data>
+  <data name="Progress_SizeLabel.Text" xml:space="preserve"><value>Taille</value></data>
+  <data name="Progress_TimeLabel.Text" xml:space="preserve"><value>Durée</value></data>
+  <data name="Progress_CancelButton.Content" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Niveau supérieur (Retour arrière, Alt+↑)</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Niveau supérieur</value></data>
+  <data name="Results_CancelledBar.Title" xml:space="preserve"><value>Analyse annulée</value></data>
+  <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Données incomplètes : seul ce qui a déjà été analysé est affiché.</value></data>
+  <data name="Results_VolumeUnavailableBar.Title" xml:space="preserve"><value>Volume indisponible</value></data>
+  <data name="Results_VolumeUnavailableBar.Message" xml:space="preserve"><value>Les actions sur les fichiers sont désactivées. Reconnectez le lecteur et relancez l’analyse (F5).</value></data>
+  <data name="Results_ErrorsTruncated.Text" xml:space="preserve"><value>Affichage des 10 000 premières erreurs.</value></data>
+  <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Arborescence des dossiers</value></data>
+  <data name="Results_ContentTab.Text" xml:space="preserve"><value>Contenu</value></data>
+  <data name="Results_ContentList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Contenu</value></data>
+  <data name="Results_LargeFilesTab.Text" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="Results_LargeFilesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="LargeFiles_CustomSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Taille minimale, Mo</value></data>
+  <data name="Results_CategoriesTab.Text" xml:space="preserve"><value>Types</value></data>
+  <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Types de fichiers</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Supprimer le filtre</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Afficher tous les fichiers</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Supprimer le filtre</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Afficher tous les éléments</value></data>
+  <data name="Categories_FilesFormat" xml:space="preserve"><value>Fichiers : {0}</value></data>
+  <data name="Category_Video" xml:space="preserve"><value>Vidéo</value></data>
+  <data name="Category_Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Category_Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Category_Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Category_Archives" xml:space="preserve"><value>Archives</value></data>
+  <data name="Category_Programs" xml:space="preserve"><value>Programmes</value></data>
+  <data name="Category_System" xml:space="preserve"><value>Système</value></data>
+  <data name="Category_Other" xml:space="preserve"><value>Autres</value></data>
+  <data name="LargeFiles_SummaryFormat" xml:space="preserve"><value>Les {0} plus gros sur {1} fichiers dans « {2} »</value></data>
+  <data name="Content_NameHeader.Text" xml:space="preserve"><value>Nom</value></data>
+  <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Taille</value></data>
+  <data name="Content_FilesHeader.Text" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="Content_ModifiedHeader.Text" xml:space="preserve"><value>Modifié le</value></data>
+  <data name="Status_ScanFormat" xml:space="preserve"><value>Analyse : {0} fichiers · {1} · {2}</value></data>
+  <data name="Focus_FilesFormat" xml:space="preserve"><value>Fichiers : {0}</value></data>
+  <data name="Focus_Empty" xml:space="preserve"><value>Vide</value></data>
+  <data name="Chart_SmallItemsFormat" xml:space="preserve"><value>Petits éléments : {0}</value></data>
+  <data name="Chart_AutomationName" xml:space="preserve"><value>Graphique d’utilisation du disque</value></data>
+  <data name="Chart_AnnouncementFormat" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Node_Unaccounted" xml:space="preserve"><value>Système / non comptabilisé</value></data>
+  <data name="Node_UnaccountedHint" xml:space="preserve"><value>Espace utilisé du volume non couvert par l’analyse : métadonnées NTFS, clichés instantanés, dossiers inaccessibles, stockage réservé.</value></data>
+  <data name="Node_LinkHint" xml:space="preserve"><value>Lien vers un autre dossier (jonction ou lien symbolique) — non suivi.</value></data>
+  <data name="Node_CloudNotLoadedHint" xml:space="preserve"><value>Dossier cloud non téléchargé — taille inconnue.</value></data>
+  <data name="Node_IncompleteHint" xml:space="preserve"><value>Analyse incomplète (accès refusé) — la taille réelle peut être plus grande.</value></data>
+  <data name="Node_HardLinkHint" xml:space="preserve"><value>Lien physique : la taille est comptée ailleurs.</value></data>
+  <data name="ExplorerItem_Title" xml:space="preserve"><value>Analyser l’utilisation du disque</value></data>
+  <data name="Settings_CorruptReset" xml:space="preserve"><value>Le fichier de paramètres était endommagé et a été réinitialisé (copie enregistrée sous settings.json.bak).</value></data>
+  <data name="Menu_Open.Text" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Menu_Open.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Entrée</value></data>
+  <data name="Menu_ShowInExplorer.Text" xml:space="preserve"><value>Afficher dans l’Explorateur de fichiers</value></data>
+  <data name="Menu_ShowInExplorer.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+E</value></data>
+  <data name="Menu_CopyPath.Text" xml:space="preserve"><value>Copier le chemin</value></data>
+  <data name="Menu_CopyPath.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+Maj+C</value></data>
+  <data name="Menu_Properties.Text" xml:space="preserve"><value>Propriétés</value></data>
+  <data name="Menu_Properties.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Entrée</value></data>
+  <data name="Selection_CountFormat" xml:space="preserve"><value>Éléments : {0}</value></data>
+  <data name="Explorer_ManyTitle" xml:space="preserve"><value>Ouvrir plusieurs fenêtres de l’Explorateur ?</value></data>
+  <data name="Explorer_ManyContentFormat" xml:space="preserve"><value>Les éléments sélectionnés se trouvent dans des dossiers différents : {0} fenêtres de l’Explorateur de fichiers vont s’ouvrir.</value></data>
+  <data name="Explorer_ManyOpen" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="OpenCloud_Title" xml:space="preserve"><value>Le fichier sera téléchargé depuis le cloud</value></data>
+  <data name="OpenCloud_ContentFormat" xml:space="preserve"><value>« {0} » est stocké uniquement dans le cloud. L’ouvrir le téléchargera sur ce PC ({1}).</value></data>
+  <data name="OpenCloud_Open" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Action_Open" xml:space="preserve"><value>ouvrir l’élément</value></data>
+  <data name="Action_ShowInExplorer" xml:space="preserve"><value>l’afficher dans l’Explorateur de fichiers</value></data>
+  <data name="Action_CopyPath" xml:space="preserve"><value>copier le chemin</value></data>
+  <data name="Action_Properties" xml:space="preserve"><value>afficher les propriétés</value></data>
+  <data name="Action_FailedFormat" xml:space="preserve"><value>Impossible de {0} : {1}</value></data>
+  <data name="Action_CopyFailed" xml:space="preserve"><value>Impossible de copier le chemin : le Presse-papiers est utilisé par une autre application. Réessayez.</value></data>
+  <data name="Menu_Delete.Text" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Menu_Delete.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Suppr</value></data>
+  <data name="Results_OpenRecycleBinButton.Content" xml:space="preserve"><value>Ouvrir la Corbeille</value></data>
+  <data name="Action_Delete" xml:space="preserve"><value>supprimer</value></data>
+  <data name="Action_OpenRecycleBin" xml:space="preserve"><value>ouvrir la Corbeille</value></data>
+  <data name="Delete_RecycledFormat" xml:space="preserve"><value>{0} déplacés dans la Corbeille. L’espace sera libéré une fois la Corbeille vidée.</value></data>
+  <data name="Delete_DestroyedFormat" xml:space="preserve"><value>Supprimés définitivement : {0}.</value></data>
+  <data name="Delete_NotDeletedFormat" xml:space="preserve"><value>Éléments non supprimés : {0}.</value></data>
+  <data name="Delete_RootHint" xml:space="preserve"><value>Le dossier analysé lui-même ne peut pas être supprimé ici : analysez son dossier parent.</value></data>
+  <data name="DeleteConfirm_Title" xml:space="preserve"><value>Supprimer ?</value></data>
+  <data name="DeleteConfirm_Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="DeleteConfirm_FileFormat" xml:space="preserve"><value>Fichier « {0} » ({1}).</value></data>
+  <data name="DeleteConfirm_FolderFormat" xml:space="preserve"><value>Dossier « {0} » avec tout son contenu (fichiers : {1}, {2}).</value></data>
+  <data name="DeleteConfirm_ManyFormat" xml:space="preserve"><value>Éléments sélectionnés : {0}, {1}.</value></data>
+  <data name="DeleteConfirm_MoreFormat" xml:space="preserve"><value>…et {0} de plus</value></data>
+  <data name="Results_ExtensionsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Extensions de fichiers</value></data>
+  <data name="Extensions_None" xml:space="preserve"><value>(sans extension)</value></data>
+  <data name="Extensions_DetailFormat" xml:space="preserve"><value>Fichiers : {0} · moyenne {1}</value></data>
+  <data name="Extensions_SortByAverage" xml:space="preserve"><value>Par taille moyenne</value></data>
+  <data name="Extensions_AverageHeader.Text" xml:space="preserve"><value>Taille moyenne</value></data>
+  <data name="Categories_AllFiles" xml:space="preserve"><value>Tous les fichiers de la catégorie</value></data>
+  <data name="LargeFiles_AnySize" xml:space="preserve"><value>Toute taille</value></data>
+  <data name="LargeFiles_FromFormat" xml:space="preserve"><value>À partir de {0}</value></data>
+  <data name="LargeFiles_SizeHeader.Text" xml:space="preserve"><value>Afficher les fichiers à partir de</value></data>
+  <data name="LargeFiles_OwnLabel.Text" xml:space="preserve"><value>Autre :</value></data>
+  <data name="Types_Categories.Content" xml:space="preserve"><value>Catégories</value></data>
+  <data name="Types_Extensions.Content" xml:space="preserve"><value>Extensions</value></data>
+  <data name="Start_PathHint.Text" xml:space="preserve"><value>Un chemin complet, par exemple D:\Travail ou \\serveur\partage.</value></data>
+  <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Lecteurs</value></data>
+  <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Lecteurs</value></data>
+  <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Analyse</value></data>
+  <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Analyse</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Analyser un dossier… (Ctrl+O)</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Analyser un dossier</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+O</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Relancer l’analyse (F5)</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Relancer l’analyse</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>F5</value></data>
+  <data name="Command_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Ouvrir (Entrée)</value></data>
+  <data name="Command_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Afficher dans l’Explorateur de fichiers (Ctrl+E)</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Afficher dans l’Explorateur de fichiers</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+E</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Copier le chemin (Ctrl+Maj+C)</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Copier le chemin</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+Maj+C</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Propriétés (Alt+Entrée)</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Propriétés</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Alt+Entrée</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Vers la Corbeille (Suppr)</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Vers la Corbeille</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Suppr</value></data>
+  <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Couleur</value></data>
+  <data name="Chart_SchemeBranch.Content" xml:space="preserve"><value>Dossiers</value></data>
+  <data name="Chart_SchemeType.Content" xml:space="preserve"><value>Types</value></data>
+  <data name="Chart_SchemeAge.Content" xml:space="preserve"><value>Âge</value></data>
+  <data name="Content_CountFormat" xml:space="preserve"><value>Éléments : {0}</value></data>
+  <data name="Content_SortBySize" xml:space="preserve"><value>Par taille</value></data>
+  <data name="Content_SortByName" xml:space="preserve"><value>Par nom</value></data>
+  <data name="Content_SortByFiles" xml:space="preserve"><value>Par nombre de fichiers</value></data>
+  <data name="Content_SortByModified" xml:space="preserve"><value>Par date de modification</value></data>
+  <data name="Content_SortButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Trier la liste</value></data>
+  <data name="Content_SortButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Trier</value></data>
+  <data name="Status_UnderCursor" xml:space="preserve"><value>Sous le curseur</value></data>
+  <data name="Status_Selected" xml:space="preserve"><value>Sélection</value></data>
+  <data name="Delete_VolumeHint" xml:space="preserve"><value>Le volume est indisponible : reconnectez-le et relancez l’analyse.</value></data>
+  <data name="Delete_RunningHint" xml:space="preserve"><value>Une suppression est déjà en cours.</value></data>
+  <data name="Tree_Hide" xml:space="preserve"><value>Masquer l’arborescence</value></data>
+  <data name="Tree_Show" xml:space="preserve"><value>Afficher l’arborescence</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Plus de commandes</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Plus de commandes</value></data>
+  <data name="Menu_Browse.Text" xml:space="preserve"><value>Analyser un dossier…</value></data>
+  <data name="Menu_Browse.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+O</value></data>
+  <data name="Menu_Rescan.Text" xml:space="preserve"><value>Relancer l’analyse</value></data>
+  <data name="Menu_Rescan.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>F5</value></data>
+  <data name="Chart_VolumeUsedLabel.Text" xml:space="preserve"><value>Utilisé</value></data>
+  <data name="Chart_VolumeFreeLabel.Text" xml:space="preserve"><value>Libre</value></data>
+  <data name="Chart_VolumeTotalLabel.Text" xml:space="preserve"><value>Total</value></data>
+  <data name="Results_InaccessibleFormat" xml:space="preserve"><value>Inaccessibles : {0}</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Les tailles peuvent être sous-estimées</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Les tailles peuvent être sous-estimées</value></data>
+</root>
