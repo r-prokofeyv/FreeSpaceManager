@@ -53,7 +53,7 @@ public sealed partial class StringKeysTests
     {
         var folders = Directory.EnumerateDirectories(Path.Combine(RepoRoot(), "src", "FreeSpaceManager.App", "Strings"))
             .Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray();
-        CollectionAssert.AreEqual(UiLanguage.Supported.Order(StringComparer.Ordinal).ToArray(), folders);
+        Assert.AreSequenceEqual(UiLanguage.Supported.Order(StringComparer.Ordinal), folders);
     }
 
     [TestMethod]
@@ -87,7 +87,7 @@ public sealed partial class StringKeysTests
         var ns = XNamespace.Get("http://schemas.microsoft.com/appx/manifest/foundation/windows10");
         var declared = XDocument.Load(Path.Combine(RepoRoot(), "src", "FreeSpaceManager.App", "Store", "Package.appxmanifest.in"))
             .Descendants(ns + "Resource").Select(e => (string)e.Attribute("Language")!).ToArray();
-        CollectionAssert.AreEquivalent(UiLanguage.Supported.ToArray(), declared);
+        Assert.AreSequenceEqual(UiLanguage.Supported, declared);
     }
 
     [TestMethod]
@@ -97,7 +97,7 @@ public sealed partial class StringKeysTests
         // The property also filters the .resw files that reach the app PRI: a language missing here silently falls back to English.
         string value = XDocument.Load(Path.Combine(RepoRoot(), "Directory.Build.props"))
             .Descendants("SatelliteResourceLanguages").Single().Value;
-        CollectionAssert.AreEquivalent(UiLanguage.Supported.ToArray(), value.Split(';', StringSplitOptions.TrimEntries));
+        Assert.AreSequenceEqual(UiLanguage.Supported, value.Split(';', StringSplitOptions.TrimEntries));
     }
 
     [GeneratedRegex(@"\{\d+(?:[,:][^}]*)?\}")]
