@@ -147,7 +147,7 @@ The settings page and recent paths are in the Backlog below; the numbers stay fr
 - Why: start the analysis right from File Explorer, one click, without "Show more options".
 - From the owner: a Microsoft Store developer account and a reserved app name (needed for the package identity and for publishing).
 - Done when: the spike's answers are written into ADR-020; in the packaged build the item works on a folder and a folder background; the folder build adds nothing to File Explorer; neither build writes to the registry.
-- Where to look: FR-INT-02, FR-INT-01; ARC-13; ADR-020, ADR-003; `FreeSpaceManager.App.csproj` (packaging settings).
+- Where to look: FR-INT-02, FR-INT-01; ARC-13; ADR-020, ADR-003; `FreeSpaceManager.App.csproj` (packaging settings); checklist `checklists/store-build.md`.
 
 #### I6.5 Narrow window, accessibility
 - What: narrow-window layout (UX-02: < 1150 and < 900 effective px), checks with keyboard, Narrator, in high-contrast and dark theme.
@@ -214,6 +214,7 @@ The single list; the log and checklists only link here.
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
+| Store build and the Explorer item — `checklists/store-build.md` (steps 1, 5, 7–10 now; 11 after the Store submission) | I6.4 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |
 | USB drive without a Recycle Bin — `checklists/deletion.md` item 8 | optional |
 
