@@ -115,19 +115,19 @@ Why this stage: see at once and visually where the "heavy" stuff is on the drive
 ### I6 Settings, languages, File Explorer, release
 Why this stage: bring the program to the "copy the folder — use it" state.
 
-#### I6.0 New look
+#### ✅ I6.0 New look — done (confirmed 2026-12-09)
 - What: the layout and visual language approved by the owner 2026-12-07 — Mica with layered cards, rail (Disks, Analysis, Settings), one-row command bar with the selection actions, Folders | Details | Chart, the chart's header (navigation, breadcrumbs, volume space) and footer (color scheme, size mode), status bar with hover and selection details; the "Under cursor / Selection" card removed; start screen with one folder field ("Browse…" inside, "Analyze" after it) and recent paths; share bars in the segment color.
 - Why: the app looked like a rough draft; one place per thing, the panes in the order they depend on each other.
 - Done when: the main and start screens match UX-02/UX-03 in light, dark and High Contrast; nothing the card offered is lost (its text — status bar, its buttons — command bar, Delete hint for Narrator); UI tests and their AutomationIds moved from the card to the command bar and pass; going to Disks keeps the last result, which is released when the next scan starts — never two trees in memory (NFR-PERF-02); `checklists/deletion.md` 9a, `file-actions.md` 8, 10 and `scan-and-navigation.md` 15 re-checked.
 - Where to look: UX-01, UX-02, UX-03, UX-06, UX-07, UX-08; FR-VIZ-03, FR-VIZ-05, FR-LIST-01, FR-LIST-05, FR-ACT-06, NFR-UX-01; mock — link in UX-02; code `src/FreeSpaceManager.App/Views/` (`MainWindow`, `ResultsView`, `StartView`), `tests/FreeSpaceManager.App.UiTests`.
 
-#### I6.0a Compact layout
+#### ✅ I6.0a Compact layout — done (confirmed 2026-12-09)
 - What: the compact variant approved by the owner 2026-12-07, on top of I6.0 — the commands move into the title bar (icon only, tooltips), the rail becomes a Disks | Analysis switch and a gear there, the command bar card and the "Folders" header go, the breadcrumbs take the whole chart header, the volume becomes Used · Free · Total columns in the chart footer, the access errors InfoBar goes (the status bar's "⚠ N" stays); plus the I6.0 review findings (untranslated ru-RU strings).
 - Why: space for the content — about 60 px of height and 56 px of width back; nothing said twice.
 - Done when: the main and start screens match UX-02/UX-03 in light, dark and High Contrast; the window drags by the free part of the title bar; every accelerator and AutomationId of I6.0 still works (UI tests pass); Narrator reads each title bar command's name and, for a disabled Delete, why; no English strings in the ru-RU UI; `checklists/scan-and-navigation.md` 10, 15, 16 and `file-actions.md` 10 re-checked.
 - Where to look: UX-02, UX-03, UX-05; FR-SCAN-05, FR-SCAN-08, FR-SET-01; mock — link in UX-02, board "Анализ: вариант 2"; code `src/FreeSpaceManager.App/Views/` (`MainWindow`, `ResultsView`, `StartView`), `tests/FreeSpaceManager.App.UiTests`.
 
-#### I6.0b Details without tables, icon, switches
+#### ✅ I6.0b Details without tables, icon, switches — done (confirmed 2026-12-09)
 - What: the Details pane redrawn as rows (owner, 2026-12-07) — tabs Contents | Files | Types, Types with "Categories | Extensions", the size filter as a chip with a menu, tiles tinted with the item's color; `WinUI.TableView` removed; the app icon (.ico and the title bar mark); one segmented switch style for Disks | Analysis, Color and Categories | Extensions; plus I6.0a leftovers — the footer volume columns at narrow widths, "⋯" reachable at the minimum width, the mock's accent and critical command icons.
 - Why: the tables broke the style and clipped every value at 384 px; one look for every tab and switch.
 - Done when: UX-07, UX-01 (switches) and UX-11 (icon) are met in light, dark and High Contrast; Files and Types keep every function of the old Large files, Types and Extensions (filters, chips, sorting, multi-selection, menu, Enter, double click, Del, click → files); no `WinUI.TableView` reference left; the icon shows in the title bar, the taskbar and Alt+Tab; UI tests pass; `checklists/file-actions.md` and `deletion.md` items that use "Large files" re-checked.
@@ -218,9 +218,6 @@ Why this stage: make what already works more convenient. No new features.
 The single list; the log and checklists only link here.
 | What | When |
 |---|---|
-| I6.0b: look in light, dark and High Contrast, Narrator, manual items with "Files" in `checklists/file-actions.md` and `deletion.md`; accept or not the stalls over 50 ms and answer the open points (`progress.md`) | to close I6.0b |
-| I6.0a: look in light, dark and High Contrast, drag, Narrator; accept or not the stalls over 50 ms and the open points (`progress.md`) | to close I6.0a |
-| I6.0: look in light, dark and High Contrast, drag by the title, Narrator, Alt+Enter and Ctrl+Shift+C by hand, hover on the chart; accept or not the stalls over 50 ms (`progress.md`) | to close I6.0 |
 | Manual items in `checklists/file-actions.md` | when convenient |
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |

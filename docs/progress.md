@@ -28,14 +28,15 @@
 
 **I5.5. Menu and keyboard — confirmed 2026-12-07; stage I5 done.** Owner checked in the app: chart right-click menu, arrows, Enter, double click on a file, Narrator (checklist item 24a). Owner decisions (UX-06): a folder can be selected on the chart without becoming the focus; double click on a file opens it. Core `SunburstNavigation`; `ChartViewModel.SelectAt`/`Move`/`ActivateCommand`/`DoubleClickAt`; Narrator "name, size" on every selection change (FR-VIZ-07 P1); chart `ContextFlyout`, `ChartBehaviors`. 723 tests — 692 passed, 31 skipped; UI tests `ChartClickTests`, `ChartMenuKeysTests`, `ContextMenuSelectionTests` 15/15. Not done: Ctrl+click multi-selection on the chart (UX-06), UIA elements per segment (P2-9).
 
-## I6.0 — in progress (awaiting the owner)
+## I6.0 — confirmed 2026-12-09
+Owner checked I6.0, I6.0a and I6.0b by hand: everything works except Alt+Enter with a list row selected (it works on the chart) — postponed, `plan.md` "Backlog".
 The new look is built on `feat/i6.0-new-look`: rail, command bar, three cards, chart header and footer, status bar, dimming hover, segment colors in the lists, new start screen; "Disks" keeps the result until the next scan. Own rail control (UX-02). Build 0 warnings; 700 tests passed, 32 skipped (UI tests without opt-in, symlinks). The app crashed on start until a style that WinUI does not have was removed — build and unit tests do not catch that.
 Checked 2026-12-07: UI tests with `FSM_UI_TESTS=1` — 31, 29 passed, 2 skipped (USB drive), `Fsm-<GUID>` test items went to the Recycle Bin; Backspace, Alt+↑, Ctrl+E, Ctrl+O, hiding the tree, sort menu, "Properties" button; after "Disks" and a new scan the previous tree is released (private bytes 154 → 85 MB); light theme by screenshot.
 UI thread stalls (Release): over 50 ms — tree focus change 79 ms, "Disks" from the results 67 ms; scan → result on `C:\` 260–281 ms against 241–251 ms before I6.0 (already over budget, I7.5). So "≤ 50 ms" is not met.
 Alt+Enter with a row focused opens nothing, the same as before I6.0 (synthesized keys). The chart header clips a root path (`C:\Users\rpro`) next to the volume space text; UX-02 does not say which yields.
 Not checked: dark theme, High Contrast, window drag by the title, Narrator, Ctrl+Shift+C, chart frame time while hovering (scripted hover had no effect; without hover — replay 0.04 ms, scene 49 ms, 186 segments).
 
-## I6.0a — in progress (awaiting the owner)
+## I6.0a — confirmed 2026-12-09
 Built: commands, Disks | Analysis switch and tree button in the title bar, "⋯" overflow; no rail, command card, "Folders" header or access errors InfoBar; volume columns in the chart footer; and, asked by the owner in the session: program name only in the title, folder name only in the chart center, one crumb per folder (UX-02, UX-06 updated). The gear is I6.1.
 Language: strings from code used the whole Windows list (`uk;ru-UA;en-US` → Russian), XAML `x:Uid` only its first entry (`uk` → English). Fix — one language chosen at startup (ARC-14).
 Found and fixed: a command moved into "⋯" lost its key (keys now sit on containers, `AcceleratorBehaviors`); the title bar did not drag (`TitleBar.IsDragRegion`).
@@ -45,7 +46,7 @@ Present before this item, not changed: Enter and Alt+Enter do nothing with a "Co
 Not checked: High Contrast, Narrator itself (names and `HelpText` read by UI Automation), 100 % and 150 % scaling, an English-first Windows list (unit test and a forced override only), Close button.
 Open: below about 1240 px window width the footer's volume columns are clipped by the color toggles; "⋯" cannot be reached at the 720 px minimum until the gear arrives; the mock's accent "Analyze folder" and red Delete icons are not applied; AutomationId `TreeShowButton` is gone (`TreeToggleButton` does both).
 
-## I6.0b — in progress (awaiting the owner)
+## I6.0b — confirmed 2026-12-09
 Built: Details as Contents | Files | Types, every list in two-line rows with a tinted tile; size filter chip with a menu; sort menus instead of column headers; Types with "Categories | Extensions" (stacked bar, one category expanded at a time); one segmented style for Color, Disks | Analysis and Categories | Extensions; ring app icon (`tools/New-AppIcon.ps1`); accent "Analyze folder" and red Delete icons; narrow footer keeps Free and the bar. `WinUI.TableView` removed from the app and spike S1.
 Found and fixed: after the table went, Enter on a "Files" row did nothing (the row takes the key; UI test added).
 Checked 2026-12-07: build 0 warnings; 761 tests with `FSM_UI_TESTS=1` — 758 passed, 3 skipped (USB drive 2, symlinks); UI tests put their own `Fsm*-<GUID>` items into the Recycle Bin. By screenshot at 384 px, light and dark (theme forced in a temporary build): rows, expanded category, size menu; values unclipped, long names end with an ellipsis. In the app by script: hover → status bar, Ctrl+click, Del asks, Enter, double click; selected segment exposed to UI Automation; ring icon in title bar, taskbar, Alt+Tab. Measurements — `perf.md` "UI thread".
