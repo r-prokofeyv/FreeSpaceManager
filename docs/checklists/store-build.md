@@ -2,7 +2,7 @@
 
 Checks the packaged (MSIX) build and its "Analyze disk usage" item in the Windows 11 top-level menu. The folder build must add nothing to File Explorer. The agent only reads and registers the package for the current user; nothing is written to the registry by the app.
 
-On 2026-12-09 (spike 2, loose package) the owner passed 2, 3, 4 and 6 in File Explorer; 5 was only called through COM; the rest were not done. Step 11 needs a package that the Store signed. **Awaiting owner.**
+On 2026-12-09 (spike 2, loose package) the owner passed 2, 3, 4, 5, 6 and 7 (spaces and non-Latin letters) in File Explorer, and 10 (folder build, no item). Not done: 1, 8, 9 (optional) and 11, which needs a package that the Store signed.
 
 ## Preparation
 1. Windows 11 with Developer Mode on (for a loose package). The git-ignored `tools/local/store-identity.props` holds the Store identity.
