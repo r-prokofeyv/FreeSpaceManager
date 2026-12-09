@@ -18,7 +18,11 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
 
-    <WindowsPackageType>None</WindowsPackageType>
+    <!-- The folder build is unpackaged (ADR-003); -p:FsmStoreBuild=true makes the MSIX build for the Microsoft Store (ADR-020, FsmStoreManifest below). -->
+    <WindowsPackageType Condition="'$(FsmStoreBuild)' != 'true'">None</WindowsPackageType>
+    <WindowsPackageType Condition="'$(FsmStoreBuild)' == 'true'">MSIX</WindowsPackageType>
+    <!-- Its own output folder: the folder build must never pick up the package manifest or the other way round. -->
+    <BaseOutputPath Condition="'$(FsmStoreBuild)' == 'true'">bin\store\</BaseOutputPath>
     <!-- Without MSIX tooling the app PRI (.resw strings, XAML) is not copied to the publish folder → XamlParseException at startup. -->
     <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -35,6 +39,28 @@
   <ItemGroup>
     <Content Include="Assets\AppIcon.ico;Assets\AppIcon-small.svg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- The Store build (ADR-020): the owner's Store identity is kept out of git, in tools/local/store-identity.props. -->
+  <Import Project="..\..\tools\local\store-identity.props" Condition="'$(FsmStoreBuild)' == 'true' and Exists('..\..\tools\local\store-identity.props')" />
+  <ItemGroup Condition="'$(FsmStoreBuild)' == 'true'">
+    <Content Include="Assets\Store\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Store\Package.appxmanifest.in" />
+  </ItemGroup>
+
+  <!-- Fills the manifest template with the Store identity (the manifest cannot read MSBuild properties) and hands it to the MSIX tooling. -->
+  <Target Name="FsmStoreManifest" BeforeTargets="BeforeBuild" Condition="'$(FsmStoreBuild)' == 'true'">
+    <Error Condition="'$(FsmStoreIdentityName)' == ''" Text="The Store build needs tools/local/store-identity.props (Name, Publisher, PublisherDisplayName); see the store-identity note in the owner's local data." />
+    <PropertyGroup>
+      <_FsmManifestOut>$(MSBuildProjectDirectory)\obj\Store\Package.appxmanifest</_FsmManifestOut>
+      <_FsmManifestText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Store\Package.appxmanifest.in'))</_FsmManifestText>
+      <_FsmManifestText>$(_FsmManifestText.Replace('@@IDENTITY_NAME@@', '$(FsmStoreIdentityName)').Replace('@@PUBLISHER@@', '$(FsmStorePublisher)').Replace('@@PUBLISHER_DISPLAY_NAME@@', '$(FsmStorePublisherDisplayName)').Replace('@@VERSION@@', '$(Version).0'))</_FsmManifestText>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_FsmManifestOut)" Lines="$(_FsmManifestText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <AppxManifest Remove="@(AppxManifest)" />
+      <AppxManifest Include="$(_FsmManifestOut)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <ProjectReference Include="..\FreeSpaceManager.Core\FreeSpaceManager.Core.csproj" />

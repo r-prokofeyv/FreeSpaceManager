@@ -133,17 +133,8 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 - Done when: UX-07, UX-01 (switches) and UX-11 (icon) are met in light, dark and High Contrast; Files and Types keep every function of the old Large files, Types and Extensions (filters, chips, sorting, multi-selection, menu, Enter, double click, Del, click → files); no `WinUI.TableView` reference left; the icon shows in the title bar, the taskbar and Alt+Tab; UI tests pass; `checklists/file-actions.md` and `deletion.md` items that use "Large files" re-checked.
 - Where to look: UX-01, UX-02, UX-07, UX-11; FR-LIST-02, FR-LIST-03, FR-LIST-04, FR-VIZ-05; ADR-009; mock — link in UX-02, boards "Подробности: вкладки без таблиц" and "Значок приложения"; code `src/FreeSpaceManager.App/Views/ResultsView.xaml`, `tests/FreeSpaceManager.App.UiTests`.
 
-#### I6.1 Settings page
-- What: a short page behind the title bar gear (owner, 2026-12-07; after I6.0) — hard links accounting, "About" (name and version), open the logs folder; the File Explorer menu switch comes with I6.4. The last size mode and chart color scheme are remembered.
-- Why: the few choices that change the numbers or the system, plus diagnostics.
-- Done when: settings are saved; a corrupted file does not break startup; several program windows do not corrupt the settings.
-- Where to look: FR-SET-01, FR-SET-03, FR-SCAN-09 (link accounting), NFR-REL-04, NFR-BUILD-01 (version); ADR-007, ADR-012; code `src/FreeSpaceManager.Core/Settings/`.
-
-#### I6.2 Recent paths
-- What: the last 5 folders on the start screen, non-existent ones grayed out, a "Clear" button.
-- Why: quickly return to what was already analyzed.
-- Done when: the list is kept between launches and is cleared by the button.
-- Where to look: FR-SET-02; UX-03; ADR-012.
+#### I6.1, I6.2 — postponed to the backlog (owner, 2026-12-09)
+The settings page and recent paths are in the Backlog below; the numbers stay free.
 
 #### I6.3 Languages
 - What: Russian and English by the Windows display language (no own switch — owner, 2026-12-07), numbers and dates in the language's format.
@@ -151,11 +142,12 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 - Done when: with either Windows display language, all labels are in that language.
 - Where to look: NFR-L10N-01; ARC-14 (language at startup); UX-10; ADR-003.
 
-#### I6.4 "Analyze disk usage" item in the File Explorer menu
-- What: a toggle on the Settings page adds and removes it, only for the current user account; its description asks to turn it off before deleting the program folder; `--unregister-shell` for a leftover item (README); if the program has moved — it offers to update the item.
-- Why: start the analysis right from File Explorer.
-- Done when: the item works on a folder, folder background and drive; disappears after being turned off; nothing is written outside the current user's keys.
-- Where to look: FR-INT-01 (`--register-shell`), FR-INT-02; ARC-13 (registry keys — the only ones allowed); ADR-005.
+#### I6.4 Store build and the "Analyze disk usage" item in the File Explorer menu
+- What: a second build — the same app packaged as MSIX for the Microsoft Store (owner, 2026-12-09) — with the item in the Windows 11 top-level menu of a folder and a folder background (no drive: the manifest has no type for it). The folder build is unchanged and has no item. No registry writes, no toggle, no `--register-shell`. Two steps: (1) a spike — the packaged app runs; where its settings and logs go; it can read every folder it scans; (2) the `IExplorerCommand` component and the manifest declaration.
+- Why: start the analysis right from File Explorer, one click, without "Show more options".
+- From the owner: a Microsoft Store developer account and a reserved app name (needed for the package identity and for publishing).
+- Done when: the spike's answers are written into ADR-020; in the packaged build the item works on a folder and a folder background; the folder build adds nothing to File Explorer; neither build writes to the registry.
+- Where to look: FR-INT-02, FR-INT-01; ARC-13; ADR-020, ADR-003; `FreeSpaceManager.App.csproj` (packaging settings).
 
 #### I6.5 Narrow window, accessibility
 - What: narrow-window layout (UX-02: < 1150 and < 900 effective px), checks with keyboard, Narrator, in high-contrast and dark theme.
@@ -172,7 +164,7 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 #### I6.7 Release
 - What: script `build/publish.ps1` (without extra language folders), cold start ≤ 1.5 s, final measurements in `docs/perf.md`.
 - Why: get a ready program folder.
-- Done when: the folder `artifacts/FreeSpaceManager-win-x64/` works "copy — run".
+- Done when: the folder `artifacts/FreeSpaceManager-win-x64/` works "copy — run"; a second script builds the Store package (I6.4), which installs and starts locally; uploading it to the Store is the owner's.
 - Where to look: NFR-PERF-03, NFR-BUILD-01; ADR-003; `docs/perf.md` (folder size, startup); `perf.md` "Cold start"; publish is currently 281 MB because of WinAppSDK language folders.
 
 **Done when (whole stage):** all mandatory (P1) requirements are met or moved with the owner's consent (entry in progress.md); Core coverage ≥ 80%.
@@ -232,6 +224,8 @@ Known work postponed by the owner, not yet assigned to an item.
 | What | Details |
 |---|---|
 | Race after deletion: a background list build may read the tree while `RemoveSubtrees` changes it (single writer, ARC-04) | Found by reading `ResultsViewModel.ApplyDeletionAsync`, not reproduced. It awaits only the builds that exist when the wait starts; navigation, sorting and tab switches do not check `IsDeleting`. Postponed 2026-12-05 |
+| Settings page (was I6.1) | A short page behind the title bar gear (owner, 2026-12-07): hard link accounting (FR-SCAN-09, ADR-007), "About" (name and version), open the logs folder; the last chart color scheme remembered (the size mode — with I7.2, no switch exists yet). Done when: settings are saved; a corrupted file does not break startup; several windows do not corrupt the file. Where to look: FR-SET-01, FR-SET-03, NFR-REL-04, NFR-BUILD-01; ADR-007, ADR-012; `src/FreeSpaceManager.Core/Settings/`. The settings copy is held only by `WindowPlacementService` and saved on window close, so a second writer must share it. Postponed 2026-12-09 |
+| Recent paths (was I6.2) | The last 5 folders on the start screen, non-existent ones grayed out, a "Clear" button; kept between launches. Where to look: FR-SET-02; UX-03; ADR-012. Postponed 2026-12-09 |
 | Alt+Enter (Properties, UX-09) does nothing when an item is selected in a list; it works when the item is selected on the chart | Reported by the owner after trying the app by hand; everything else works. Cause not investigated. `progress.md` already notes the same symptom as present before I6.0 (a "Contents" row). Postponed 2026-12-09 |
 
 ---
@@ -251,7 +245,7 @@ Known work postponed by the owner, not yet assigned to an item.
 | P2-11 | Native AOT experiment → ADR | — |
 
 ## Phase 3
-Duplicates (size → partial hash → XxHash3, excluding cloud files and hard links), snapshot comparison, live update (FR-SCAN-13), preview (FR-ACT-12), drag out (FR-ACT-11), Win11 top-level menu (FR-INT-04), icicle (FR-VIZ-10), undo deletion (`FOFX_ADDUNDORECORD` + model sync), "Empty Recycle Bin" from the app.
+Duplicates (size → partial hash → XxHash3, excluding cloud files and hard links), snapshot comparison, live update (FR-SCAN-13), preview (FR-ACT-12), drag out (FR-ACT-11), icicle (FR-VIZ-10), undo deletion (`FOFX_ADDUNDORECORD` + model sync), "Empty Recycle Bin" from the app.
 
 ---
 

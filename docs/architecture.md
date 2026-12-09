@@ -7,6 +7,7 @@
 - **WinUI 3, Windows App SDK 2.x** (ADR-001). TFM `net10.0-windows10.0.26100.0`, `TargetPlatformMinVersion` `10.0.22621.0` (ADR-002).
 - `win-x64` — primary; `win-arm64` builds, not tested.
 - **Unpackaged, self-contained** (ADR-003): `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `SelfContained=true`, `EnableMsixTooling=true` (without it the PRI does not get into publish → `XamlParseException`). Published as a folder, `PublishReadyToRun=true`; Native AOT — P2 experiment.
+- **The Store build** (ADR-020): the same code packaged as MSIX (stage I6.4); the folder build above stays the main one. `dotnet build src/FreeSpaceManager.App -c Debug -p:Platform=x64 -p:FsmStoreBuild=true` sets `WindowsPackageType=MSIX`, writes the output to `bin\store` and fills `Store/Package.appxmanifest.in` with the owner's Store identity from the git-ignored `tools/local/store-identity.props` (no identity values in the repository). Test: `Add-AppxPackage -Register <output>\AppxManifest.xml` (Developer Mode, no admin), start with `IApplicationActivationManager`, remove with `Remove-AppxPackage`.
 - `app.manifest`: `asInvoker`, `longPathAware=true`, DPI `PerMonitorV2`.
 - App version — `Version` in `Directory.Build.props` (NFR-BUILD-01).
 
@@ -152,16 +153,8 @@ All calls — on a dedicated STA thread with a message queue (`StaThread`).
 
 ## ARC-12 Protected paths — excluded (owner, 2026-12-04; ADR-017)
 
-## ARC-13 File Explorer integration (Windows) — `IExplorerIntegration`
-Source of truth for registry keys; read and write only these. For each `<base>` of `Directory`, `Directory\Background`, `Drive`:
-```
-HKCU\Software\Classes\<base>\shell\FreeSpaceManager
-    (Default)/MUIVerb = "Analyze disk usage" (in the UI language)
-    Icon              = "<exe>,0"
-    MultiSelectModel  = "Single"
-    \command (Default) = "<exe>" "%V"
-```
-For a drive, `C:"` arrives → normalized (FR-SCAN-02). Registration/removal — from settings and CLI (FR-INT-01); on language change — re-registration.
+## ARC-13 File Explorer integration (Store build only) — `IExplorerCommand` (ADR-020)
+The item "Analyze disk usage" (FR-INT-02) is an `IExplorerCommand` served by an out-of-process COM server: the app's own exe started with `-ExplorerCommandServer` (`FreeSpaceManager.Windows/Explorer`, entry in `Program.Main`). File Explorer asks it for the title (UI language), the icon (the exe's) and the state (hidden when more than one item is selected); on click it starts the packaged app through `IApplicationActivationManager` with the quoted path as the argument (FR-INT-01; `CommandLineQuoting` keeps the backslash of a drive root, `C:\` → `"C:\\"`). The server exits after a minute without use. The manifest (`Store/Package.appxmanifest.in`) declares the class (`com:ExeServer`) and the item for `Directory` and `Directory\Background`; the schema has no `Drive` type and a drive got no item (ADR-020, spike 2). The app writes nothing to the registry, in either build.
 
 ## ARC-14 Settings and language
 Settings — ADR-012, `src/FreeSpaceManager.Core/Settings/`. Language: one for the whole UI — the first language of the Windows language list that the app has, otherwise en-US (`UiLanguage`). At startup, before XAML loads, it is set as `ApplicationLanguages.PrimaryLanguageOverride` and as the UI culture of numbers and dates: without the override XAML (`x:Uid`) looks up only the first language of the list while `ResourceLoader` matches the whole list, and the UI mixes languages. The override comes from the Windows list only; there is no language setting (FR-SET-01).
@@ -188,6 +181,5 @@ User-facing budgets — NFR-PERF-01..06. Targets: hit-test ≤ 0.1 ms; `CanvasCo
 - `FSCTL_ENUM_USN_DATA` gives no sizes → MFT mode needs `$MFT` parsing. MFT speedup ~10–50× **[not verified]**.
 - Cloud attributes: `RECALL_ON_DATA_ACCESS` 0x400000, `RECALL_ON_OPEN` 0x40000, `OFFLINE` 0x1000.
 - `GetFileInformationByName` is marked prerelease, minimum OS not stated in docs (Win11 24H2+ expected) **[not verified]**; works on the test bench (26200).
-- `%V` in File Explorer menu keys is not documented on Learn **[not verified]**; in practice works for Directory, Directory\Background, Drive.
 - `SHOpenFolderAndSelectItems` selects only within a single folder; `SHObjectProperties` — single object.
 - Tables are not used (UX-07, owner 2026-12-07); `WinUI.TableView` was removed with them.
