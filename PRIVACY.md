@@ -16,4 +16,4 @@ Free Space Manager is a disk-space analyzer for Windows. It runs entirely on you
 
 **Changes.** If this policy changes, the new version will be published at this address with a new effective date.
 
-**Contact.** Questions about this policy: @@CONTACT@@
+**Contact.** Questions about this policy: open an issue at https://github.com/r-prokofeyv/FreeSpaceManager/issues.
