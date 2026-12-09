@@ -214,6 +214,7 @@ The single list; the log and checklists only link here.
 | Manual items in `checklists/scan-and-navigation.md` (drag and drop, second monitor, scaling, Narrator, UNC) | before I6 |
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
+| Store build: the item, the AppData folder, the UI language and `runFullTrust` in a package signed and installed by the Store (after the owner's submission) | I6.4 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |
 | USB drive without a Recycle Bin — `checklists/deletion.md` item 8 | optional |
 
