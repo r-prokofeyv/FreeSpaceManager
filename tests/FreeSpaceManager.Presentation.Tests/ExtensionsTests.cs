@@ -135,9 +135,7 @@ public sealed class ExtensionsTests
     public async Task Mode_RememberedAcrossScans()
     {
         var memory = new TypesViewMemory();
-        var first = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services) { TypesView = memory };
-        first.IsExtensionsMode = true;
-        first.IsCategoriesMode = false; // unchecking a segment alone changes nothing
+        var first = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services) { TypesView = memory, IsExtensionsMode = true, IsCategoriesMode = false };
 
         var second = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services) { TypesView = memory };
 

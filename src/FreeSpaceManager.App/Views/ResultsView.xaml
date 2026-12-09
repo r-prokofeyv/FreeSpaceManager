@@ -230,6 +230,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:SizePresetViewModel">
                                                 <RadioButton
+                                                    AutomationProperties.AutomationId="LargeFilesSizePreset"
                                                     Click="OnSizePresetClick"
                                                     Command="{x:Bind ChooseCommand}"
                                                     Content="{x:Bind Label, Mode=OneTime}"
