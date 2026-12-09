@@ -282,7 +282,7 @@ Background computations on Model L: layout of a new focus ≤ 50 ms; top-1000 fi
 
 ### NFR-REL-01 Robustness to unusual paths
 No crashes on: access denied, paths > 260, Unicode/emoji, names with a trailing dot/space, junction cycles, a file deleted during the scan, a volume ejected during the scan
-- Verification: Integration tests + manual checklist `docs/checklists/reliability.md`
+- Verification: Integration tests + manual checklist `checklists/reliability.md`
 
 ### NFR-REL-02 Unhandled exceptions
 Unhandled exceptions are logged and shown in a dialog
