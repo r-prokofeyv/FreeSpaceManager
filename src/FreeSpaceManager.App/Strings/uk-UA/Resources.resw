@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppDisplayName" xml:space="preserve"><value>FreeSpaceManager</value></data>
+  <data name="AppDescription" xml:space="preserve"><value>Показує, куди поділося місце на диску: інтерактивна карта розмірів папок і файлів.</value></data>
+  <data name="ErrorDialogTitle" xml:space="preserve"><value>Неочікувана помилка</value></data>
+  <data name="ErrorDialogContentFormat" xml:space="preserve"><value>{0}
+
+Подробиці записано в журнал: {1}</value></data>
+  <data name="ErrorDialogClose" xml:space="preserve"><value>Закрити</value></data>
+  <data name="Size_Suffixes" xml:space="preserve"><value>Б;КБ;МБ;ГБ;ТБ;ПБ</value></data>
+  <data name="Start_Title.Text" xml:space="preserve"><value>Що проаналізувати?</value></data>
+  <data name="Start_Volumes.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Диски</value></data>
+  <data name="Start_BrowseButton.Content" xml:space="preserve"><value>Огляд…</value></data>
+  <data name="Start_BrowseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Вибрати папку (Ctrl+O)</value></data>
+  <data name="Start_PathBox.PlaceholderText" xml:space="preserve"><value>Шлях до папки, диска або мережевої папки</value></data>
+  <data name="Start_PathBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Шлях для аналізу</value></data>
+  <data name="Start_AnalyzeButton.Content" xml:space="preserve"><value>Аналізувати</value></data>
+  <data name="Start_DropHint.Text" xml:space="preserve"><value>Або перетягніть папку в будь-яке місце цього вікна.</value></data>
+  <data name="Drop_Caption" xml:space="preserve"><value>Аналізувати</value></data>
+  <data name="Drop_NotFolder" xml:space="preserve"><value>Перетягніть папку або диск — файли аналізувати не можна.</value></data>
+  <data name="Volume_Loading" xml:space="preserve"><value>Отримання відомостей…</value></data>
+  <data name="Volume_NotResponding" xml:space="preserve"><value>Не відповідає</value></data>
+  <data name="Volume_Unavailable" xml:space="preserve"><value>Недоступний</value></data>
+  <data name="Volume_TitleFormat" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Volume_FreeFormat" xml:space="preserve"><value>Вільно {0} з {1}</value></data>
+  <data name="Volume_KindNetwork" xml:space="preserve"><value>Мережа</value></data>
+  <data name="Volume_KindUsb" xml:space="preserve"><value>USB</value></data>
+  <data name="Volume_KindSsd" xml:space="preserve"><value>SSD</value></data>
+  <data name="Volume_KindHdd" xml:space="preserve"><value>HDD</value></data>
+  <data name="Volume_Slow.Text" xml:space="preserve"><value>повільний</value></data>
+  <data name="PathError_Empty" xml:space="preserve"><value>Введіть шлях до папки або диска.</value></data>
+  <data name="PathError_Relative" xml:space="preserve"><value>Потрібен повний шлях, наприклад D:\Work або \\server\share.</value></data>
+  <data name="PathError_Shell" xml:space="preserve"><value>Шляхи shell:… не підтримуються — вкажіть папку на диску.</value></data>
+  <data name="PathError_FileUri" xml:space="preserve"><value>Адреси file://… не підтримуються — використовуйте шлях на кшталт D:\Work.</value></data>
+  <data name="PathError_Scheme" xml:space="preserve"><value>Вебадреси не підтримуються — вкажіть папку на диску або в мережі.</value></data>
+  <data name="PathError_InvalidChars" xml:space="preserve"><value>Шлях містить неприпустимі символи.</value></data>
+  <data name="PathError_Unsupported" xml:space="preserve"><value>Така форма шляху не підтримується.</value></data>
+  <data name="ScanError_RootFormat" xml:space="preserve"><value>Не вдалося відкрити «{0}»: {1}</value></data>
+  <data name="ScanError_Failed" xml:space="preserve"><value>Помилка сканування: {0}</value></data>
+  <data name="Win32_NotFound" xml:space="preserve"><value>шлях не знайдено</value></data>
+  <data name="Win32_AccessDenied" xml:space="preserve"><value>доступ заборонено</value></data>
+  <data name="Win32_SharingViolation" xml:space="preserve"><value>використовується іншим процесом</value></data>
+  <data name="Win32_NotReady" xml:space="preserve"><value>пристрій не готовий</value></data>
+  <data name="Win32_NetworkPath" xml:space="preserve"><value>мережевий шлях недоступний</value></data>
+  <data name="Win32_NotDirectory" xml:space="preserve"><value>це не папка</value></data>
+  <data name="Win32_OtherFormat" xml:space="preserve"><value>помилка Windows {0}</value></data>
+  <data name="Progress_Scanning" xml:space="preserve"><value>Сканування…</value></data>
+  <data name="Progress_Cancelling" xml:space="preserve"><value>Скасування… готується частковий результат</value></data>
+  <data name="Progress_Finishing" xml:space="preserve"><value>Підготовка результату…</value></data>
+  <data name="Progress_FilesLabel.Text" xml:space="preserve"><value>Файли</value></data>
+  <data name="Progress_FoldersLabel.Text" xml:space="preserve"><value>Папки</value></data>
+  <data name="Progress_SizeLabel.Text" xml:space="preserve"><value>Розмір</value></data>
+  <data name="Progress_TimeLabel.Text" xml:space="preserve"><value>Час</value></data>
+  <data name="Progress_CancelButton.Content" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>На рівень вище (Backspace, Alt+↑)</value></data>
+  <data name="Results_UpButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>На рівень вище</value></data>
+  <data name="Results_CancelledBar.Title" xml:space="preserve"><value>Сканування скасовано</value></data>
+  <data name="Results_CancelledBar.Message" xml:space="preserve"><value>Дані неповні: показано те, що встигли просканувати.</value></data>
+  <data name="Results_VolumeUnavailableBar.Title" xml:space="preserve"><value>Том недоступний</value></data>
+  <data name="Results_VolumeUnavailableBar.Message" xml:space="preserve"><value>Дії з файлами вимкнено. Підключіть диск і проскануйте знову (F5).</value></data>
+  <data name="Results_ErrorsTruncated.Text" xml:space="preserve"><value>Показано перші 10 000 помилок.</value></data>
+  <data name="Results_Tree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Дерево папок</value></data>
+  <data name="Results_ContentTab.Text" xml:space="preserve"><value>Вміст</value></data>
+  <data name="Results_ContentList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Вміст</value></data>
+  <data name="Results_LargeFilesTab.Text" xml:space="preserve"><value>Файли</value></data>
+  <data name="Results_LargeFilesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Файли</value></data>
+  <data name="LargeFiles_CustomSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Мінімальний розмір, МБ</value></data>
+  <data name="Results_CategoriesTab.Text" xml:space="preserve"><value>Типи</value></data>
+  <data name="Results_CategoriesList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Типи файлів</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Прибрати фільтр</value></data>
+  <data name="LargeFiles_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показати всі файли</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Прибрати фільтр</value></data>
+  <data name="Content_Filter.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показати всі об'єкти</value></data>
+  <data name="Categories_FilesFormat" xml:space="preserve"><value>Файлів: {0}</value></data>
+  <data name="Category_Video" xml:space="preserve"><value>Відео</value></data>
+  <data name="Category_Audio" xml:space="preserve"><value>Аудіо</value></data>
+  <data name="Category_Images" xml:space="preserve"><value>Зображення</value></data>
+  <data name="Category_Documents" xml:space="preserve"><value>Документи</value></data>
+  <data name="Category_Archives" xml:space="preserve"><value>Архіви</value></data>
+  <data name="Category_Programs" xml:space="preserve"><value>Програми</value></data>
+  <data name="Category_System" xml:space="preserve"><value>Системні</value></data>
+  <data name="Category_Other" xml:space="preserve"><value>Інше</value></data>
+  <data name="LargeFiles_SummaryFormat" xml:space="preserve"><value>Найбільші: {0} з {1} файлів у «{2}»</value></data>
+  <data name="Content_NameHeader.Text" xml:space="preserve"><value>Ім'я</value></data>
+  <data name="Content_SizeHeader.Text" xml:space="preserve"><value>Розмір</value></data>
+  <data name="Content_FilesHeader.Text" xml:space="preserve"><value>Файли</value></data>
+  <data name="Content_ModifiedHeader.Text" xml:space="preserve"><value>Змінено</value></data>
+  <data name="Status_ScanFormat" xml:space="preserve"><value>Сканування: файлів {0} · {1} · {2}</value></data>
+  <data name="Focus_FilesFormat" xml:space="preserve"><value>Файлів: {0}</value></data>
+  <data name="Focus_Empty" xml:space="preserve"><value>Порожньо</value></data>
+  <data name="Chart_SmallItemsFormat" xml:space="preserve"><value>Дрібних об'єктів: {0}</value></data>
+  <data name="Chart_AutomationName" xml:space="preserve"><value>Діаграма використання диска</value></data>
+  <data name="Chart_AnnouncementFormat" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Node_Unaccounted" xml:space="preserve"><value>Системне / неврахований простір</value></data>
+  <data name="Node_UnaccountedHint" xml:space="preserve"><value>Зайнятий простір тому, не охоплений скануванням: метадані NTFS, тіньові копії, недоступні папки, зарезервоване сховище.</value></data>
+  <data name="Node_LinkHint" xml:space="preserve"><value>Посилання на іншу папку (з'єднання або символьне посилання) — не відкривається.</value></data>
+  <data name="Node_CloudNotLoadedHint" xml:space="preserve"><value>Хмарну папку не завантажено — розмір невідомий.</value></data>
+  <data name="Node_IncompleteHint" xml:space="preserve"><value>Проскановано не повністю (доступ заборонено) — справжній розмір може бути більшим.</value></data>
+  <data name="Node_HardLinkHint" xml:space="preserve"><value>Жорстке посилання: розмір ураховано в іншому місці.</value></data>
+  <data name="ExplorerItem_Title" xml:space="preserve"><value>Аналізувати місце на диску</value></data>
+  <data name="Settings_CorruptReset" xml:space="preserve"><value>Файл налаштувань пошкоджено, тому їх скинуто до стандартних (копію збережено як settings.json.bak).</value></data>
+  <data name="Menu_Open.Text" xml:space="preserve"><value>Відкрити</value></data>
+  <data name="Menu_Open.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Enter</value></data>
+  <data name="Menu_ShowInExplorer.Text" xml:space="preserve"><value>Показати у Провіднику</value></data>
+  <data name="Menu_ShowInExplorer.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+E</value></data>
+  <data name="Menu_CopyPath.Text" xml:space="preserve"><value>Копіювати шлях</value></data>
+  <data name="Menu_CopyPath.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+Shift+C</value></data>
+  <data name="Menu_Properties.Text" xml:space="preserve"><value>Властивості</value></data>
+  <data name="Menu_Properties.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Enter</value></data>
+  <data name="Selection_CountFormat" xml:space="preserve"><value>Об'єктів: {0}</value></data>
+  <data name="Explorer_ManyTitle" xml:space="preserve"><value>Відкрити багато вікон Провідника?</value></data>
+  <data name="Explorer_ManyContentFormat" xml:space="preserve"><value>Вибрані об'єкти лежать у різних папках: відкриється вікон Провідника — {0}.</value></data>
+  <data name="Explorer_ManyOpen" xml:space="preserve"><value>Відкрити</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="OpenCloud_Title" xml:space="preserve"><value>Файл буде завантажено з хмари</value></data>
+  <data name="OpenCloud_ContentFormat" xml:space="preserve"><value>«{0}» зберігається лише в хмарі. Під час відкриття його буде завантажено на цей комп'ютер ({1}).</value></data>
+  <data name="OpenCloud_Open" xml:space="preserve"><value>Відкрити</value></data>
+  <data name="Action_Open" xml:space="preserve"><value>відкрити об'єкт</value></data>
+  <data name="Action_ShowInExplorer" xml:space="preserve"><value>показати у Провіднику</value></data>
+  <data name="Action_CopyPath" xml:space="preserve"><value>копіювати шлях</value></data>
+  <data name="Action_Properties" xml:space="preserve"><value>показати властивості</value></data>
+  <data name="Action_FailedFormat" xml:space="preserve"><value>Не вдалося виконати «{0}»: {1}</value></data>
+  <data name="Action_CopyFailed" xml:space="preserve"><value>Не вдалося скопіювати шлях: буфер обміну зайнятий іншою програмою. Спробуйте ще раз.</value></data>
+  <data name="Menu_Delete.Text" xml:space="preserve"><value>Видалити</value></data>
+  <data name="Menu_Delete.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Del</value></data>
+  <data name="Results_OpenRecycleBinButton.Content" xml:space="preserve"><value>Відкрити Кошик</value></data>
+  <data name="Action_Delete" xml:space="preserve"><value>видалити</value></data>
+  <data name="Action_OpenRecycleBin" xml:space="preserve"><value>відкрити Кошик</value></data>
+  <data name="Delete_RecycledFormat" xml:space="preserve"><value>Переміщено в Кошик: {0}. Місце звільниться після очищення Кошика.</value></data>
+  <data name="Delete_DestroyedFormat" xml:space="preserve"><value>Видалено остаточно: {0}.</value></data>
+  <data name="Delete_NotDeletedFormat" xml:space="preserve"><value>Не видалено об'єктів: {0}.</value></data>
+  <data name="Delete_RootHint" xml:space="preserve"><value>Саму проскановану папку тут видалити не можна: проаналізуйте її батьківську папку.</value></data>
+  <data name="DeleteConfirm_Title" xml:space="preserve"><value>Видалити?</value></data>
+  <data name="DeleteConfirm_Delete" xml:space="preserve"><value>Видалити</value></data>
+  <data name="DeleteConfirm_FileFormat" xml:space="preserve"><value>Файл «{0}» ({1}).</value></data>
+  <data name="DeleteConfirm_FolderFormat" xml:space="preserve"><value>Папка «{0}» з усім вмістом (файлів: {1}, {2}).</value></data>
+  <data name="DeleteConfirm_ManyFormat" xml:space="preserve"><value>Вибрано об'єктів: {0}, {1}.</value></data>
+  <data name="DeleteConfirm_MoreFormat" xml:space="preserve"><value>…і ще {0}</value></data>
+  <data name="Results_ExtensionsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Розширення файлів</value></data>
+  <data name="Extensions_None" xml:space="preserve"><value>(без розширення)</value></data>
+  <data name="Extensions_DetailFormat" xml:space="preserve"><value>Файлів: {0} · у середньому {1}</value></data>
+  <data name="Extensions_SortByAverage" xml:space="preserve"><value>За середнім розміром</value></data>
+  <data name="Extensions_AverageHeader.Text" xml:space="preserve"><value>Середній розмір</value></data>
+  <data name="Categories_AllFiles" xml:space="preserve"><value>Усі файли категорії</value></data>
+  <data name="LargeFiles_AnySize" xml:space="preserve"><value>Будь-який розмір</value></data>
+  <data name="LargeFiles_FromFormat" xml:space="preserve"><value>Від {0}</value></data>
+  <data name="LargeFiles_SizeHeader.Text" xml:space="preserve"><value>Показувати файли від</value></data>
+  <data name="LargeFiles_OwnLabel.Text" xml:space="preserve"><value>Свій:</value></data>
+  <data name="Types_Categories.Content" xml:space="preserve"><value>Категорії</value></data>
+  <data name="Types_Extensions.Content" xml:space="preserve"><value>Розширення</value></data>
+  <data name="Start_PathHint.Text" xml:space="preserve"><value>Повний шлях, наприклад D:\Work або \\server\share.</value></data>
+  <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Диски</value></data>
+  <data name="Rail_Disks.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Диски</value></data>
+  <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Аналіз</value></data>
+  <data name="Rail_Analysis.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Аналіз</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Аналізувати папку… (Ctrl+O)</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Аналізувати папку</value></data>
+  <data name="Command_Browse.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+O</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Сканувати знову (F5)</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Сканувати знову</value></data>
+  <data name="Command_Rescan.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>F5</value></data>
+  <data name="Command_Open.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Відкрити (Enter)</value></data>
+  <data name="Command_Open.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Відкрити</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Показати у Провіднику (Ctrl+E)</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Показати у Провіднику</value></data>
+  <data name="Command_ShowInExplorer.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+E</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Копіювати шлях (Ctrl+Shift+C)</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Копіювати шлях</value></data>
+  <data name="Command_CopyPath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Ctrl+Shift+C</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Властивості (Alt+Enter)</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Властивості</value></data>
+  <data name="Command_Properties.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Alt+Enter</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>У Кошик (Del)</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>У Кошик</value></data>
+  <data name="Command_Delete.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Del</value></data>
+  <data name="Chart_ColorLabel.Text" xml:space="preserve"><value>Колір</value></data>
+  <data name="Chart_SchemeBranch.Content" xml:space="preserve"><value>Папки</value></data>
+  <data name="Chart_SchemeType.Content" xml:space="preserve"><value>Типи</value></data>
+  <data name="Chart_SchemeAge.Content" xml:space="preserve"><value>Вік</value></data>
+  <data name="Content_CountFormat" xml:space="preserve"><value>Об'єктів: {0}</value></data>
+  <data name="Content_SortBySize" xml:space="preserve"><value>За розміром</value></data>
+  <data name="Content_SortByName" xml:space="preserve"><value>За іменем</value></data>
+  <data name="Content_SortByFiles" xml:space="preserve"><value>За кількістю файлів</value></data>
+  <data name="Content_SortByModified" xml:space="preserve"><value>За датою зміни</value></data>
+  <data name="Content_SortButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Сортувати список</value></data>
+  <data name="Content_SortButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Сортування</value></data>
+  <data name="Status_UnderCursor" xml:space="preserve"><value>Під курсором</value></data>
+  <data name="Status_Selected" xml:space="preserve"><value>Вибрано</value></data>
+  <data name="Delete_VolumeHint" xml:space="preserve"><value>Том недоступний: підключіть його і проскануйте знову.</value></data>
+  <data name="Delete_RunningHint" xml:space="preserve"><value>Видалення вже виконується.</value></data>
+  <data name="Tree_Hide" xml:space="preserve"><value>Сховати дерево папок</value></data>
+  <data name="Tree_Show" xml:space="preserve"><value>Показати дерево папок</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Інші команди</value></data>
+  <data name="Command_Overflow.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Інші команди</value></data>
+  <data name="Menu_Browse.Text" xml:space="preserve"><value>Аналізувати папку…</value></data>
+  <data name="Menu_Browse.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Ctrl+O</value></data>
+  <data name="Menu_Rescan.Text" xml:space="preserve"><value>Сканувати знову</value></data>
+  <data name="Menu_Rescan.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>F5</value></data>
+  <data name="Chart_VolumeUsedLabel.Text" xml:space="preserve"><value>Зайнято</value></data>
+  <data name="Chart_VolumeFreeLabel.Text" xml:space="preserve"><value>Вільно</value></data>
+  <data name="Chart_VolumeTotalLabel.Text" xml:space="preserve"><value>Усього</value></data>
+  <data name="Results_InaccessibleFormat" xml:space="preserve"><value>Недоступно: {0}</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Розміри можуть бути заниженими</value></data>
+  <data name="Results_ErrorsStatusButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Розміри можуть бути заниженими</value></data>
+</root>
