@@ -4,12 +4,11 @@
 
 ## Checks
 
-<!-- 1. Commit and push the branch.
-     2. Run `powershell -File tools/pre-pr-check.ps1`: it scans the commit and publishes the
-        commit status "sonar/local" (shown below on this page, in the checks list).
-     3. Paste the line from artifacts/sonar/pre-pr.md here. -->
+<!-- The pre-PR check is a local tool of the owner (SonarQube scripts, not in the repository):
+     commit and push the branch, run the check, paste its verdict line here. It publishes the
+     commit status "sonar/local" (shown below on this page, in the checks list). -->
 
-Result of `tools/pre-pr-check.ps1`:
+Result of the local pre-PR check:
 
 > 
 
