@@ -223,8 +223,8 @@ After deletion, nodes are removed from the model, sizes are subtracted along the
 - Each launch is a separate process and window (consequences — NFR-REL-04).
 
 ### FR-INT-02 File Explorer context menu — Store build only (P1)
-The Store build (ADR-020) adds the item "Analyze disk usage" to the Windows 11 top-level context menu of a folder, a folder background and a drive; it starts the analysis of that path. The item is declared in the package manifest (ARC-13): no registry writes, no settings toggle, no command-line switches (owner, 2026-12-09); it goes away when the app is uninstalled. The folder build has no item. The item text is in the UI language. Behavior with several selected items — decided in the I6.4 spike.
-- AC1: In the Store build the item is in the top-level menu (not under "Show more options") and works on a folder, folder background and drive (`C:\`).
+The Store build (ADR-020) adds the item "Analyze disk usage" to the Windows 11 top-level context menu of a folder and a folder background (not a drive: the manifest has no type for it — owner, 2026-12-09; a drive is analyzed from the app); it starts the analysis of that path. The item is declared in the package manifest (ARC-13): no registry writes, no settings toggle, no command-line switches (owner, 2026-12-09); it goes away when the app is uninstalled. The folder build has no item. The item text is in the UI language. With several items selected the item is hidden (the app analyzes one path).
+- AC1: In the Store build the item is in the top-level menu (not under "Show more options") and works on a folder and a folder background; with several items selected it is hidden.
 - AC2: The folder build adds nothing to File Explorer; neither build writes to the registry.
 
 ### FR-INT-03 Administrator mode (P2) — `asInvoker` by default; "Restart as administrator" (`Verb="runas"`, current path as argument); the title is marked "Administrator"; drag&drop hints are hidden.

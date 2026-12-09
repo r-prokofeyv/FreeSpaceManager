@@ -18,7 +18,7 @@ A single user — an experienced Windows 11 developer/user. Personal use, no tel
 | G2 | Fast scanning | NFR-PERF-01 |
 | G3 | Safe cleanup | Recycle Bin only by default, confirmation, protected paths (FR-ACT-06..08, NFR-SAFE) |
 | G4 | Lightweight | NFR-PERF-02, NFR-PERF-03 |
-| G5 | Analyze any folder | Drive, folder, drag&drop, argument, File Explorer context menu in the Store build (FR-SCAN-01/02, FR-INT-01/02) |
+| G5 | Analyze any folder | Drive, folder, drag&drop, argument, File Explorer context menu of a folder in the Store build (FR-SCAN-01/02, FR-INT-01/02) |
 
 ## VIS-05 Non-goals
 - Auto-update and an installer for the folder build (the Store build is updated and signed by the Store).
