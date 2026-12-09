@@ -8,17 +8,20 @@ using FreeSpaceManager.Core.Formatting;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Core.Scanning;
 using FreeSpaceManager.Core.Shell;
+using FreeSpaceManager.Core.Volumes;
 using FreeSpaceManager.Presentation.Services;
 
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
-/// Results screen: folder tree, "Contents", breadcrumbs, "Up", status bar and error InfoBar (UX-02, UX-05).
+/// Results screen: folder tree, "Contents", breadcrumbs, "Up", volume space, status bar and error InfoBar (UX-02, UX-05).
 /// Focus is a <see cref="NodeId"/> (FR-MODEL-01); the chart shows the focus (FR-VIZ-01), its clicks navigate and select (FR-VIZ-04).
 /// </summary>
 public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 {
     private readonly DisplayContext _display;
+    private readonly SizeModeSelector _size;
+    private ChartHover? _hover;
     private bool _navigating;
 
     internal ResultsViewModel(
@@ -27,7 +30,8 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         Action<int, TimeSpan>? contentApplied = null,
         FileActionServices? actions = null,
         VolumeWatch? volume = null,
-        FileCategoryClassifier? categories = null)
+        FileCategoryClassifier? categories = null,
+        VolumeInfo? volumeInfo = null)
     {
         _display = display;
         Tree = result.Tree;
@@ -35,15 +39,26 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         HasErrors = result.ErrorCount > 0;
         ErrorListTruncated = result.ErrorCount > result.Errors.Count;
         SizeModeSelector size = static (in NodeInfo info) => info.Allocated; // I2: "On disk"; the toggle — I3 (FR-SCAN-08)
+        _size = size;
+        if (volumeInfo is { Status: VolumeStatus.Ready })
+        {
+            HasVolumeSpace = true;
+            VolumeUsedText = display.Size(volumeInfo.UsedBytes);
+            VolumeFreeText = display.Size(volumeInfo.FreeBytes);
+            VolumeTotalText = display.Size(volumeInfo.TotalBytes);
+            VolumeUsedPercent = DisplayFormat.Fraction(volumeInfo.UsedBytes, volumeInfo.TotalBytes) * 100;
+            IsVolumeLowSpace = VolumeItemViewModel.IsLow(volumeInfo);
+        }
+
         Volume = volume ?? VolumeWatch.CreateNone();
         Actions = new SelectionActionsViewModel(() => Tree, display, size, actions ?? InertActions.Instance, Volume, ApplyDeletionAsync);
         var classifier = categories ?? FileCategoryClassifier.Default;
-        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, hover => Actions.ShowHover(hover), host: this, categories: classifier); // "Under cursor" card (UX-02)
+        Chart = new ChartViewModel(Tree, display, SizeMode.Allocated, ShowHover, host: this, categories: classifier); // "Under cursor" in the status bar (UX-02)
         Content = new ContentListViewModel(Tree, display, size, NavigateTo, contentApplied, Actions.OpenNodeAsync, folder => Chart.SmallItemsOf(folder));
         Content.SelectedRowsChanged += (_, _) => UpdateSelection();
         LargeFiles = new LargeFilesViewModel(Tree, display, classifier, SizeMode.Allocated, Actions.OpenNodeAsync); // "On disk" as `size` above
         LargeFiles.SelectedRowsChanged += (_, _) => UpdateSelection();
-        Categories = new CategoriesViewModel(Tree, display, classifier, SizeMode.Allocated, ShowCategoryFiles);
+        Categories = new CategoriesViewModel(Tree, display, classifier, SizeMode.Allocated, ShowCategoryFiles, ShowExtensionFiles);
         Extensions = new ExtensionsViewModel(Tree, display, classifier, SizeMode.Allocated, ShowExtensionFiles);
         FolderTree = new FolderTreeViewModel(Tree, display, size, NavigateTo);
         ErrorItems = [.. result.Errors.Select(e => new ScanErrorItem(e.Path, ErrorMessages.ForWin32(e.Win32Error, display.Strings)))];
@@ -54,10 +69,8 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
             display.Count(root.FileCount),
             display.Size(root.Allocated),
             DisplayFormat.Elapsed(result.Elapsed, display.Culture));
-        ErrorCountText = display.Count(result.ErrorCount);
-        AccessErrorsMessage = display.Strings.Format("Results_AccessErrorsFormat", display.Count(result.ErrorCount));
+        ErrorsStatusText = display.Strings.Format("Results_InaccessibleFormat", display.Count(result.ErrorCount));
         IsCancelledBarOpen = result.Cancelled;
-        IsAccessErrorsBarOpen = result.ErrorCount > 0;
         Focus = Tree.Root;
         ShowFocus();
     }
@@ -77,13 +90,13 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 
     public ContentListViewModel Content { get; }
 
-    /// <summary>"Large files" tab (FR-LIST-02).</summary>
+    /// <summary>"Files" tab (FR-LIST-02).</summary>
     public LargeFilesViewModel LargeFiles { get; }
 
-    /// <summary>"Types" tab (FR-LIST-03).</summary>
+    /// <summary>"Types → Categories" (FR-LIST-03).</summary>
     public CategoriesViewModel Categories { get; }
 
-    /// <summary>"Extensions" tab (FR-LIST-04).</summary>
+    /// <summary>"Types → Extensions" (FR-LIST-04).</summary>
     public ExtensionsViewModel Extensions { get; }
 
     /// <summary>Sunburst of the focus (FR-VIZ-01).</summary>
@@ -94,23 +107,65 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 
     /// <summary>Details tab — UX-02 <c>SelectorBar</c>.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsContentTab), nameof(IsLargeFilesTab), nameof(IsCategoriesTab), nameof(IsExtensionsTab))]
+    [NotifyPropertyChangedFor(nameof(IsContentTab), nameof(IsLargeFilesTab), nameof(IsTypesTab))]
+    [NotifyPropertyChangedFor(nameof(IsCategoriesView), nameof(IsExtensionsView))]
     public partial DetailsTab SelectedTab { get; set; }
 
     public bool IsContentTab => SelectedTab == DetailsTab.Content;
 
-    /// <summary>"Large files" is shown; setting false shows "Contents".</summary>
+    /// <summary>"Files" is shown; setting false shows "Contents".</summary>
     public bool IsLargeFilesTab
     {
         get => SelectedTab == DetailsTab.LargeFiles;
         set => SelectedTab = value ? DetailsTab.LargeFiles : DetailsTab.Content;
     }
 
-    public bool IsCategoriesTab => SelectedTab == DetailsTab.Categories;
+    public bool IsTypesTab => SelectedTab == DetailsTab.Types;
 
-    public bool IsExtensionsTab => SelectedTab == DetailsTab.Extensions;
+    /// <summary>The "Categories" segment of "Types"; unchecking does nothing: the other segment is checked instead.</summary>
+    public bool IsCategoriesMode
+    {
+        get => !TypesView.ShowsExtensions;
+        set => ChooseTypesMode(value, extensions: false);
+    }
 
-    /// <summary>"Selected" card and actions on the selection (FR-ACT-01..04).</summary>
+    /// <summary>The "Extensions" segment of "Types".</summary>
+    public bool IsExtensionsMode
+    {
+        get => TypesView.ShowsExtensions;
+        set => ChooseTypesMode(value, extensions: true);
+    }
+
+    /// <summary>The categories are shown.</summary>
+    public bool IsCategoriesView => IsTypesTab && IsCategoriesMode;
+
+    /// <summary>The flat list of extensions is shown.</summary>
+    public bool IsExtensionsView => IsTypesTab && IsExtensionsMode;
+
+    private void ChooseTypesMode(bool chosen, bool extensions)
+    {
+        if (!chosen || TypesView.ShowsExtensions == extensions)
+        {
+            return;
+        }
+
+        TypesView.ShowsExtensions = extensions;
+        OnPropertyChanged(nameof(IsCategoriesMode));
+        OnPropertyChanged(nameof(IsExtensionsMode));
+        OnPropertyChanged(nameof(IsCategoriesView));
+        OnPropertyChanged(nameof(IsExtensionsView));
+        ActivateViews();
+    }
+
+    /// <summary>Only a shown list is computed.</summary>
+    private void ActivateViews()
+    {
+        LargeFilesLoad = LargeFiles.SetActiveAsync(IsLargeFilesTab);
+        CategoriesLoad = Categories.SetActiveAsync(IsCategoriesView);
+        ExtensionsLoad = Extensions.SetActiveAsync(IsExtensionsView);
+    }
+
+    /// <summary>Actions on the selection (FR-ACT-01..04).</summary>
     public SelectionActionsViewModel Actions { get; }
 
     /// <summary>
@@ -124,8 +179,8 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 
     /// <summary>
     /// Tab switch: the hidden list must not drive actions (Del would delete what is not on screen), so a hidden active list
-    /// passes the role to the shown one ("Types" and "Extensions" have no file selection — the focus); "Large files", "Types" and "Extensions" are computed
-    /// only while shown.
+    /// passes the role to the shown one ("Types" has no file selection — the focus); "Files" and "Types" are computed only while
+    /// shown.
     /// </summary>
     partial void OnSelectedTabChanged(DetailsTab value)
     {
@@ -139,15 +194,13 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
             });
         }
 
-        LargeFilesLoad = LargeFiles.SetActiveAsync(value == DetailsTab.LargeFiles);
-        CategoriesLoad = Categories.SetActiveAsync(value == DetailsTab.Categories);
-        ExtensionsLoad = Extensions.SetActiveAsync(value == DetailsTab.Extensions);
+        ActivateViews();
     }
 
     /// <summary>Last "Types" load (for tests and diagnostics).</summary>
     internal Task CategoriesLoad { get; private set; }
 
-    /// <summary>Click in "Types": "Large files" with only the files of <paramref name="category"/> (FR-LIST-03).</summary>
+    /// <summary>"All files of the category" in "Types": "Files" with only the files of <paramref name="category"/> (FR-LIST-03).</summary>
     private void ShowCategoryFiles(FileCategory category)
     {
         LargeFilesLoad = LargeFiles.SetCategoryFilterAsync(category);
@@ -157,7 +210,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     /// <summary>Last "Extensions" load (for tests and diagnostics).</summary>
     internal Task ExtensionsLoad { get; private set; }
 
-    /// <summary>Click in "Extensions": "Large files" with only the files of extension id <paramref name="extensionId"/> (FR-LIST-04).</summary>
+    /// <summary>Click on an extension in "Types": "Files" with only the files of extension id <paramref name="extensionId"/> (FR-LIST-04).</summary>
     private void ShowExtensionFiles(int extensionId)
     {
         LargeFilesLoad = LargeFiles.SetExtensionFilterAsync(extensionId);
@@ -225,6 +278,67 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     [ObservableProperty]
     public partial string FocusFilesText { get; private set; } = string.Empty;
 
+    /// <summary>The scanned path has a volume to show in the chart footer (UX-02); not for UNC or a vanished one.</summary>
+    public bool HasVolumeSpace { get; }
+
+    public string VolumeUsedText { get; } = string.Empty;
+
+    public string VolumeFreeText { get; } = string.Empty;
+
+    public string VolumeTotalText { get; } = string.Empty;
+
+    /// <summary>Used, 0…100 (for <c>ProgressBar</c>).</summary>
+    public double VolumeUsedPercent { get; }
+
+    /// <summary>Less than 10% free: the bar takes the critical color (UX-02, as on the start screen).</summary>
+    public bool IsVolumeLowSpace { get; }
+
+    /// <summary>Left part of the status bar (UX-02, FR-VIZ-03): what is under the pointer, otherwise the selection.</summary>
+    [ObservableProperty]
+    public partial StatusDetail StatusDetail { get; private set; } = StatusDetail.None;
+
+    private void ShowHover(ChartHover? hover)
+    {
+        _hover = hover;
+        UpdateStatusDetail();
+    }
+
+    private void UpdateStatusDetail() => StatusDetail = _hover is { } hover
+        ? new StatusDetail(_display.Strings.GetString("Status_UnderCursor"), hover.Path, hover.Details)
+        : DescribeSelection();
+
+    /// <summary>One item — path, size, files, date; several — "N items" and the total size (UX-02).</summary>
+    private StatusDetail DescribeSelection()
+    {
+        var tree = Tree;
+        var valid = Actions.Selection.Where(tree.IsValid).ToList();
+        if (valid.Count == 0)
+        {
+            return StatusDetail.None;
+        }
+
+        var strings = _display.Strings;
+        string label = strings.GetString("Status_Selected");
+        if (valid.Count == 1)
+        {
+            var id = valid[0];
+            var info = tree.GetInfo(id);
+            return new StatusDetail(
+                label,
+                NodeVisuals.FullPath(tree, id, info.Flags, strings),
+                _display.Details(_size(info), info.IsDirectory ? info.FileCount : -1, info.LastWrite));
+        }
+
+        long total = 0;
+        foreach (var id in valid)
+        {
+            var info = tree.GetInfo(id);
+            total += _size(info);
+        }
+
+        return new StatusDetail(label, strings.Format("Selection_CountFormat", _display.Count(valid.Count)), _display.Size(total));
+    }
+
     /// <summary>"Scan: N files · X · 0:24" (UX-02).</summary>
     public string StatusText { get; }
 
@@ -232,7 +346,8 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
 
     public bool HasErrors { get; }
 
-    public string ErrorCountText { get; }
+    /// <summary>"N inaccessible" of the status bar, the only place for access errors (FR-SCAN-05, UX-05).</summary>
+    public string ErrorsStatusText { get; }
 
     public IReadOnlyList<ScanErrorItem> ErrorItems { get; }
 
@@ -242,12 +357,6 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     /// <summary>"Scan interrupted — data incomplete" (FR-SCAN-03 AC2, UX-05).</summary>
     [ObservableProperty]
     public partial bool IsCancelledBarOpen { get; set; }
-
-    /// <summary>"N access errors — sizes may be understated" (FR-SCAN-05, UX-05).</summary>
-    [ObservableProperty]
-    public partial bool IsAccessErrorsBarOpen { get; set; }
-
-    public string AccessErrorsMessage { get; }
 
     /// <summary>Navigate to a folder (tree, "Contents", breadcrumbs). A nonexistent node is ignored (FR-MODEL-01).</summary>
     public void NavigateTo(NodeId id)
@@ -279,12 +388,31 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         }
     }
 
+    /// <summary>Analyzes a folder above the scanned one: a breadcrumb leads there, the model does not (UX-02).</summary>
+    internal Func<string, Task>? AnalyzeFolder { get; init; }
+
+    /// <summary>The remembered "Categories | Extensions" choice (UX-07); the app passes one that outlives a scan.</summary>
+    internal TypesViewMemory TypesView { get; init; } = new();
+
+    /// <summary>The last scan a breadcrumb started (for tests).</summary>
+    internal Task LastBreadcrumbScan { get; private set; } = Task.CompletedTask;
+
     [RelayCommand]
     public void NavigateToBreadcrumb(int index)
     {
-        if (index >= 0 && index < Breadcrumbs.Count)
+        if (index < 0 || index >= Breadcrumbs.Count)
         {
-            NavigateTo(Breadcrumbs[index].Id);
+            return;
+        }
+
+        var item = Breadcrumbs[index];
+        if (item.ScanPath is not { } path)
+        {
+            NavigateTo(item.Id);
+        }
+        else if (AnalyzeFolder is not null)
+        {
+            LastBreadcrumbScan = AnalyzeFolder(path);
         }
     }
 
@@ -402,6 +530,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         Breadcrumbs.Clear();
         Tree = DetachedTree; // the tree itself is released even if someone still holds this view model
         Actions.SetSelection([]);
+        UpdateStatusDetail();
     }
 
     /// <summary>
@@ -418,6 +547,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
             _ => Focus.IsNone ? [] : [Focus],
         };
         Actions.SetSelection(selection);
+        UpdateStatusDetail();
     }
 
     /// <summary>The model changed under the screen: everything shown is rebuilt around <paramref name="focus"/>.</summary>
@@ -463,7 +593,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     private void UpdateFocusSummary()
     {
         var info = Tree.GetInfo(Focus);
-        FocusName = Focus == Tree.Root ? Tree.RootPath : Tree.GetName(Focus).ToString();
+        FocusName = PathCrumbs.FocusName(Tree, Focus);
         FocusSizeText = _display.Size(info.Allocated);
         FocusFilesText = info.Allocated > 0
             ? _display.Strings.Format("Focus_FilesFormat", _display.Count(info.FileCount))
@@ -475,10 +605,12 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
         var chain = new List<BreadcrumbItem>();
         for (var n = Focus; !n.IsNone; n = Tree.GetParent(n))
         {
-            string name = n == Tree.Root ? Tree.RootPath : Tree.GetName(n).ToString();
+            // The scanned folder by its own name: the folders above it are crumbs of their own.
+            string name = n == Tree.Root ? PathCrumbs.Split(Tree.RootPath)[^1].Name : Tree.GetName(n).ToString();
             chain.Add(new BreadcrumbItem(n, name));
         }
 
+        chain.AddRange(PathCrumbs.Split(Tree.RootPath).SkipLast(1).Reverse().Select(c => new BreadcrumbItem(NodeId.None, c.Name, c.Path)));
         chain.Reverse();
         Breadcrumbs.Clear();
         foreach (var item in chain)

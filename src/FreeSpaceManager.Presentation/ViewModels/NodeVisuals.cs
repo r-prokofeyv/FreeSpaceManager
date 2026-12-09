@@ -1,3 +1,4 @@
+using FreeSpaceManager.Core.Categories;
 using FreeSpaceManager.Core.Model;
 using FreeSpaceManager.Presentation.Services;
 
@@ -12,6 +13,29 @@ public static class NodeVisuals
     public const string LinkGlyph = "";
     public const string LockGlyph = "";
     public const string InfoGlyph = "";
+
+    /// <summary>Click affordance of a row that opens something (UX-07).</summary>
+    public const string ForwardGlyph = "";
+    public const string ExpandedGlyph = "";
+
+    /// <summary>The direction of a sort menu: an arrow, as the menu button has its own chevron.</summary>
+    public static string SortGlyph(bool descending) => descending ? "" : "";
+
+    /// <summary>The mark of the current order inside a sort menu.</summary>
+    public static string SortMarkGlyph(bool descending) => descending ? "" : "";
+
+    /// <summary>Glyph of a category:the kind of a row, which a color alone cannot carry (UX-07).</summary>
+    public static string CategoryGlyph(FileCategory category) => category switch
+    {
+        FileCategory.Video => "",
+        FileCategory.Audio => "",
+        FileCategory.Images => "",
+        FileCategory.Documents => "",
+        FileCategory.Archives => "",
+        FileCategory.Programs => "",
+        FileCategory.System => "",
+        _ => FileGlyph,
+    };
 
     /// <summary>Order: unaccounted → link → cloud → inaccessible folder → folder → link duplicate → file.</summary>
     public static string Glyph(NodeTraits flags)
@@ -48,7 +72,14 @@ public static class NodeVisuals
         return flags.HasFlag(NodeTraits.Virtual) ? strings.GetString("Node_Unaccounted") : tree.GetName(id).ToString();
     }
 
-    /// <summary>Card and tooltip title (UX-02): the scan root by its path, otherwise <see cref="Name"/>.</summary>
+    /// <summary>Status bar path (UX-02): the full path; the virtual node has none, so its localized name.</summary>
+    public static string FullPath(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        return flags.HasFlag(NodeTraits.Virtual) ? Name(tree, id, flags, strings) : tree.GetFullPath(id);
+    }
+
+    /// <summary>Tooltip title (UX-02): the scan root by its path, otherwise <see cref="Name"/>.</summary>
     public static string Title(FileTree tree, NodeId id, NodeTraits flags, IStringProvider strings)
     {
         ArgumentNullException.ThrowIfNull(tree);

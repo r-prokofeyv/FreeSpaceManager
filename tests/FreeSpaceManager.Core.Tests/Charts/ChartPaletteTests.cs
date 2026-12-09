@@ -12,12 +12,15 @@ public sealed class ChartPaletteTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-VIZ-03")]
-    public void Hover_OutlineIsTheThemeTextColor_VeilIsTranslucent()
+    public void Hover_OutlineIsTheThemeTextColor_DimIsTheBackgroundTranslucent()
     {
         Assert.AreEqual(0xE6000000u, ChartPalette.Light.HoverOutline);
         Assert.AreEqual(0xF0FFFFFFu, ChartPalette.Dark.HoverOutline);
-        Assert.IsLessThan(0xFFu, ChartPalette.Light.HoverVeil >> 24);
-        Assert.IsLessThan(0xFFu, ChartPalette.Dark.HoverVeil >> 24);
+        foreach (var palette in new[] { ChartPalette.Light, ChartPalette.Dark })
+        {
+            Assert.IsLessThan(0xFFu, palette.Dim >> 24);
+            Assert.AreEqual(palette.Background & 0x00FFFFFFu, palette.Dim & 0x00FFFFFFu);
+        }
     }
 
     [TestMethod]
@@ -116,7 +119,7 @@ public sealed class ChartPaletteTests
         Assert.AreEqual(0xFFA6A6A6u, p.Outline);
         Assert.AreEqual(0xFFD6B4FDu, p.Selection);
         Assert.AreEqual(0xFFD6B4FDu, p.HoverOutline);
-        Assert.AreEqual(0u, p.HoverVeil >> 24);
+        Assert.AreEqual(0u, p.Dim >> 24);
         Assert.IsFalse(ChartPalette.Light.IsHighContrast);
     }
 

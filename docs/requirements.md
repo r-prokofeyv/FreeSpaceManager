@@ -13,7 +13,7 @@ The start screen shows volumes: letter, label, FS, type (SSD/HDD/USB/network), "
 - AC2: Clicking a volume starts scanning its root.
 
 ### FR-SCAN-02 Folder selection (P1)
-Path sources: the "Folder…" button (`Microsoft.Windows.Storage.Pickers.FolderPicker`), drag&drop of a folder onto the window (does not work as admin — P2), typing/pasting into the address box, a command-line argument (FR-INT-01), recent paths (FR-SET-02).
+Path sources: "Analyze folder…" and "Browse…" (`Microsoft.Windows.Storage.Pickers.FolderPicker`, UX-02, UX-03), drag&drop of a folder onto the window (does not work as admin — P2), typing/pasting into the start screen's folder box, a command-line argument (FR-INT-01), recent paths (FR-SET-02).
 Supported input forms and normalization (`PathInputNormalizer`, Core):
 | Input | Result |
 |---|---|
@@ -40,7 +40,7 @@ Directory traversal by batch-reading entries without opening files for data acce
 - AC3: Review: the scanner never opens files with data access (see AGENTS "Hard prohibitions").
 
 ### FR-SCAN-05 Inaccessible folders (P1)
-Access denied / sharing violation do not abort the scan. The node is marked `Incomplete`, an error counter is kept, the error list is available from the status bar.
+Access denied / sharing violation do not abort the scan. The node is marked `Incomplete`, an error counter is kept, the error list is available from the status bar ("⚠ N inaccessible"; no InfoBar — UX-05).
 - AC1: A scan of `C:\` without admin completes; `System Volume Information` is marked inaccessible.
 
 ### FR-SCAN-06 Reparse points (P1)
@@ -50,11 +50,11 @@ Traversal is defined by a "tag → behavior" table (ARC-06): **do not enter** di
 
 ### FR-SCAN-07 Cloud placeholders (P1)
 - Files with `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN` or `OFFLINE` are never opened (neither for reading nor for attributes): sizes come only from the directory entry. "On disk" = AllocationSize (usually ≈ 0), logical — full. Marked with a cloud icon.
-- Directories with `RECALL_ON_DATA_ACCESS` (contents not downloaded locally) are **enumerated** by default: this pulls only the list of names from the cloud, not file contents. The setting "Do not expand cloud folders not downloaded" (FR-SET-01) turns such directories into a leaf "☁ not downloaded" with unknown size.
+- Directories with `RECALL_ON_DATA_ACCESS` (contents not downloaded locally) are **enumerated**: this pulls only the list of names from the cloud, not file contents (no setting to skip them — owner, 2026-12-07).
 - AC1 (manual, `checklists/cloud-files.md`): after scanning a OneDrive folder with placeholders, the placeholder files still have `RECALL_ON_DATA_ACCESS` (check via `attrib`/PowerShell), OneDrive shows no file downloads.
 
 ### FR-SCAN-08 Size mode (P1)
-Two modes: **"On disk"** (allocated, default) and **"Logical"** (EndOfFile). A toggle in the toolbar, rebuild without rescanning.
+Two modes: **"On disk"** (allocated, default) and **"Logical"** (EndOfFile). A toggle under the chart (UX-02), rebuild without rescanning.
 - AC1: With hard link accounting enabled (FR-SCAN-09), the "on disk" sum over the volume root ≤ the volume's used space.
 
 ### FR-SCAN-09 Hard links (P1)
@@ -106,25 +106,25 @@ All UI references to nodes (focus, selection, "Back/Forward" history, background
 ## FR-VIZ — Visualization
 
 ### FR-VIZ-01 Sunburst (P1) — key feature
-Center — **focus**: name, size, file count. Rings — nesting levels (5 by default, setting 3–8). Segment angle ∝ size relative to focus. Children — in descending size order, clockwise from 12 o'clock. Rendering — Win2D.
+Center — **focus**: name, size, file count. Rings — nesting levels (5). Segment angle ∝ size relative to focus. Children — in descending size order, clockwise from 12 o'clock. Rendering — Win2D.
 - AC1: Budgets — NFR-PERF-05 (frame) and NFR-PERF-06 (layout).
 
 ### FR-VIZ-02 Small item aggregation (P1)
-Children with angle < 1° (setting 0.5–3°) are merged into an "N small items" segment (semi-transparent, hatched). Segments < 0.3 px along the arc are not drawn. Clicking the aggregate — the right panel shows the list of these items (the "Contents" tab, filtered by the aggregate); an aggregate deeper than ring 1 first makes its folder the focus (owner, 2026-12-06).
+Children with angle < 1° are merged into an "N small items" segment (semi-transparent, hatched). Segments < 0.3 px along the arc are not drawn. Clicking the aggregate — the right panel shows the list of these items (the "Contents" tab, filtered by the aggregate); an aggregate deeper than ring 1 first makes its folder the focus (owner, 2026-12-06).
 - AC1: A folder with 100,000 small files: its layout fits NFR-PERF-06 — an in-memory test, no such folder is created on disk (owner, 2026-12-06).
 
 ### FR-VIZ-03 Hover (P1)
-Hover highlights the segment and the path to the center, shows a tooltip (name, size, file count, date; no percentages — owner, 2026-12-06) and updates the "Under cursor" card. Hovering a list row highlights the corresponding segment.
+Hover highlights the segment and the path to the center, shows a tooltip (name, size, file count, date; no percentages — owner, 2026-12-06) and the same in the status bar (UX-02; no separate card — owner, 2026-12-07). Hovering a list row highlights the corresponding segment.
 - AC1: Response fits in one frame (hit-test is math, ARC-08).
 
 ### FR-VIZ-04 Navigation (P1)
 Click on a folder → focus (250 ms animation, ease-out). Clicks during the animation are ignored (a double click on a folder = one transition). Click on the center → one level up. `BreadcrumbBar` — jump to any ancestor. Back/Forward — focus history. Click on a file — selection; the chart is a selection pane of its own, like the tree and the lists (owner, 2026-12-06). Keys — UX-09.
-- AC1: Animation can be turned off and is turned off automatically when `UISettings.AnimationsEnabled == false`.
+- AC1: Animation is turned off when `UISettings.AnimationsEnabled == false` (no own switch — owner, 2026-12-07).
 
 ### FR-VIZ-05 Color schemes (P1)
-Values approved by the owner 2026-12-07 (contrast and color vision deficiency check — I5.4). Switched from the command bar (UX-02); not saved until FR-SET-01.
+Values approved by the owner 2026-12-07 (contrast and color vision deficiency check — I5.4). Switched under the chart (UX-02); the last choice is remembered (FR-SET-01).
 1) **By branch** (default): first-ring folders from the focus get the Okabe-Ito colors without black (black is lost on the dark theme — owner, 2026-12-06) in size order: `#0072B2` blue, `#E69F00` orange, `#009E73` bluish green, `#56B4E9` sky blue, `#D55E00` vermillion, `#CC79A7` reddish purple, `#F0E442` yellow (the order keeps neighbors apart under protanopia, deuteranopia and tritanopia; yellow last — the least visible on white); 8th and beyond — the same colors cyclically, shifted 30% toward the background; deeper — mixed toward the background (light 12% per ring up to 60%, dark 10% up to 50%); files — neutral gray (light `#B4B4B4`, dark `#777777`). The same 7 colors on both themes.
-2) **By file type** — category colors from `categories.json` (FR-LIST-03): Video `#D55E00`, Audio `#CC79A7`, Images `#009E73`, Documents `#0072B2`, Archives `#E69F00`, Programs `#56B4E9`, System `#5E5E5E`, Other `#B8B8B8` (also in "Types" and "Extensions"); a file — its category color; a folder — the category with the most bytes inside it, mixed 45% toward the background; no files — the file gray.
+2) **By file type** — category colors from `categories.json` (FR-LIST-03): Video `#D55E00`, Audio `#CC79A7`, Images `#009E73`, Documents `#0072B2`, Archives `#E69F00`, Programs `#56B4E9`, System `#5E5E5E`, Other `#B8B8B8` (also in "Files" and "Types"); a file — its category color; a folder — the category with the most bytes inside it, mixed 45% toward the background; no files — the file gray.
 3) **By age** — single-hue blue scale in 6 fixed steps by modification date: < 1 month, 1–6 months, 6–12 months, 1–2 years, 2–5 years, > 5 years; older — more saturated and more contrast with the background. Light `#DBE9FC #B4D0F5 #8AB4EA #5D94DA #3072C1 #0051A0`, dark `#2B3E57 #385984 #4A76AE #6598D8 #8CBAF7 #C3DDFF`. A folder — by its newest file (no files — its own date); no date — the file gray.
 Labels on a segment — black or white, whichever has the higher contrast (WCAG relative luminance). High Contrast — system colors and outlines, the scheme does not apply (UX-06).
 
@@ -145,13 +145,13 @@ Horizontal "icicle" built on the sunburst layout.
 
 ---
 
-## FR-LIST — Lists and categories (right and left panels)
+## FR-LIST — Lists and categories (Folders and Details panes)
 
 ### FR-LIST-01 Focus contents (P1)
-List of the focus's children: icon, name, share bar, size, %, file count, modification date. Sorting by any column (default — size). Double click on a folder — focus; on a file — FR-ACT-01. Synchronized with the chart (FR-VIZ-03), filtered by clicking an aggregate (FR-VIZ-02).
+List of the focus's children: icon, name, share bar (in the segment color, UX-07), size, %, file count, modification date. Sorting by any of these (default — size; a menu, UX-07). Double click on a folder — focus; on a file — FR-ACT-01. Synchronized with the chart (FR-VIZ-03), filtered by clicking an aggregate (FR-VIZ-02).
 
-### FR-LIST-02 Large files (P1)
-Top-N (1000; configurable with the settings window) files within the focus, all levels: name, size, folder (relative to focus), category, modification date. An additional hard link is not listed (its size is counted at the group owner, FR-SCAN-09). `WinUI.TableView`: sorting, "at least N MB" filter, multiple selection. Computed in the background, cancellable.
+### FR-LIST-02 Large files — tab "Files" (P1)
+Top-N (1000) files within the focus, all levels: name, size, folder (relative to focus), category, modification date. An additional hard link is not listed (its size is counted at the group owner, FR-SCAN-09). A list of rows, not a table (tab "Files", UX-07): sorting, "from N MB" filter, multiple selection. Computed in the background, cancellable.
 - AC1: Budget — NFR-PERF-06.
 - AC2: Until FR-LIST-03 (I4.2) the category column shows the file extension.
 
@@ -160,10 +160,10 @@ Categories — large groups only, no detail: Video, Audio, Images, Documents, Ar
 Classification (in order): 1) `System` attribute → "System"; 2) built-in `categories.json` — a short correction table (~20 extensions) only where Windows is silent or wrong (ARC-10, checked by the owner); 3) the main source — Windows `AssocGetPerceivedType` (cached per extension); 4) "Other". User overrides — P2.
 
 ### FR-LIST-04 Extensions (P1)
-Table: extension, category, color, total size, count, average size. Click — files with this extension in the focus.
+Extension, category, color, total size, count, average size — rows of tab "Types" (by category, or a flat list; UX-07). Click — files with this extension in the focus.
 
 ### FR-LIST-05 Folder tree (P1)
-Left collapsible panel: tree from the scan root, children in descending size order, size and share bar in each row. Lazy expansion (virtualized flat list). Synchronized with the chart focus both ways.
+First, collapsible pane (UX-02): tree from the scan root, children in descending size order, icon, size and share bar (in the segment color, UX-07) in each row. Lazy expansion (virtualized flat list). Synchronized with the chart focus both ways.
 
 ### FR-LIST-06 Filter/search (P2)
 Search by name (wildcard) + filters for size (`>1GB`), date (`<3months`), category/extension; matches highlighted on the chart.
@@ -197,7 +197,7 @@ Full paths of the selected items, one path per line.
 ### FR-ACT-13 Drag into "Deferred" — excluded (ADR-017)
 
 ### FR-ACT-06 Deletion to the Recycle Bin as in File Explorer (P1)
-The "Delete" button (selection card, context menu, Del) → the objects go to the Windows Recycle Bin exactly as from File Explorer (ADR-017): the confirmation, progress, "file in use" and "Delete permanently?" windows are Windows windows; the app has no own list of forbidden paths. Only when the Windows delete confirmation is off, the app asks itself (ADR-019). The scan root itself cannot be deleted (the button is unavailable with a hint). During the operation the other actions and F5 are unavailable. How exactly — ARC-11.
+The "To Recycle Bin" command (title bar, context menu, Del — UX-08) → the objects go to the Windows Recycle Bin exactly as from File Explorer (ADR-017): the confirmation, progress, "file in use" and "Delete permanently?" windows are Windows windows; the app has no own list of forbidden paths. Only when the Windows delete confirmation is off, the app asks itself (ADR-019). The scan root itself cannot be deleted (the button is unavailable with a hint). During the operation the other actions and F5 are unavailable. How exactly — ARC-11.
 - AC1: Deletion only by an explicit user command; Windows windows are not suppressed (`FOF_NOCONFIRMATION`, `FOF_SILENT`, `FOF_NOERRORUI` are not set — ViewModel tests + `checklists/deletion.md`).
 - AC2: An object Windows did not delete (the user answered "No"/"Skip"/"Cancel", in use, no permission) stays in the model; the others are removed.
 - AC3: An object Windows deleted permanently (the user agreed in the Windows window) is named in the message (ADR-010).
@@ -227,7 +227,7 @@ After deletion, nodes are removed from the model, sizes are subtracted along the
 The settings toggle "Add to File Explorer context menu" registers the item "Analyze disk usage" for a folder, folder background and drive (keys and format — ARC-13), only in `HKCU`. In Windows 11 the item is under "Show more options" (ADR-005). The item launches one process even with multiple selection. The item text is re-registered when the language changes.
 - AC1: After enabling, the item works on a folder, folder background and drive (`C:\`); after disabling it disappears; no keys are created outside `HKCU`.
 - AC2: At startup, if the exe path in the registry ≠ the current one, the app offers to update the registration.
-- AC3: After the app folder is deleted, the item is removed with the `--unregister-shell` command (described in "About" and the README).
+- AC3: The toggle's description asks to turn the item off before deleting the program folder; if it was left behind, `--unregister-shell` (run from any copy of the program) removes it — described in the README, not shown in the app (owner, 2026-12-07).
 
 ### FR-INT-03 Administrator mode (P2) — `asInvoker` by default; "Restart as administrator" (`Verb="runas"`, current path as argument); the title is marked "Administrator"; drag&drop hints are hidden.
 ### FR-INT-04 Top-level Win11 menu (P3) — sparse package + `IExplorerCommand` + self-signed certificate.
@@ -237,11 +237,11 @@ The settings toggle "Add to File Explorer context menu" registers the item "Anal
 ## FR-SET — Settings and state
 
 ### FR-SET-01 Settings (P1)
-Settings page (`SettingsCard`/`SettingsExpander`): theme (system/light/dark); language (system/Russian/English — applied after restart); size mode; number of rings; aggregation threshold; color scheme; animations; hard link accounting; top files size; "Do not expand cloud folders not downloaded" (off); File Explorer context menu; units — binary KB/MB/GB as in File Explorer (default) or decimal SI (kB/MB/GB); open the log folder; "About" (version, exe path, `--unregister-shell` command).
+Settings page — opened by the gear in the title bar (UX-02, `SettingsCard`), only (owner, 2026-12-07): hard link accounting (FR-SCAN-09); File Explorer context menu (FR-INT-02); open the log folder; "About" (name and version; no exe path, no commands). The size mode and the chart color scheme are switched where they are shown and the last choice is remembered. Not settings — the app follows Windows: theme, language, animations (`UISettings.AnimationsEnabled`); fixed: 5 rings, 1° aggregation threshold, 1000 large files, units as in File Explorer, cloud folders always enumerated.
 Window size/position and panel widths (in DIP) are also saved. At startup, a window that does not fall on any monitor is moved to the primary one.
 
 ### FR-SET-02 Recent paths (P1)
-The last 5 scanned paths on the start screen; stored in settings; "Clear list" button; non-existent paths are shown grayed out.
+The last 5 scanned paths on the start screen with the time of the last analysis (UX-03); stored in settings; "Clear" button; unavailable paths are shown grayed out with the reason.
 
 ### FR-SET-03 Storage reliability (P1)
 Format, path and `SchemaVersion` — ADR-012. A corrupted file is renamed to `settings.json.bak`, defaults are loaded, an `InfoBar` is shown. Migration by `SchemaVersion` — sequential steps. Multiple processes: read at startup, atomic write (temp + replace) with 3 retries on `IOException`; last write wins.
@@ -317,10 +317,10 @@ Everything is keyboard-accessible; lists and buttons are announced by Narrator; 
 
 ### NFR-L10N-01 Localization
 All UI strings — in `Strings/{ru-RU,en-US}/Resources.resw`; numbers/dates — per the UI culture
-- Verification: Review + language switching
+- Verification: Review + Windows display language switched between Russian and English
 
 ### NFR-UX-01 Fluent
-Fluent: Mica, system theme, Segoe UI Variable, monospaced digits for sizes
+Fluent: Mica, layered cards (UX-01), system theme, Segoe UI Variable, monospaced digits for sizes
 - Verification: Visual check light/dark/HC
 
 ### NFR-LOG-01 Logs

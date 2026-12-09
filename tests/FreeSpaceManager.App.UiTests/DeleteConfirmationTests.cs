@@ -25,6 +25,6 @@ public sealed class DeleteConfirmationTests
         app.CancelDialog();
 
         Assert.IsTrue(app.FileExists(file), "Cancel must keep the file");
-        Assert.AreEqual(file, app.CardTitle);
+        Assert.AreEqual(file, app.SelectedName());
     }
 }

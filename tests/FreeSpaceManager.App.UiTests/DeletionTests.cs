@@ -163,8 +163,8 @@ public sealed class DeletionTests
 
         app.Click(FirstRow(app, AppSession.FolderTree), AppSession.FolderTree);
 
-        Assert.IsFalse(app.IsEnabled("CardDelete"), "Delete must be disabled for the scan root");
-        Assert.AreNotEqual(string.Empty, app.HelpText("CardDelete"), "the hint must explain why");
+        Assert.IsFalse(app.IsEnabled("CommandDelete"), "Delete must be disabled for the scan root");
+        Assert.AreNotEqual(string.Empty, app.HelpText("CommandDelete"), "the hint must explain why");
         app.Press(Mouse.Delete);
         Assert.IsFalse(app.IsDialogOpen, "Del must not ask to delete the scan root");
         Assert.IsTrue(Directory.Exists(folder.LocalPath));

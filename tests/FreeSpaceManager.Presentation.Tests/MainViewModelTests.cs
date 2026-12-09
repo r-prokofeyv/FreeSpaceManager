@@ -178,12 +178,14 @@ public sealed class MainViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-10")]
-    public async Task Folder_NotVolumeRoot_NoUnaccountedNode_NoVolumeQuery()
+    public async Task Folder_NotVolumeRoot_NoUnaccountedNode_ButItsVolumeSpace()
     {
+        _volumes.Infos[@"D:\"] = _ => Task.FromResult(FakeVolumeService.Ready(@"D:\", total: 1000, free: 300));
         using var vm = Create();
         await vm.ScanPathAsync(@"D:\Work");
         Assert.IsTrue(vm.Results!.Tree.UnaccountedNode.IsNone);
-        Assert.AreEqual(0, _volumes.InfoCalls);
+        Assert.IsTrue(vm.Results.HasVolumeSpace); // the chart footer (UX-02)
+        Assert.AreEqual(1, _volumes.InfoCalls);
     }
 
     [TestMethod]
@@ -198,7 +200,7 @@ public sealed class MainViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-SCAN-05")]
-    public async Task AccessErrors_ShowInfoBarAndList()
+    public async Task AccessErrors_StatusBarCountAndList_NoInfoBar()
     {
         _scanner.Handler = (t, _, _) => Task.FromResult(Trees.Result(
             Trees.Sample(t.Path),
@@ -208,14 +210,39 @@ public sealed class MainViewModelTests
 
         var r = vm.Results!;
         Assert.IsTrue(r.HasErrors);
-        Assert.IsTrue(r.IsAccessErrorsBarOpen);
-        Assert.AreEqual("Results_AccessErrorsFormat(2)", r.AccessErrorsMessage);
-        Assert.AreEqual("2", r.ErrorCountText);
+        Assert.AreEqual("Results_InaccessibleFormat(2)", r.ErrorsStatusText);
         Assert.HasCount(2, r.ErrorItems);
         Assert.AreEqual("Win32_AccessDenied", r.ErrorItems[0].Message);
         Assert.AreEqual("Win32_OtherFormat(1234)", r.ErrorItems[1].Message);
         Assert.IsFalse(r.ErrorListTruncated);
         Assert.IsFalse(r.IsCancelledBarOpen);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "UX-02")]
+    public async Task WindowTitle_IsTheProgramName_WithAndWithoutAResult()
+    {
+        using var vm = Create();
+        Assert.AreEqual("AppDisplayName", vm.WindowTitle);
+
+        await vm.ScanPathAsync(@"D:\Work");
+        Assert.AreEqual("AppDisplayName", vm.WindowTitle);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "UX-02")]
+    public async Task BreadcrumbAboveTheScanRoot_AnalyzesThatFolder()
+    {
+        using var vm = Create();
+        await vm.ScanPathAsync(@"D:\Work\Sub");
+        var first = vm.Results!;
+        Assert.AreSequenceEqual(["D:", "Work", "Sub"], first.Breadcrumbs.Select(b => b.Name));
+
+        first.NavigateToBreadcrumb(1);
+        await first.LastBreadcrumbScan;
+
+        Assert.AreEqual(@"D:\Work", vm.Results!.RootPath);
+        Assert.AreSequenceEqual(["D:", "Work"], vm.Results.Breadcrumbs.Select(b => b.Name));
     }
 
     [TestMethod]
@@ -275,17 +302,33 @@ public sealed class MainViewModelTests
 
     [TestMethod]
     [TestProperty("Requirement", "NFR-PERF-02")]
-    public async Task GoHome_DiscardsTree_AndCompacts()
+    public async Task GoHome_KeepsTheResult_ANewScanReleasesIt()
     {
         using var vm = Create();
-        await vm.GoHomeAsync(); // already on start: nothing
-        Assert.AreEqual(0, _compactor.Calls);
+        vm.GoHome(); // already on start: nothing
+        vm.ShowAnalysis(); // no result yet
+        Assert.AreEqual(AppScreen.Start, vm.Screen);
+        Assert.IsFalse(vm.HasResults);
 
         await vm.ScanPathAsync(@"D:\Work");
-        await vm.GoHomeAsync();
+        var first = vm.Results!;
+        vm.GoHome();
 
         Assert.AreEqual(AppScreen.Start, vm.Screen);
-        Assert.IsNull(vm.Results);
+        Assert.AreSame(first, vm.Results);
+        Assert.IsTrue(vm.HasResults);
+        Assert.AreEqual(1, _compactor.Calls);
+
+        vm.ShowAnalysis();
+        Assert.AreEqual(AppScreen.Results, vm.Screen);
+        Assert.AreSame(first, vm.Results);
+
+        vm.GoHome();
+        await vm.ScanPathAsync(@"D:\Other");
+
+        Assert.AreNotSame(first, vm.Results);
+        Assert.IsEmpty(first.Actions.Selection); // detached
+        Assert.IsEmpty(first.FolderTree.Rows);
         Assert.AreEqual(2, _compactor.Calls);
     }
 

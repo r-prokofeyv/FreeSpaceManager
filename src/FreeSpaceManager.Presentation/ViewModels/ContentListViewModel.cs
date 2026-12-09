@@ -46,14 +46,17 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
 
     /// <summary>Rows (replaced as a whole: a <see cref="List{T}"/> is virtualized by ListView without per-item events).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountText))]
     public partial IReadOnlyList<ContentRowViewModel> Items { get; private set; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SizeSortGlyph), nameof(NameSortGlyph), nameof(FilesSortGlyph), nameof(ModifiedSortGlyph))]
+    [NotifyPropertyChangedFor(nameof(SortGlyph), nameof(SortText))]
     public partial ContentSortColumn SortColumn { get; private set; } = ContentSortColumn.Size;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SizeSortGlyph), nameof(NameSortGlyph), nameof(FilesSortGlyph), nameof(ModifiedSortGlyph))]
+    [NotifyPropertyChangedFor(nameof(SortGlyph))]
     public partial bool SortDescending { get; private set; } = true;
 
     [ObservableProperty]
@@ -101,6 +104,20 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         SelectedRows = selected;
         SelectedRowsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>"N items" above the list (UX-07).</summary>
+    public string CountText => _display.Strings.Format("Content_CountFormat", _display.Count(Items.Count));
+
+    /// <summary>Label of the sort menu: "By size" (UX-07); <see cref="SortGlyph"/> shows the direction.</summary>
+    public string SortText => SortColumn switch
+    {
+        ContentSortColumn.Name => _display.Strings.GetString("Content_SortByName"),
+        ContentSortColumn.Files => _display.Strings.GetString("Content_SortByFiles"),
+        ContentSortColumn.Modified => _display.Strings.GetString("Content_SortByModified"),
+        _ => _display.Strings.GetString("Content_SortBySize"),
+    };
+
+    public string SortGlyph => NodeVisuals.SortGlyph(SortDescending);
 
     public string SizeSortGlyph => GlyphFor(ContentSortColumn.Size);
 
@@ -342,13 +359,5 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         }
     }
 
-    private string GlyphFor(ContentSortColumn column)
-    {
-        if (column != SortColumn)
-        {
-            return string.Empty;
-        }
-
-        return SortDescending ? "" : "";
-    }
+    private string GlyphFor(ContentSortColumn column) => column == SortColumn ? NodeVisuals.SortMarkGlyph(SortDescending) : string.Empty;
 }

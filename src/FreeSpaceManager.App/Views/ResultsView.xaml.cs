@@ -2,6 +2,7 @@ using FreeSpaceManager.Core.Settings;
 using FreeSpaceManager.Presentation.ViewModels;
 
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 namespace FreeSpaceManager.App.Views;
@@ -22,7 +23,7 @@ public sealed partial class ResultsView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>New result after each scan (<see langword="null"/> outside the result screen).</summary>
+    /// <summary>New result after each scan (<see langword="null"/> until the first one).</summary>
     public ResultsViewModel? ViewModel
     {
         get => (ResultsViewModel?)GetValue(ViewModelProperty);
@@ -49,8 +50,7 @@ public sealed partial class ResultsView : UserControl
     {
         // Update on null too: otherwise the lists hold rows of the old tree during the next scan,
         // and the post-scan memory collection does not free it (Private Bytes 345 → 633 MB on the second scan of C:\).
-        // Synchronous layout while the screen is still visible (Results is reset before the screen changes): a collapsed ListView
-        // skips layout and does not release its containers and source until it is shown again.
+        // Synchronous layout: a ListView does not release its containers and source until it is laid out.
         if (d is ResultsView view)
         {
             view.Bindings.Update();
@@ -61,21 +61,48 @@ public sealed partial class ResultsView : UserControl
         }
     }
 
-    /// <summary>Collapsible tree pane (UX-02).</summary>
-    private void OnToggleTreePane(object sender, RoutedEventArgs e)
+    /// <summary>A choice in the size menu of "Files" closes it, as a menu item would.</summary>
+    private void OnSizePresetClick(object sender, RoutedEventArgs e) => SizeFlyout.Hide();
+
+    private void OnFooterSizeChanged(object sender, SizeChangedEventArgs e) => FitVolume();
+
+    /// <summary>
+    /// Narrow window (UX-02): when Used, Free and Total do not all fit next to the scheme switch, only Free and the bar stay;
+    /// the other two go to the tooltip and, for Narrator, to the help text of Free. The switch never shrinks.
+    /// </summary>
+    private void FitVolume()
     {
-        if (TreeColumn.Width.Value > 0)
+        VolumeUsedColumn.Visibility = Visibility.Visible;
+        VolumeTotalColumn.Visibility = Visibility.Visible;
+        VolumePanel.Measure(new global::Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        double room = ChartFooter.ActualWidth - ChartFooter.Padding.Left - ChartFooter.Padding.Right
+            - ChartFooter.ColumnSpacing - SchemeSwitch.ActualWidth;
+        bool all = VolumePanel.DesiredSize.Width <= room;
+        var visibility = all ? Visibility.Visible : Visibility.Collapsed;
+        VolumeUsedColumn.Visibility = visibility;
+        VolumeTotalColumn.Visibility = visibility;
+        VolumePanel.InvalidateMeasure();
+
+        string? hidden = all
+            ? null
+            : $"{VolumeUsedLabel.Text} {VolumeUsedValue.Text}{Environment.NewLine}{VolumeTotalLabel.Text} {VolumeTotalValue.Text}";
+        ToolTipService.SetToolTip(VolumePanel, hidden);
+        AutomationProperties.SetHelpText(VolumeFreeValue, hidden ?? string.Empty);
+    }
+
+    /// <summary>Hides or shows the Folders card (UX-02, the title bar button).</summary>
+    /// <returns>Whether the card is shown now.</returns>
+    public bool ToggleTreePane()
+    {
+        var hide = TreeColumn.Width.Value > 0;
+        if (hide)
         {
             _treeWidthBeforeCollapse = TreeColumn.ActualWidth;
-            TreeColumn.Width = new GridLength(0);
-            TreeList.Visibility = Visibility.Collapsed;
-            TreeSplitter.Visibility = Visibility.Collapsed;
         }
-        else
-        {
-            TreeColumn.Width = new GridLength(_treeWidthBeforeCollapse);
-            TreeList.Visibility = Visibility.Visible;
-            TreeSplitter.Visibility = Visibility.Visible;
-        }
+
+        TreeColumn.Width = new GridLength(hide ? 0 : _treeWidthBeforeCollapse);
+        FoldersCard.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+        TreeSplitter.Visibility = FoldersCard.Visibility;
+        return !hide;
     }
 }

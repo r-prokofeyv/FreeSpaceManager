@@ -139,15 +139,6 @@
         "resolved": "10.37.0.15768",
         "contentHash": "73Qo5UF1HSCwUGqiZ9XOKXWNRAe3WN8dfsj3pWIi5oIuenY1Uo9WuMinGibs3up9zcJ5CFk5Ex/Ei/S17mcBvg=="
       },
-      "WinUI.TableView": {
-        "type": "Direct",
-        "requested": "[1.5.2, )",
-        "resolved": "1.5.2",
-        "contentHash": "m7IBy/R4AclWsjXWu+A1EPika53SxC5rDAD8VW4lC7WD4CHzzgNzeckRR5t8ntptcOYwyxGvvoDs4vo4LO7IGA==",
-        "dependencies": {
-          "Microsoft.WindowsAppSDK.WinUI": "1.8.260528001"
-        }
-      },
       "CommunityToolkit.Common": {
         "type": "Transitive",
         "resolved": "8.2.1",

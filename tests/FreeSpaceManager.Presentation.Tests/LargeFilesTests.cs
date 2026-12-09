@@ -5,13 +5,13 @@ using FreeSpaceManager.Presentation.ViewModels;
 
 namespace FreeSpaceManager.Presentation.Tests;
 
-/// <summary>"Large files" tab (FR-LIST-02, UX-07): background build, focus changes, sorting, filter, selection, actions.</summary>
+/// <summary>"Files" tab (FR-LIST-02, UX-07): background build, focus changes, sorting, filter, selection, actions.</summary>
 [TestClass]
 public sealed class LargeFilesTests
 {
     private readonly FakeActions _fake = new();
 
-    /// <summary>Sample tree, "Large files" tab shown and built.</summary>
+    /// <summary>Sample tree, "Files" tab shown and built.</summary>
     private async Task<ResultsViewModel> CreateAsync(FileTree? tree = null)
     {
         var r = new ResultsViewModel(Trees.Result(tree ?? Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services, categories: FakeTypeHint.Classifier);
@@ -37,7 +37,7 @@ public sealed class LargeFilesTests
         Assert.AreEqual(2, c.Index);
         Assert.AreEqual(string.Empty, r.LargeFiles.Items[1].Path);
         Assert.AreEqual(@"c.bin, 100 B, big\sub", c.ToString());
-        Assert.AreEqual("LargeFiles_SummaryFormat(4|4)", r.LargeFiles.SummaryText);
+        Assert.AreEqual("LargeFiles_SummaryFormat(4|4|Work)", r.LargeFiles.SummaryText);
         Assert.IsFalse(r.LargeFiles.IsLoading);
     }
 
@@ -91,38 +91,90 @@ public sealed class LargeFilesTests
         Assert.HasCount(LargeFilesViewModel.MaxFiles, r.LargeFiles.Items);
         Assert.AreEqual("f01499.dat", r.LargeFiles.Items[0].Name);
         Assert.AreEqual("f00500.dat", r.LargeFiles.Items[^1].Name);
-        Assert.AreEqual("LargeFiles_SummaryFormat(1,000|1,500)", r.LargeFiles.SummaryText);
+        Assert.AreEqual("LargeFiles_SummaryFormat(1,000|1,500|Many)", r.LargeFiles.SummaryText);
     }
 
     [TestMethod]
     [TestProperty("Requirement", "FR-LIST-02")]
-    public async Task SortBy_Columns_DefaultDirections_AndToggle()
+    public async Task SortMenu_DefaultDirections_SameAgainFlips()
+    {
+        var r = await CreateAsync();
+        var list = r.LargeFiles;
+        Assert.AreEqual("Content_SortBySize", list.SortText);
+
+        list.SortByNameCommand.Execute(null);
+        Assert.AreSequenceEqual(["a.bin", "b.bin", "c.bin", "z.txt"], Names(r));
+        Assert.IsFalse(list.SortDescending);
+        Assert.AreEqual("Content_SortByName", list.SortText);
+        Assert.AreNotEqual(string.Empty, list.NameSortGlyph);
+        Assert.AreEqual(string.Empty, list.SizeSortGlyph);
+
+        list.SortByNameCommand.Execute(null);
+        Assert.AreSequenceEqual(["z.txt", "c.bin", "b.bin", "a.bin"], Names(r));
+
+        list.SortByModifiedCommand.Execute(null);
+        Assert.IsTrue(list.SortDescending);
+        Assert.AreEqual("Content_SortByModified", list.SortText);
+        Assert.AreSequenceEqual(["c.bin", "a.bin", "b.bin", "z.txt"], Names(r));
+
+        list.SortBySizeCommand.Execute(null);
+        Assert.AreSequenceEqual(["a.bin", "z.txt", "c.bin", "b.bin"], Names(r));
+        list.SortBySizeCommand.Execute(null);
+        Assert.AreSequenceEqual(["b.bin", "c.bin", "z.txt", "a.bin"], Names(r));
+        Assert.AreSequenceEqual([0, 1, 2, 3], r.LargeFiles.Items.Select(i => i.Index));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-02")]
+    public async Task SizePresets_AnySizeByDefault_ChosenOneMarked_OwnValueApart()
     {
         var r = await CreateAsync();
         var list = r.LargeFiles;
 
-        list.SortBy(LargeFileSortColumn.Name);
-        Assert.AreSequenceEqual(["a.bin", "b.bin", "c.bin", "z.txt"], Names(r));
-        Assert.IsFalse(list.SortDescending);
+        Assert.AreSequenceEqual([0d, 10, 100, 500, 1024], list.SizePresets.Select(p => p.Megabytes));
+        Assert.AreEqual("LargeFiles_AnySize", list.SizeChipText);
+        Assert.IsTrue(list.SizePresets[0].IsSelected);
 
-        list.SortBy(LargeFileSortColumn.Name);
-        Assert.AreSequenceEqual(["z.txt", "c.bin", "b.bin", "a.bin"], Names(r));
+        list.SizePresets[2].ChooseCommand.Execute(null);
+        Assert.AreEqual(100, list.MinSizeMegabytes);
+        Assert.AreEqual("LargeFiles_FromFormat(100 MB)", list.SizeChipText);
+        Assert.IsTrue(list.SizePresets[2].IsSelected);
+        Assert.IsFalse(list.SizePresets[0].IsSelected);
+        Assert.IsTrue(double.IsNaN(list.CustomMegabytes));
+        Assert.IsEmpty(list.Items);
 
-        list.SortBy(LargeFileSortColumn.Path);
-        Assert.AreSequenceEqual(["z.txt", "a.bin", "c.bin", "b.bin"], Names(r)); // "", big, big\sub, small
+        list.CustomMegabytes = double.NaN; // an empty box leaves the preset alone
+        Assert.AreEqual(100, list.MinSizeMegabytes);
 
-        list.SortBy(LargeFileSortColumn.Type);
-        Assert.AreSequenceEqual(["z.txt", "a.bin", "c.bin", "b.bin"], Names(r)); // Documents < Other; ties keep size order
+        list.CustomMegabytes = 0.0002;
+        Assert.AreEqual(0.0002, list.CustomMegabytes);
+        Assert.DoesNotContain(p => p.IsSelected, list.SizePresets);
+        Assert.HasCount(2, list.Items);
 
-        list.SortBy(LargeFileSortColumn.Modified);
-        Assert.IsTrue(list.SortDescending);
-        Assert.AreSequenceEqual(["c.bin", "a.bin", "b.bin", "z.txt"], Names(r));
+        list.CustomMegabytes = double.NaN;
+        Assert.AreEqual("LargeFiles_AnySize", list.SizeChipText);
+        Assert.HasCount(4, list.Items);
+        Assert.IsTrue(list.SizePresets[4].Label.EndsWith("GB", StringComparison.Ordinal));
+    }
 
-        list.SortBy(LargeFileSortColumn.Size);
-        Assert.AreSequenceEqual(["a.bin", "z.txt", "c.bin", "b.bin"], Names(r));
-        list.SortBy(LargeFileSortColumn.Size);
-        Assert.AreSequenceEqual(["b.bin", "c.bin", "z.txt", "a.bin"], Names(r));
-        Assert.AreSequenceEqual([0, 1, 2, 3], r.LargeFiles.Items.Select(i => i.Index));
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-02")]
+    public async Task Row_LongFolderPathKeepsItsEnd_ForAMiddleEllipsis()
+    {
+        const string Folder = "a-rather-long-folder-name";
+        var tree = new FileTree(@"C:\Deep", NodeData.Directory());
+        var outer = tree.AddChild(tree.Root, Folder, NodeData.Directory());
+        var inner = tree.AddChild(outer, "inner", NodeData.Directory());
+        tree.AddChild(inner, "f.dat", NodeData.File(5, 5));
+        tree.Complete(attributeHardLinks: false);
+
+        var row = (await CreateAsync(tree)).LargeFiles.Items[0];
+
+        Assert.AreEqual(Folder + @"\inner", row.DetailText + row.DetailTail);
+        Assert.AreEqual(18, row.DetailTail.Length);
+        Assert.AreEqual(row.ModifiedText, row.RightText);
+        Assert.AreEqual(1d, row.Fraction, 1e-9);
+        Assert.IsTrue(row.ToolTip.StartsWith(@"C:\Deep\" + Folder, StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -133,7 +185,7 @@ public sealed class LargeFilesTests
 
         r.LargeFiles.MinSizeMegabytes = 0.0002; // 0.0002 × 1024² = 209.7 → at least 210 bytes
         Assert.AreSequenceEqual(["a.bin", "z.txt"], Names(r));
-        Assert.AreEqual("LargeFiles_SummaryFormat(2|4)", r.LargeFiles.SummaryText);
+        Assert.AreEqual("LargeFiles_SummaryFormat(2|4|Work)", r.LargeFiles.SummaryText);
 
         r.LargeFiles.MinSizeMegabytes = 1;
         Assert.IsEmpty(r.LargeFiles.Items);
@@ -210,7 +262,7 @@ public sealed class LargeFilesTests
 
         Assert.AreSequenceEqual([@"D:\Work\big\a.bin", @"D:\Work\big\sub\c.bin"], _fake.Shell.Deletes[0]);
         Assert.AreSequenceEqual(["z.txt", "b.bin"], Names(r));
-        Assert.AreEqual("LargeFiles_SummaryFormat(2|2)", r.LargeFiles.SummaryText);
+        Assert.AreEqual("LargeFiles_SummaryFormat(2|2|Work)", r.LargeFiles.SummaryText);
         Assert.AreSequenceEqual([r.Tree.Root], r.Actions.Selection);
     }
 

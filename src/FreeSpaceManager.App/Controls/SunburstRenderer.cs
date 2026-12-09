@@ -156,9 +156,46 @@ internal sealed partial class SunburstRenderer : IDisposable
     }
 
     /// <summary>
-    /// Hover overlay (FR-VIZ-03, ARC-09), drawn every frame on top of the cached scene: a veil and an outline on the hovered
-    /// segment (<paramref name="path"/>[0]), a thinner outline on its ancestors down to ring 1; the center — an outline of the
-    /// center circle. A handful of geometries: well within the frame budget (NFR-PERF-05).
+    /// Dims every segment outside <paramref name="path"/> (UX-06): a translucent fill of the rings' area without the
+    /// path's shapes, so nothing in the scene is blended twice. Nothing in High Contrast (outlines only) or without a path
+    /// (the center or no hover).
+    /// </summary>
+    public static void DrawDim(
+        CanvasDrawingSession ds, SunburstLayout layout, SunburstGeometry geometry, ChartPalette palette, ReadOnlySpan<int> path)
+    {
+        if (geometry.IsEmpty || palette.IsHighContrast || path.IsEmpty)
+        {
+            return;
+        }
+
+        var shapes = new CanvasGeometry[path.Length];
+        try
+        {
+            for (int i = 0; i < path.Length; i++)
+            {
+                shapes[i] = CreateSegment(ds, geometry, layout[path[i]]);
+            }
+
+            var center = Center(geometry);
+            using var outer = CanvasGeometry.CreateCircle(ds, center, (float)geometry.Radius);
+            using var inner = CanvasGeometry.CreateCircle(ds, center, (float)geometry.CenterRadius);
+            using var ring = outer.CombineWith(inner, System.Numerics.Matrix3x2.Identity, CanvasGeometryCombine.Exclude);
+            using var kept = CanvasGeometry.CreateGroup(ds, shapes);
+            using var dimmed = ring.CombineWith(kept, System.Numerics.Matrix3x2.Identity, CanvasGeometryCombine.Exclude);
+            ds.FillGeometry(dimmed, ToColor(palette.Dim));
+        }
+        finally
+        {
+            foreach (var shape in shapes)
+            {
+                shape?.Dispose();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Hover outlines (FR-VIZ-03, ARC-09), drawn every frame on top of the cached scene: on the hovered segment
+    /// (<paramref name="path"/>[0]), thinner on its ancestors down to ring 1; the center — an outline of the center circle.
     /// </summary>
     public static void DrawHover(
         CanvasDrawingSession ds, SunburstLayout layout, SunburstGeometry geometry, ChartPalette palette, int hovered, ReadOnlySpan<int> path)
@@ -178,15 +215,7 @@ internal sealed partial class SunburstRenderer : IDisposable
         for (int i = path.Length - 1; i >= 0; i--)
         {
             using var shape = CreateSegment(ds, geometry, layout[path[i]]);
-            if (i == 0)
-            {
-                ds.FillGeometry(shape, ToColor(palette.HoverVeil));
-                ds.DrawGeometry(shape, outline, 2f);
-            }
-            else
-            {
-                ds.DrawGeometry(shape, outline, 1f);
-            }
+            ds.DrawGeometry(shape, outline, i == 0 ? 2f : 1f);
         }
     }
 

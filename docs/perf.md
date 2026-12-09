@@ -84,6 +84,8 @@ The cost is WinUI layout (view display, list container recreation, `BreadcrumbBa
 
 **I4.1 (2026-12-04, Debug, 6-file test folder):** first showing of "Large files" — 119 + 201 ms (the table control is created on first show); repeated tab switches (3 × there and back), focus change, filter, sorting — 0 pauses > 50 ms; after deleting from the list — 66 ms (known I3.2 cost). Optimization of the first show — I7.5.
 
+**I6.0b (2026-12-07, Release, 14-file test folder, 3 runs, mouse clicks):** dispatcher gaps over 50 ms of blocking, before (tables) → after (rows): first showing of "Files" 456–492 + 156–183 → 68–92 ms; showing it again 0 or 74–81 → 0; expanding and collapsing a category — 0; first showing of "Extensions" (a switch inside "Types") — 70–93 ms; other switches — 0 (one 68 ms first "Types" before).
+
 ## Cold start (NFR-PERF-03) — run by the owner
 1. `dotnet publish src/FreeSpaceManager.App -c Release -r win-x64`.
 2. Reboot the PC, wait ~2 minutes idle.

@@ -8,6 +8,116 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Selection tint (UX-01 item 7); High Contrast keeps only the system selection mark. -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AccentTintBrush" Opacity="0.12" Color="{ThemeResource SystemAccentColor}" />
+                    <SolidColorBrush x:Key="SegmentTrackBrush" Color="#0F000000" />
+                    <SolidColorBrush x:Key="SegmentPillBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="SegmentHoverBrush" Color="#0A000000" />
+                    <SolidColorBrush x:Key="SegmentTextBrush" Color="#E4000000" />
+                    <SolidColorBrush x:Key="SegmentCheckedTextBrush" Color="#E4000000" />
+                    <SolidColorBrush x:Key="SegmentDisabledTextBrush" Color="#5C000000" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="AccentTintBrush" Opacity="0.18" Color="{ThemeResource SystemAccentColorLight2}" />
+                    <SolidColorBrush x:Key="SegmentTrackBrush" Color="#0FFFFFFF" />
+                    <SolidColorBrush x:Key="SegmentPillBrush" Color="#FF3D3D3D" />
+                    <SolidColorBrush x:Key="SegmentHoverBrush" Color="#0AFFFFFF" />
+                    <SolidColorBrush x:Key="SegmentTextBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="SegmentCheckedTextBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="SegmentDisabledTextBrush" Color="#5DFFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="AccentTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="SegmentTrackBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                    <SolidColorBrush x:Key="SegmentPillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="SegmentHoverBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="SegmentTextBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    <SolidColorBrush x:Key="SegmentCheckedTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="SegmentDisabledTextBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!--
+              Segmented switches (UX-01): a quiet track with a raised pill behind the checked segment. The segments are radio
+              buttons, so keys and UI Automation (checked = selected) come with them.
+            -->
+            <Style x:Key="SegmentedTrackStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource SegmentTrackBrush}" />
+                <Setter Property="Padding" Value="2" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
+            <Style x:Key="SegmentStyle" TargetType="RadioButton">
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Height" Value="28" />
+                <Setter Property="Padding" Value="10,0" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="FocusVisualMargin" Value="-1" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid x:Name="Root" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}" HighContrastAdjustment="None">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Hover.Visibility" Value="Visible" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Hover.Visibility" Value="Visible" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="Content.Foreground" Value="{ThemeResource SegmentDisabledTextBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="CheckStates">
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="Pill.Visibility" Value="Visible" />
+                                                <Setter Target="Content.Foreground" Value="{ThemeResource SegmentCheckedTextBrush}" />
+                                                <Setter Target="Content.FontWeight" Value="SemiBold" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Unchecked" />
+                                        <VisualState x:Name="Indeterminate" />
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border x:Name="Hover" Background="{ThemeResource SegmentHoverBrush}" CornerRadius="{TemplateBinding CornerRadius}" Visibility="Collapsed" />
+                                <Border x:Name="Pill" Background="{ThemeResource SegmentPillBrush}" CornerRadius="{TemplateBinding CornerRadius}" Shadow="{StaticResource CardShadow}" Translation="0,0,8" Visibility="Collapsed" />
+                                <ContentPresenter
+                                    x:Name="Content"
+                                    Padding="{TemplateBinding Padding}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Content="{TemplateBinding Content}"
+                                    Foreground="{ThemeResource SegmentTextBrush}"
+                                    Translation="0,0,8" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Cards on Mica (UX-01 item 7): layer fill, 1 px stroke, 8 px corners; the shadow is set where the card is. -->
+            <ThemeShadow x:Key="CardShadow" />
+            <Style x:Key="CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

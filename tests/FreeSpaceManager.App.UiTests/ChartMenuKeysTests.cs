@@ -22,11 +22,11 @@ public sealed class ChartMenuKeysTests
 
             app.RightClickChart(90, ring: 1);
 
-            Assert.AreEqual(A, app.CardTitle, "the menu and the card act on the folder under the pointer");
+            Assert.AreEqual(A, app.SelectedName(), "the menu and the status bar act on the folder under the pointer");
             Assert.IsTrue(app.MenuItemsEnabled(ChartMenuItems).Values.All(enabled => enabled), "every item applies to a folder");
             app.CloseMenu();
-            Assert.AreEqual(folder.LocalPath, app.FocusName, "a right click does not zoom");
-            Assert.AreEqual(A, app.CardTitle);
+            Assert.AreEqual(Path.GetFileName(folder.LocalPath), app.FocusName, "a right click does not zoom");
+            Assert.AreEqual(A, app.SelectedName());
         }
     }
 
@@ -39,13 +39,14 @@ public sealed class ChartMenuKeysTests
         {
             using var app = ScanDrawn(folder);
             app.ClickChart(330, ring: 1);
-            Assert.AreEqual(file, app.CardTitle, "precondition: a file is selected");
+            Assert.AreEqual(file, app.SelectedName(), "precondition: a file is selected");
 
             app.RightClickChart(0, ring: 0);
 
-            Assert.AreEqual(folder.LocalPath, app.CardTitle, "the scan root is titled by its path");
+            Assert.AreEqual(folder.LocalPath, app.SelectedName(), "the scan root is titled by its path");
             Assert.IsFalse(app.MenuItemsEnabled(["ChartMenuDelete"])["ChartMenuDelete"], "the scan root cannot be deleted (UX-08)");
             app.CloseMenu();
+            Assert.AreEqual(folder.LocalPath, app.SelectedName());
         }
     }
 
@@ -63,10 +64,10 @@ public sealed class ChartMenuKeysTests
 
             app.OpenMenuByKeyboard();
 
-            Assert.AreEqual(B, app.CardTitle);
+            Assert.AreEqual(B, app.SelectedName());
             Assert.IsTrue(app.MenuItemsEnabled(["ChartMenuShowInExplorer"])["ChartMenuShowInExplorer"]);
             app.CloseMenu();
-            Assert.AreEqual(folder.LocalPath, app.FocusName);
+            Assert.AreEqual(Path.GetFileName(folder.LocalPath), app.FocusName);
         }
     }
 
@@ -79,16 +80,15 @@ public sealed class ChartMenuKeysTests
         {
             using var app = ScanDrawn(folder);
             app.ClickChart(330, ring: 1); // selects the file and gives the chart keyboard focus
-            app.PointAtChartCorner(); // the card shows the hovered segment otherwise
-            Assert.AreEqual(file, app.CardTitle);
+            Assert.AreEqual(file, app.SelectedName());
 
             app.Press(Mouse.Left);
-            Assert.AreEqual(B, app.CardTitle, "← — the previous segment on the ring");
+            Assert.AreEqual(B, app.SelectedName(), "← — the previous segment on the ring");
             app.Press(Mouse.Down);
-            Assert.AreEqual(inB, app.CardTitle, "↓ — the first child");
+            Assert.AreEqual(inB, app.SelectedName(), "↓ — the first child");
             app.Press(Mouse.Up);
-            Assert.AreEqual(B, app.CardTitle, "↑ — the parent");
-            Assert.AreEqual(folder.LocalPath, app.FocusName, "arrows do not zoom");
+            Assert.AreEqual(B, app.SelectedName(), "↑ — the parent");
+            Assert.AreEqual(Path.GetFileName(folder.LocalPath), app.FocusName, "arrows do not zoom");
 
             app.Press(Mouse.Enter);
             app.WaitFocus(B, FocusTimeout);

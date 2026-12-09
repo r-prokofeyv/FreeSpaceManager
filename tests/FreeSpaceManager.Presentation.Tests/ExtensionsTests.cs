@@ -5,7 +5,7 @@ using FreeSpaceManager.Presentation.ViewModels;
 
 namespace FreeSpaceManager.Presentation.Tests;
 
-/// <summary>"Extensions" tab (FR-LIST-04, UX-07): totals per extension, sorting, click → files with the extension.</summary>
+/// <summary>"Types → Extensions" (FR-LIST-04, UX-07): totals per extension, sorting, click → files with the extension.</summary>
 [TestClass]
 public sealed class ExtensionsTests
 {
@@ -19,7 +19,8 @@ public sealed class ExtensionsTests
     {
         var r = Create(tree);
         await r.ContentLoad;
-        r.SelectedTab = DetailsTab.Extensions;
+        r.IsExtensionsMode = true;
+        r.SelectedTab = DetailsTab.Types;
         await r.ExtensionsLoad;
         return r;
     }
@@ -54,7 +55,7 @@ public sealed class ExtensionsTests
         Assert.AreEqual("750 B", bin.SizeText);
         Assert.AreEqual("250 B", bin.AverageText);
         Assert.AreEqual(FileCategory.Documents, r.Extensions.Items[1].Category);
-        Assert.IsTrue(r.IsExtensionsTab);
+        Assert.IsTrue(r.IsExtensionsView);
         Assert.IsFalse(r.Extensions.IsLoading);
     }
 
@@ -89,28 +90,59 @@ public sealed class ExtensionsTests
 
     [TestMethod]
     [TestProperty("Requirement", "FR-LIST-04")]
-    public async Task SortBy_TogglesAndUsesColumnDefaults()
+    public async Task SortMenu_NewOrderLargestFirst_SameAgainFlips()
+    {
+        var r = await CreateAsync(Mixed());
+        Assert.AreEqual("Content_SortBySize", r.Extensions.SortText);
+
+        r.Extensions.SortByFilesCommand.Execute(null);
+        Assert.IsTrue(r.Extensions.SortDescending);
+        Assert.AreEqual("Content_SortByFiles", r.Extensions.SortText);
+        Assert.AreEqual(".iso", r.Extensions.Items[0].Extension);
+        Assert.AreNotEqual(string.Empty, r.Extensions.FilesSortGlyph);
+        Assert.AreEqual(string.Empty, r.Extensions.SizeSortGlyph);
+
+        r.Extensions.SortByAverageCommand.Execute(null);
+        r.Extensions.SortByAverageCommand.Execute(null);
+        Assert.IsFalse(r.Extensions.SortDescending);
+        Assert.AreEqual("Extensions_SortByAverage", r.Extensions.SortText);
+        Assert.AreEqual("Extensions_None", r.Extensions.Items[0].Extension);
+
+        r.Extensions.SortBySizeCommand.Execute(null);
+        Assert.AreEqual(ExtensionSortColumn.Size, r.Extensions.SortColumn);
+        Assert.AreEqual(".vhdx", r.Extensions.Items[0].Extension);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-04")]
+    public async Task Row_TileShowsExtension_NameIsCategory_NoExtensionOneRow()
     {
         var r = await CreateAsync(Mixed());
 
-        r.Extensions.SortBy(ExtensionSortColumn.Extension);
-        Assert.IsFalse(r.Extensions.SortDescending);
-        Assert.AreSequenceEqual([".iso", ".txt", ".vhdx", "Extensions_None"], r.Extensions.Items.Select(i => i.Extension));
+        var iso = r.Extensions.Items.Single(i => i.Extension == ".iso");
+        Assert.AreEqual(".iso", iso.TileText);
+        Assert.AreEqual(iso.CategoryName, iso.Name);
+        Assert.AreEqual("Extensions_DetailFormat(2|300 B)", iso.DetailText);
+        Assert.AreEqual(iso.PercentText, iso.RightText);
 
-        r.Extensions.SortBy(ExtensionSortColumn.Count);
-        Assert.IsTrue(r.Extensions.SortDescending);
-        Assert.AreEqual(".iso", r.Extensions.Items[0].Extension);
+        var none = r.Extensions.Items.Single(i => i.Size == 7);
+        Assert.AreEqual("—", none.TileText);
+        Assert.AreEqual("Extensions_None", none.Name);
+    }
 
-        r.Extensions.SortBy(ExtensionSortColumn.Average);
-        r.Extensions.SortBy(ExtensionSortColumn.Average);
-        Assert.IsFalse(r.Extensions.SortDescending);
-        Assert.AreEqual("Extensions_None", r.Extensions.Items[0].Extension);
+    [TestMethod]
+    [TestProperty("Requirement", "FR-LIST-04")]
+    public async Task Mode_RememberedAcrossScans()
+    {
+        var memory = new TypesViewMemory();
+        var first = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services) { TypesView = memory, IsExtensionsMode = true, IsCategoriesMode = false };
 
-        ((ITableSort)r.Extensions).SortBy("Size");
-        Assert.AreEqual("Size", ((ITableSort)r.Extensions).SortKey);
-        Assert.AreEqual(".vhdx", r.Extensions.Items[0].Extension);
-        ((ITableSort)r.Extensions).SortBy("Unknown");
-        Assert.AreEqual(ExtensionSortColumn.Size, r.Extensions.SortColumn);
+        var second = new ResultsViewModel(Trees.Result(Trees.Sample()), new DisplayContext(new FakeStrings()), null, _fake.Services) { TypesView = memory };
+
+        Assert.IsTrue(second.IsExtensionsMode);
+        Assert.IsFalse(second.IsCategoriesMode);
+        Assert.IsFalse(second.IsExtensionsView); // "Types" is not the shown tab
+        await Task.WhenAll(first.ContentLoad, second.ContentLoad);
     }
 
     [TestMethod]
@@ -123,7 +155,8 @@ public sealed class ExtensionsTests
         await r.ExtensionsLoad;
         Assert.IsEmpty(r.Extensions.Items);
 
-        r.SelectedTab = DetailsTab.Extensions;
+        r.IsExtensionsMode = true;
+        r.SelectedTab = DetailsTab.Types;
         await r.ExtensionsLoad;
 
         Assert.AreSequenceEqual([".bin:700:2:350"], Rows(r));
@@ -144,7 +177,7 @@ public sealed class ExtensionsTests
         Assert.IsTrue(r.LargeFiles.HasFilter);
         Assert.AreEqual(".iso", r.LargeFiles.FilterText);
         Assert.AreSequenceEqual(["a.ISO", "b.iso"], r.LargeFiles.Items.Select(i => i.Name));
-        Assert.AreEqual("LargeFiles_SummaryFormat(2|2)", r.LargeFiles.SummaryText);
+        Assert.AreEqual("LargeFiles_SummaryFormat(2|2|C:)", r.LargeFiles.SummaryText);
 
         await r.LargeFiles.SetCategoryFilterAsync(FileCategory.Documents);
         Assert.IsNull(r.LargeFiles.ExtensionFilter);

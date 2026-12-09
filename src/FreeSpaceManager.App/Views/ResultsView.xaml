@@ -7,98 +7,48 @@
     xmlns:b="using:FreeSpaceManager.App.Behaviors"
     xmlns:c="using:FreeSpaceManager.App.Controls"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls"
-    xmlns:tv="using:WinUI.TableView">
+    xmlns:v="using:FreeSpaceManager.App.Views">
 
-    <!-- Main window (UX-02): navigation, tree | chart | details, status bar; error InfoBar (UX-05). -->
-    <Grid>
+    <!-- Selected rows: accent-tinted background; the 3 px mark is the list's own (UX-01 item 7). -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <v:DetailsRows />
+            </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Opacity="0.12" Color="{ThemeResource SystemAccentColor}" />
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Opacity="0.16" Color="{ThemeResource SystemAccentColor}" />
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Opacity="0.08" Color="{ThemeResource SystemAccentColor}" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Opacity="0.18" Color="{ThemeResource SystemAccentColorLight2}" />
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Opacity="0.22" Color="{ThemeResource SystemAccentColorLight2}" />
+                    <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Opacity="0.14" Color="{ThemeResource SystemAccentColorLight2}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <!-- Volume columns of the chart footer (UX-02): a caption over a value. -->
+            <Style x:Key="VolumeCaptionStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <Style x:Key="VolumeValueStyle" BasedOn="{StaticResource BodyStrongTextBlockStyle}" TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Main window below the title bar (UX-02): InfoBars (UX-05), cards Folders | Details | Chart, status bar. -->
+    <Grid Padding="8,0">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Navigation: new scan, up, breadcrumbs, "Folder…", rescan. -->
-        <Grid Padding="8,4" ColumnSpacing="4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Button x:Uid="Results_HomeButton" AutomationProperties.AutomationId="HomeButton" Command="{x:Bind Main.GoHomeCommand}" Style="{StaticResource SubtleButtonStyle}">
-                <FontIcon FontSize="16" Glyph="&#xE80F;" />
-            </Button>
-            <Button x:Uid="Results_TreeToggle" AutomationProperties.AutomationId="TreeToggleButton" Grid.Column="1" Click="OnToggleTreePane" Style="{StaticResource SubtleButtonStyle}">
-                <FontIcon FontSize="16" Glyph="&#xE700;" />
-            </Button>
-            <Button
-                x:Uid="Results_UpButton"
-                AutomationProperties.AutomationId="UpButton"
-                Grid.Column="2"
-                Click="{x:Bind ViewModel.GoUp}"
-                IsEnabled="{x:Bind ViewModel.CanGoUp, Mode=OneWay}"
-                Style="{StaticResource SubtleButtonStyle}">
-                <Button.KeyboardAccelerators>
-                    <KeyboardAccelerator Key="Back" />
-                    <KeyboardAccelerator Key="Up" Modifiers="Menu" />
-                </Button.KeyboardAccelerators>
-                <FontIcon FontSize="16" Glyph="&#xE74A;" />
-            </Button>
-            <BreadcrumbBar
-                Grid.Column="3"
-                Margin="8,0"
-                VerticalAlignment="Center"
-                b:BreadcrumbBehaviors.ItemClickCommand="{x:Bind ViewModel.NavigateToBreadcrumbCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay, FallbackValue={x:Null}}" />
-            <!-- Chart color scheme (FR-VIZ-05, UX-02); not saved until the settings page (I6.1). -->
-            <Button x:Uid="Results_SchemeButton" AutomationProperties.AutomationId="ChartSchemeButton" Grid.Column="4" Style="{StaticResource SubtleButtonStyle}">
-                <FontIcon FontSize="16" Glyph="&#xE790;" />
-                <Button.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedRight">
-                        <RadioMenuFlyoutItem
-                            x:Uid="Chart_SchemeBranch"
-                            AutomationProperties.AutomationId="ChartSchemeBranch"
-                            Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                            CommandParameter="Branch"
-                            GroupName="ChartScheme"
-                            IsChecked="{x:Bind ViewModel.Chart.IsBranchScheme, Mode=OneWay, FallbackValue=True}" />
-                        <RadioMenuFlyoutItem
-                            x:Uid="Chart_SchemeType"
-                            AutomationProperties.AutomationId="ChartSchemeType"
-                            Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                            CommandParameter="Type"
-                            GroupName="ChartScheme"
-                            IsChecked="{x:Bind ViewModel.Chart.IsTypeScheme, Mode=OneWay, FallbackValue=False}" />
-                        <RadioMenuFlyoutItem
-                            x:Uid="Chart_SchemeAge"
-                            AutomationProperties.AutomationId="ChartSchemeAge"
-                            Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                            CommandParameter="Age"
-                            GroupName="ChartScheme"
-                            IsChecked="{x:Bind ViewModel.Chart.IsAgeScheme, Mode=OneWay, FallbackValue=False}" />
-                    </MenuFlyout>
-                </Button.Flyout>
-            </Button>
-            <Button x:Uid="Results_BrowseButton" AutomationProperties.AutomationId="BrowseButton" Grid.Column="5" Command="{x:Bind Main.BrowseFolderCommand}" Style="{StaticResource SubtleButtonStyle}">
-                <Button.KeyboardAccelerators>
-                    <KeyboardAccelerator Key="O" Modifiers="Control" />
-                </Button.KeyboardAccelerators>
-                <FontIcon FontSize="16" Glyph="&#xE838;" />
-            </Button>
-            <Button x:Uid="Results_RescanButton" AutomationProperties.AutomationId="RescanButton" Grid.Column="6" Command="{x:Bind Main.RescanCommand}" Style="{StaticResource SubtleButtonStyle}">
-                <Button.KeyboardAccelerators>
-                    <KeyboardAccelerator Key="F5" />
-                </Button.KeyboardAccelerators>
-                <FontIcon FontSize="16" Glyph="&#xE72C;" />
-            </Button>
-        </Grid>
-
-        <!-- InfoBar below the navigation (UX-05). -->
-        <StackPanel Grid.Row="1" Padding="8,0" Spacing="4">
+        <!-- Spacing 0: a closed InfoBar must take no room. -->
+        <StackPanel b:LayoutBehaviors.GapBelowWhenShown="True">
             <!-- The scanned volume is gone (NFR-REL-03, UX-05): stays until a new scan, cannot be closed. -->
             <InfoBar
                 x:Uid="Results_VolumeUnavailableBar"
@@ -130,49 +80,23 @@
                 x:Uid="Results_CancelledBar"
                 IsOpen="{x:Bind ViewModel.IsCancelledBarOpen, Mode=TwoWay}"
                 Severity="Warning" />
-            <InfoBar
-                IsOpen="{x:Bind ViewModel.IsAccessErrorsBarOpen, Mode=TwoWay}"
-                Message="{x:Bind ViewModel.AccessErrorsMessage, Mode=OneWay}"
-                Severity="Warning">
-                <InfoBar.ActionButton>
-                    <Button x:Uid="Results_ShowErrorsButton" AutomationProperties.AutomationId="ShowErrorsButton">
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedLeft">
-                                <ListView
-                                    AutomationProperties.AutomationId="ErrorsList"
-                                    MaxWidth="720"
-                                    MaxHeight="420"
-                                    ItemsSource="{x:Bind ViewModel.ErrorItems, Mode=OneWay, FallbackValue={x:Null}}"
-                                    SelectionMode="None">
-                                    <ListView.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:ScanErrorItem">
-                                            <StackPanel Padding="0,4">
-                                                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Path, Mode=OneTime}" TextWrapping="Wrap" />
-                                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Message, Mode=OneTime}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
-                </InfoBar.ActionButton>
-            </InfoBar>
         </StackPanel>
 
-        <!-- Three zones: tree (≈280) | chart | details (≈360); GridSplitter, widths in DIP (FR-SET-01). -->
-        <Grid x:Name="PanesGrid" Grid.Row="2">
+        <!-- Three cards, left to right, with GridSplitters in the 8 px gaps; widths in DIP (FR-SET-01). -->
+        <Grid x:Name="PanesGrid" Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="TreeColumn" Width="280" MinWidth="0" />
+                <ColumnDefinition x:Name="TreeColumn" Width="272" MinWidth="0" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="DetailsColumn" Width="384" MinWidth="240" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" MinWidth="160" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition x:Name="DetailsColumn" Width="360" MinWidth="240" />
             </Grid.ColumnDefinitions>
 
-            <!-- Folder tree (FR-LIST-05): flat virtualized list. -->
+            <!-- Folders: the tree (FR-LIST-05) — a flat virtualized list; hidden and shown by the title bar button. -->
+            <Border x:Name="FoldersCard" Padding="0,4,0,0" Shadow="{StaticResource CardShadow}" Style="{StaticResource CardStyle}" Translation="0,0,8">
             <ListView
                 x:Name="TreeList"
+                b:SegmentColorBehaviors.Chart="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}"
                 x:Uid="Results_Tree"
                 AutomationProperties.AutomationId="FolderTree"
                 b:HoverBehaviors.Command="{x:Bind ViewModel.Chart.HoverRowCommand, Mode=OneWay, FallbackValue={x:Null}}"
@@ -258,7 +182,7 @@
                                 Text="{x:Bind SizeText, Mode=OneTime}" />
                             <!-- Share bar: a lightweight scaled Rectangle instead of ProgressBar (NFR-PERF-04: the ProgressBar template is costly in every row). -->
                             <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
-                            <Rectangle Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource AccentFillColorDefaultBrush}">
+                            <Rectangle x:Name="ShareBar" Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Height="2" Margin="0,0,0,3" Fill="{ThemeResource ControlStrongStrokeColorDefaultBrush}">
                                 <Rectangle.RenderTransform>
                                     <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
                                 </Rectangle.RenderTransform>
@@ -267,13 +191,396 @@
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
+            </Border>
 
             <tk:GridSplitter x:Name="TreeSplitter" Grid.Column="1" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
 
-            <!-- Sunburst of the focus (FR-VIZ-01); center: name, size, file count or "Empty" (UX-06, FR-MODEL-02). -->
+            <!-- Details: tabs "Contents" (FR-LIST-01) | "Files" (FR-LIST-02) | "Types" (FR-LIST-03, FR-LIST-04), all with the
+                 two-line rows of DetailsRows.xaml; next to the tree, as its contents follow the open folder (UX-02, UX-07).
+                 Rows: tabs, toolbar of the tab, stacked bar, list, footer. -->
+            <Border Grid.Column="2" Shadow="{StaticResource CardShadow}" Style="{StaticResource CardStyle}" Translation="0,0,8">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                <SelectorBar b:DetailsTabBehavior.Results="{x:Bind ViewModel, Mode=OneWay}">
+                    <SelectorBarItem x:Uid="Results_ContentTab" AutomationProperties.AutomationId="ContentTab" IsSelected="True" />
+                    <SelectorBarItem x:Uid="Results_LargeFilesTab" AutomationProperties.AutomationId="LargeFilesTab" />
+                    <SelectorBarItem x:Uid="Results_CategoriesTab" AutomationProperties.AutomationId="CategoriesTab" />
+                </SelectorBar>
+                <!-- "Files": size chip, category or extension chip, sort menu (UX-07). -->
+                <Grid Grid.Row="1" Padding="8,0,4,0" ColumnSpacing="6" Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <DropDownButton AutomationProperties.AutomationId="LargeFilesMinSize" Padding="8,3">
+                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.LargeFiles.SizeChipText, Mode=OneWay, FallbackValue=''}" />
+                        <DropDownButton.Flyout>
+                            <Flyout x:Name="SizeFlyout" Placement="BottomEdgeAlignedLeft">
+                                <StackPanel MinWidth="200" Spacing="2">
+                                    <TextBlock x:Uid="LargeFiles_SizeHeader" Margin="0,0,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                    <ItemsControl ItemsSource="{x:Bind ViewModel.LargeFiles.SizePresets, Mode=OneWay, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SizePresetViewModel">
+                                                <RadioButton
+                                                    AutomationProperties.AutomationId="LargeFilesSizePreset"
+                                                    Click="OnSizePresetClick"
+                                                    Command="{x:Bind ChooseCommand}"
+                                                    Content="{x:Bind Label, Mode=OneTime}"
+                                                    GroupName="LargeFilesSize"
+                                                    IsChecked="{x:Bind IsSelected, Mode=OneWay}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="8">
+                                        <TextBlock x:Uid="LargeFiles_OwnLabel" VerticalAlignment="Center" />
+                                        <NumberBox
+                                            x:Uid="LargeFiles_CustomSize"
+                                            Width="100"
+                                            AutomationProperties.AutomationId="LargeFilesCustomSize"
+                                            Minimum="0"
+                                            SpinButtonPlacementMode="Hidden"
+                                            Value="{x:Bind ViewModel.LargeFiles.CustomMegabytes, Mode=TwoWay, FallbackValue=NaN}" />
+                                        <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.LargeFiles.MegabyteSuffix, Mode=OneWay, FallbackValue=''}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                    <!-- Category or extension filter from "Types" (FR-LIST-03, FR-LIST-04): click removes it. -->
+                    <Button
+                        x:Uid="LargeFiles_Filter"
+                        AutomationProperties.AutomationId="LargeFilesFilterButton"
+                        Grid.Column="1"
+                        Padding="8,3"
+                        HorizontalAlignment="Left"
+                        Command="{x:Bind ViewModel.LargeFiles.ClearFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                        Visibility="{x:Bind ViewModel.LargeFiles.HasFilter, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{x:Bind b:Visuals.Brush(ViewModel.LargeFiles.FilterColor), Mode=OneWay}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.LargeFiles.FilterText, Mode=OneWay, FallbackValue=''}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            <FontIcon Grid.Column="2" FontSize="10" Glyph="&#xE711;" />
+                        </Grid>
+                    </Button>
+                    <ProgressRing Grid.Column="2" Width="16" Height="16" IsActive="{x:Bind ViewModel.LargeFiles.IsLoading, Mode=OneWay, FallbackValue=False}" />
+                    <DropDownButton x:Uid="Content_SortButton" AutomationProperties.AutomationId="LargeFilesSortButton" Grid.Column="3" Padding="6,3" Background="Transparent" BorderThickness="0">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.LargeFiles.SortText, Mode=OneWay, FallbackValue=''}" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.LargeFiles.SortGlyph, Mode=OneWay, FallbackValue=''}" />
+                        </StackPanel>
+                        <DropDownButton.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuFlyoutItem x:Uid="Content_SizeHeader" AutomationProperties.AutomationId="LargeFilesSortBySize" Command="{x:Bind ViewModel.LargeFiles.SortBySizeCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="{x:Bind ViewModel.LargeFiles.SizeSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Uid="Content_NameHeader" AutomationProperties.AutomationId="LargeFilesSortByName" Command="{x:Bind ViewModel.LargeFiles.SortByNameCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="{x:Bind ViewModel.LargeFiles.NameSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Uid="Content_ModifiedHeader" AutomationProperties.AutomationId="LargeFilesSortByModified" Command="{x:Bind ViewModel.LargeFiles.SortByModifiedCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="{x:Bind ViewModel.LargeFiles.ModifiedSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                </Grid>
+                <!-- "Types": "Categories | Extensions" and, for the extensions, the sort menu. -->
+                <Grid Grid.Row="1" Padding="8,0,4,0" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsTypesTab, Mode=OneWay, FallbackValue=Collapsed}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource SegmentedTrackStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Uid="Types_Categories" AutomationProperties.AutomationId="TypesCategories" GroupName="TypesView" IsChecked="{x:Bind ViewModel.IsCategoriesMode, Mode=TwoWay, FallbackValue=True}" Style="{StaticResource SegmentStyle}" />
+                            <RadioButton x:Uid="Types_Extensions" AutomationProperties.AutomationId="TypesExtensions" GroupName="TypesView" IsChecked="{x:Bind ViewModel.IsExtensionsMode, Mode=TwoWay, FallbackValue=False}" Style="{StaticResource SegmentStyle}" />
+                        </StackPanel>
+                    </Border>
+                    <DropDownButton x:Uid="Content_SortButton" AutomationProperties.AutomationId="ExtensionsSortButton" Grid.Column="2" Padding="6,3" Background="Transparent" BorderThickness="0" Visibility="{x:Bind ViewModel.IsExtensionsView, Mode=OneWay, FallbackValue=Collapsed}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.Extensions.SortText, Mode=OneWay, FallbackValue=''}" />
+                            <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Extensions.SortGlyph, Mode=OneWay, FallbackValue=''}" />
+                        </StackPanel>
+                        <DropDownButton.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuFlyoutItem x:Uid="Content_SizeHeader" AutomationProperties.AutomationId="ExtensionsSortBySize" Command="{x:Bind ViewModel.Extensions.SortBySizeCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="{x:Bind ViewModel.Extensions.SizeSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Uid="Content_FilesHeader" AutomationProperties.AutomationId="ExtensionsSortByFiles" Command="{x:Bind ViewModel.Extensions.SortByFilesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="{x:Bind ViewModel.Extensions.FilesSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Uid="Extensions_AverageHeader" AutomationProperties.AutomationId="ExtensionsSortByAverage" Command="{x:Bind ViewModel.Extensions.SortByAverageCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="{x:Bind ViewModel.Extensions.AverageSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                </Grid>
+                <StackPanel Grid.Row="1" Spacing="4" Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}">
+                    <!-- Click on the chart's "N small items" (FR-VIZ-02, UX-06): only those items are listed; click removes the filter. -->
+                    <Button
+                        x:Uid="Content_Filter"
+                        Margin="8,0,0,0"
+                        Padding="8,2"
+                        AutomationProperties.AutomationId="ContentFilterButton"
+                        Command="{x:Bind ViewModel.Content.ClearFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                        Visibility="{x:Bind ViewModel.Content.IsSmallItemsFilter, Mode=OneWay, FallbackValue=Collapsed}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{x:Bind ViewModel.Content.FilterText, Mode=OneWay, FallbackValue=''}" />
+                            <FontIcon FontSize="10" Glyph="&#xE711;" />
+                        </StackPanel>
+                    </Button>
+                    <!-- "N items" and the sort menu (UX-07); choosing the current order again flips it. -->
+                    <Grid Padding="12,0,4,0" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="ContentCount"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.Content.CountText, Mode=OneWay, FallbackValue=''}" />
+                        <DropDownButton x:Uid="Content_SortButton" AutomationProperties.AutomationId="ContentSortButton" Grid.Column="1" Background="Transparent" BorderThickness="0">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.Content.SortText, Mode=OneWay, FallbackValue=''}" />
+                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SortGlyph, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuFlyoutItem x:Uid="Content_NameHeader" AutomationProperties.AutomationId="ContentSortByName" Command="{x:Bind ViewModel.Content.SortByNameCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="{x:Bind ViewModel.Content.NameSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem x:Uid="Content_SizeHeader" AutomationProperties.AutomationId="ContentSortBySize" Command="{x:Bind ViewModel.Content.SortBySizeCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="{x:Bind ViewModel.Content.SizeSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem x:Uid="Content_FilesHeader" AutomationProperties.AutomationId="ContentSortByFiles" Command="{x:Bind ViewModel.Content.SortByFilesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="{x:Bind ViewModel.Content.FilesSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem x:Uid="Content_ModifiedHeader" AutomationProperties.AutomationId="ContentSortByModified" Command="{x:Bind ViewModel.Content.SortByModifiedCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="{x:Bind ViewModel.Content.ModifiedSortGlyph, Mode=OneWay, FallbackValue=''}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </Grid>
+                </StackPanel>
+                <!-- The categories as one bar (UX-07). -->
+                <Grid
+                    Grid.Row="2"
+                    Height="10"
+                    Margin="10,4"
+                    b:CategoryBarBehaviors.Items="{x:Bind ViewModel.Categories.Items, Mode=OneWay, FallbackValue={x:Null}}"
+                    ColumnSpacing="2"
+                    Visibility="{x:Bind ViewModel.IsCategoriesView, Mode=OneWay, FallbackValue=Collapsed}" />
+                <ListView
+                    x:Uid="Results_ContentList"
+                    Grid.Row="3"
+                    b:SegmentColorBehaviors.Chart="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}"
+                    AutomationProperties.AutomationId="ContentList"
+                    Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}"
+                    b:HoverBehaviors.Command="{x:Bind ViewModel.Chart.HoverRowCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.Content.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:SelectionBehaviors.RowsTarget="{x:Bind ViewModel.Content, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:SelectionBehaviors.Pane="Content"
+                    b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
+                    ItemContainerStyle="{StaticResource DetailsRowContainerStyle}"
+                    ItemTemplate="{StaticResource DetailsRowTemplate}"
+                    ItemsSource="{x:Bind ViewModel.Content.Items, Mode=OneWay, FallbackValue={x:Null}}"
+                    SelectedItem="{x:Bind ViewModel.Content.SelectedItem, Mode=TwoWay, FallbackValue={x:Null}}"
+                    SelectionMode="Extended">
+                    <ListView.ContextFlyout>
+                        <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="ContentMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE8E5;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="ContentMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE838;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="ContentMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE8C8;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="ContentMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE74D;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="ContentMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE946;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </ListView.ContextFlyout>
+                </ListView>
+                <!-- "Files" (FR-LIST-02, UX-07): sorting and filters live in the view model. -->
+                <ListView
+                    x:Uid="Results_LargeFilesList"
+                    Grid.Row="3"
+                    b:SegmentColorBehaviors.Chart="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}"
+                    AutomationProperties.AutomationId="LargeFilesList"
+                    Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}"
+                    b:HoverBehaviors.Command="{x:Bind ViewModel.Chart.HoverRowCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.LargeFiles.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:ListBehaviors.ActivateOnHandledEnter="True"
+                    b:SelectionBehaviors.RowsTarget="{x:Bind ViewModel.LargeFiles, Mode=OneWay, FallbackValue={x:Null}}"
+                    b:SelectionBehaviors.Pane="LargeFiles"
+                    b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
+                    ItemContainerStyle="{StaticResource DetailsRowContainerStyle}"
+                    ItemTemplate="{StaticResource DetailsRowTemplate}"
+                    ItemsSource="{x:Bind ViewModel.LargeFiles.Items, Mode=OneWay, FallbackValue={x:Null}}"
+                    SelectionMode="Extended">
+                    <ListView.ContextFlyout>
+                        <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="LargeFilesMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE8E5;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="LargeFilesMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE838;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="LargeFilesMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE8C8;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="LargeFilesMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE74D;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="LargeFilesMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE946;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </ListView.ContextFlyout>
+                </ListView>
+                <!-- "Types → Categories" (FR-LIST-03): click expands; an extension or "All files" → "Files". -->
+                <ListView
+                    x:Uid="Results_CategoriesList"
+                    Grid.Row="3"
+                    b:SegmentColorBehaviors.Chart="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}"
+                    AutomationProperties.AutomationId="CategoriesList"
+                    Visibility="{x:Bind ViewModel.IsCategoriesView, Mode=OneWay, FallbackValue=Collapsed}"
+                    b:ItemClickBehaviors.Command="{x:Bind ViewModel.Categories.ClickCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    ItemContainerStyle="{StaticResource DetailsRowContainerStyle}"
+                    ItemTemplateSelector="{StaticResource CategoryRowSelector}"
+                    ItemsSource="{x:Bind ViewModel.Categories.Rows, Mode=OneWay, FallbackValue={x:Null}}"
+                    SelectionMode="None" />
+                <!-- "Types → Extensions" (FR-LIST-04): click → "Files" of the extension. -->
+                <ListView
+                    x:Uid="Results_ExtensionsList"
+                    Grid.Row="3"
+                    b:SegmentColorBehaviors.Chart="{x:Bind ViewModel.Chart, Mode=OneWay, FallbackValue={x:Null}}"
+                    AutomationProperties.AutomationId="ExtensionsList"
+                    Visibility="{x:Bind ViewModel.IsExtensionsView, Mode=OneWay, FallbackValue=Collapsed}"
+                    b:ItemClickBehaviors.Command="{x:Bind ViewModel.Extensions.ShowFilesCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                    ItemContainerStyle="{StaticResource DetailsRowContainerStyle}"
+                    ItemTemplate="{StaticResource DetailsRowTemplate}"
+                    ItemsSource="{x:Bind ViewModel.Extensions.Items, Mode=OneWay, FallbackValue={x:Null}}"
+                    SelectionMode="None" />
+                <TextBlock
+                    Grid.Row="4"
+                    Margin="12,0,12,6"
+                    AutomationProperties.AutomationId="LargeFilesSummary"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.LargeFiles.SummaryText, Mode=OneWay, FallbackValue=''}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.LargeFiles.SummaryText, Mode=OneWay, FallbackValue=''}"
+                    Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}" />
+                </Grid>
+            </Border>
+
+            <tk:GridSplitter Grid.Column="3" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
+
+            <!-- Chart: header — Up, breadcrumbs; body — the sunburst (UX-06); footer — color scheme (FR-VIZ-05), volume space.
+                 Back/Forward are I7.1, "On disk | Logical" is I7.2. -->
+            <Border Grid.Column="4" Shadow="{StaticResource CardShadow}" Style="{StaticResource CardStyle}" Translation="0,0,8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Padding="4,4,12,0" ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Uid="Results_UpButton"
+                            AutomationProperties.AutomationId="UpButton"
+                            Click="{x:Bind ViewModel.GoUp}"
+                            IsEnabled="{x:Bind ViewModel.CanGoUp, Mode=OneWay}"
+                            Style="{StaticResource SubtleButtonStyle}">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="Back" />
+                                <KeyboardAccelerator Key="Up" Modifiers="Menu" />
+                            </Button.KeyboardAccelerators>
+                            <FontIcon FontSize="16" Glyph="&#xE74A;" />
+                        </Button>
+                        <BreadcrumbBar
+                            Grid.Column="1"
+                            Margin="4,0"
+                            VerticalAlignment="Center"
+                            b:BreadcrumbBehaviors.ItemClickCommand="{x:Bind ViewModel.NavigateToBreadcrumbCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                            ItemsSource="{x:Bind ViewModel.Breadcrumbs, Mode=OneWay, FallbackValue={x:Null}}" />
+                    </Grid>
             <c:SunburstChart
                 AutomationProperties.AutomationId="SunburstChart"
-                Grid.Column="2"
+                Grid.Row="1"
                 b:ChartBehaviors.IsKeyboardEnabled="True"
                 b:SelectionBehaviors.Pane="Chart"
                 b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
@@ -336,493 +643,137 @@
                     </StackPanel>
                 </c:SunburstChart.CenterContent>
             </c:SunburstChart>
-
-            <tk:GridSplitter Grid.Column="3" Width="8" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" />
-
-            <!-- Details: "Selected" card (UX-02), tabs "Contents" (FR-LIST-01) | "Large files" (FR-LIST-02). Categories, Extensions — I4.2, I4.3. -->
-            <Grid Grid.Column="4" Padding="0,0,8,0" RowSpacing="4">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <!-- "Selected" card: name, size, files, date; actions FR-ACT-01..04 and their keys (UX-09). -->
-                <Border
-                    Margin="0,4,0,0"
-                    Padding="12,8"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource OverlayCornerRadius}">
-                    <StackPanel Spacing="6">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <FontIcon
-                                Margin="0,2,0,0"
-                                VerticalAlignment="Top"
-                                FontSize="16"
-                                Glyph="{x:Bind ViewModel.Actions.Glyph, Mode=OneWay, FallbackValue=''}" />
-                            <StackPanel Grid.Column="1">
-                                <!-- "Under cursor / Selection" (UX-02, FR-VIZ-03): the caption is shown while the card follows the chart pointer. -->
-                                <TextBlock
-                                    x:Uid="Card_UnderCursor"
-                                    AutomationProperties.AutomationId="CardUnderCursor"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Visibility="{x:Bind ViewModel.Actions.IsUnderCursor, Mode=OneWay, FallbackValue=Collapsed}" />
-                                <TextBlock
-                                    AutomationProperties.AutomationId="SelectionTitle"
-                                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                                    Text="{x:Bind ViewModel.Actions.Title, Mode=OneWay, FallbackValue=''}"
-                                    TextTrimming="CharacterEllipsis"
-                                    ToolTipService.ToolTip="{x:Bind ViewModel.Actions.Title, Mode=OneWay, FallbackValue=''}" />
-                                <TextBlock
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind ViewModel.Actions.Details, Mode=OneWay, FallbackValue=''}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Button x:Uid="Card_Open" AutomationProperties.AutomationId="CardOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon FontSize="14" Glyph="&#xE8E5;" />
-                                    <TextBlock x:Uid="Card_OpenText" />
+                    <Grid x:Name="ChartFooter" Grid.Row="2" Padding="12,4,12,8" ColumnSpacing="12" SizeChanged="OnFooterSizeChanged">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- Color scheme (FR-VIZ-05): a segmented switch (UX-01). -->
+                        <StackPanel x:Name="SchemeSwitch" Orientation="Horizontal">
+                            <TextBlock x:Uid="Chart_ColorLabel" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" />
+                            <Border VerticalAlignment="Center" Style="{StaticResource SegmentedTrackStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton
+                                        x:Uid="Chart_SchemeBranch"
+                                        AutomationProperties.AutomationId="ChartSchemeBranch"
+                                        b:SegmentBehaviors.Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                                        CommandParameter="Branch"
+                                        GroupName="ChartScheme"
+                                        IsChecked="{x:Bind ViewModel.Chart.IsBranchScheme, Mode=OneWay, FallbackValue=True}"
+                                        Style="{StaticResource SegmentStyle}" />
+                                    <RadioButton
+                                        x:Uid="Chart_SchemeType"
+                                        AutomationProperties.AutomationId="ChartSchemeType"
+                                        b:SegmentBehaviors.Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                                        CommandParameter="Type"
+                                        GroupName="ChartScheme"
+                                        IsChecked="{x:Bind ViewModel.Chart.IsTypeScheme, Mode=OneWay, FallbackValue=False}"
+                                        Style="{StaticResource SegmentStyle}" />
+                                    <RadioButton
+                                        x:Uid="Chart_SchemeAge"
+                                        AutomationProperties.AutomationId="ChartSchemeAge"
+                                        b:SegmentBehaviors.Command="{x:Bind ViewModel.Chart.SetSchemeCommand, Mode=OneWay, FallbackValue={x:Null}}"
+                                        CommandParameter="Age"
+                                        GroupName="ChartScheme"
+                                        IsChecked="{x:Bind ViewModel.Chart.IsAgeScheme, Mode=OneWay, FallbackValue=False}"
+                                        Style="{StaticResource SegmentStyle}" />
                                 </StackPanel>
-                            </Button>
-                            <Button x:Uid="Card_ShowInExplorer" AutomationProperties.AutomationId="CardShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <Button.KeyboardAccelerators>
-                                    <KeyboardAccelerator Key="E" Modifiers="Control" />
-                                </Button.KeyboardAccelerators>
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon FontSize="14" Glyph="&#xE838;" />
-                                    <TextBlock x:Uid="Card_ShowInExplorerText" />
-                                </StackPanel>
-                            </Button>
-                            <Button x:Uid="Card_CopyPath" AutomationProperties.AutomationId="CardCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <Button.KeyboardAccelerators>
-                                    <KeyboardAccelerator Key="C" Modifiers="Control,Shift" />
-                                </Button.KeyboardAccelerators>
-                                <FontIcon FontSize="14" Glyph="&#xE8C8;" />
-                            </Button>
-                            <Button x:Uid="Card_Properties" AutomationProperties.AutomationId="CardProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <Button.KeyboardAccelerators>
-                                    <KeyboardAccelerator Key="Enter" Modifiers="Menu" />
-                                </Button.KeyboardAccelerators>
-                                <FontIcon FontSize="14" Glyph="&#xE946;" />
-                            </Button>
-                            <!-- Del (UX-09): to the Recycle Bin as in File Explorer (ADR-017). A disabled button shows no tooltip: the hint is on the wrapper and, for Narrator, in HelpText. -->
-                            <Border Background="Transparent" ToolTipService.ToolTip="{x:Bind ViewModel.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}">
-                                <Button x:Uid="Card_Delete" AutomationProperties.AutomationId="CardDelete" AutomationProperties.HelpText="{x:Bind ViewModel.Actions.DeleteHint, Mode=OneWay, FallbackValue=''}" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                    <Button.KeyboardAccelerators>
-                                        <KeyboardAccelerator Key="Delete" />
-                                    </Button.KeyboardAccelerators>
-                                    <FontIcon FontSize="14" Glyph="&#xE74D;" />
-                                </Button>
                             </Border>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-                <SelectorBar Grid.Row="1" b:DetailsTabBehavior.Results="{x:Bind ViewModel, Mode=OneWay}">
-                    <SelectorBarItem x:Uid="Results_ContentTab" AutomationProperties.AutomationId="ContentTab" IsSelected="True" />
-                    <SelectorBarItem x:Uid="Results_LargeFilesTab" AutomationProperties.AutomationId="LargeFilesTab" />
-                    <SelectorBarItem x:Uid="Results_CategoriesTab" AutomationProperties.AutomationId="CategoriesTab" />
-                    <SelectorBarItem x:Uid="Results_ExtensionsTab" AutomationProperties.AutomationId="ExtensionsTab" />
-                </SelectorBar>
-                <!-- "Large files": "at least N MB" filter (UX-07) and "N of M files". -->
-                <Grid Grid.Row="2" Padding="8,0" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="110" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock x:Uid="LargeFiles_MinSizeLabel" VerticalAlignment="Center" />
-                    <NumberBox
-                        x:Uid="LargeFiles_MinSize"
-                        AutomationProperties.AutomationId="LargeFilesMinSize"
-                        Grid.Column="1"
-                        Minimum="0"
-                        SpinButtonPlacementMode="Hidden"
-                        Value="{x:Bind ViewModel.LargeFiles.MinSizeMegabytes, Mode=TwoWay, FallbackValue=NaN}" />
-                    <!-- Category filter from "Types" (FR-LIST-03) or extension filter from "Extensions" (FR-LIST-04): click removes it. -->
-                    <Button
-                        x:Uid="LargeFiles_Filter"
-                        AutomationProperties.AutomationId="LargeFilesFilterButton"
-                        Grid.Column="2"
-                        Padding="8,2"
-                        Command="{x:Bind ViewModel.LargeFiles.ClearFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                        Visibility="{x:Bind ViewModel.LargeFiles.HasFilter, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{x:Bind ViewModel.LargeFiles.FilterText, Mode=OneWay, FallbackValue=''}" />
-                            <FontIcon FontSize="10" Glyph="&#xE711;" />
+                        <!-- The volume of the scanned path (UX-02): Used, Free, Total and a fill bar; hidden without one (UNC).
+                             Without room for all of them next to the switch, Used and Total move to the tooltip. -->
+                        <StackPanel
+                            x:Name="VolumePanel"
+                            Grid.Column="1"
+                            Background="Transparent"
+                            SizeChanged="OnFooterSizeChanged"
+                            HorizontalAlignment="Right"
+                            Orientation="Horizontal"
+                            Spacing="20"
+                            Visibility="{x:Bind ViewModel.HasVolumeSpace, Mode=OneWay, FallbackValue=Collapsed}">
+                            <StackPanel x:Name="VolumeUsedColumn" VerticalAlignment="Center">
+                                <TextBlock x:Name="VolumeUsedLabel" x:Uid="Chart_VolumeUsedLabel" HorizontalAlignment="Right" Style="{StaticResource VolumeCaptionStyle}" />
+                                <TextBlock x:Name="VolumeUsedValue" AutomationProperties.AutomationId="VolumeUsed" Style="{StaticResource VolumeValueStyle}" Text="{x:Bind ViewModel.VolumeUsedText, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Uid="Chart_VolumeFreeLabel" HorizontalAlignment="Right" Style="{StaticResource VolumeCaptionStyle}" />
+                                <TextBlock x:Name="VolumeFreeValue" AutomationProperties.AutomationId="VolumeFree" Style="{StaticResource VolumeValueStyle}" Text="{x:Bind ViewModel.VolumeFreeText, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                            <StackPanel x:Name="VolumeTotalColumn" VerticalAlignment="Center">
+                                <TextBlock x:Name="VolumeTotalLabel" x:Uid="Chart_VolumeTotalLabel" HorizontalAlignment="Right" Style="{StaticResource VolumeCaptionStyle}" />
+                                <TextBlock x:Name="VolumeTotalValue" AutomationProperties.AutomationId="VolumeTotal" Style="{StaticResource VolumeValueStyle}" Text="{x:Bind ViewModel.VolumeTotalText, Mode=OneWay, FallbackValue=''}" />
+                            </StackPanel>
+                            <Grid Width="64" VerticalAlignment="Center">
+                                <ProgressBar
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Maximum="100"
+                                    MinWidth="0"
+                                    Value="{x:Bind ViewModel.VolumeUsedPercent, Mode=OneWay, FallbackValue=0}"
+                                    Visibility="{x:Bind b:Visuals.HiddenWhen(ViewModel.IsVolumeLowSpace), Mode=OneWay, FallbackValue=Visible}" />
+                                <!-- Less than 10% free: the critical color, as on the start screen (UX-03). -->
+                                <ProgressBar
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                    Maximum="100"
+                                    MinWidth="0"
+                                    Value="{x:Bind ViewModel.VolumeUsedPercent, Mode=OneWay, FallbackValue=0}"
+                                    Visibility="{x:Bind ViewModel.IsVolumeLowSpace, Mode=OneWay, FallbackValue=Collapsed}" />
+                            </Grid>
                         </StackPanel>
-                    </Button>
-                    <TextBlock
-                        Grid.Column="3"
-                        VerticalAlignment="Center"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind ViewModel.LargeFiles.SummaryText, Mode=OneWay, FallbackValue=''}"
-                        TextTrimming="CharacterEllipsis" />
-                    <ProgressRing
-                        Grid.Column="4"
-                        Width="16"
-                        Height="16"
-                        IsActive="{x:Bind ViewModel.LargeFiles.IsLoading, Mode=OneWay, FallbackValue=False}" />
-                </Grid>
-                <StackPanel Grid.Row="2" Spacing="4" Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}">
-                    <!-- Click on the chart's "N small items" (FR-VIZ-02, UX-06): only those items are listed; click removes the filter. -->
-                    <Button
-                        x:Uid="Content_Filter"
-                        Margin="8,0,0,0"
-                        Padding="8,2"
-                        AutomationProperties.AutomationId="ContentFilterButton"
-                        Command="{x:Bind ViewModel.Content.ClearFilterCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                        Visibility="{x:Bind ViewModel.Content.IsSmallItemsFilter, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{x:Bind ViewModel.Content.FilterText, Mode=OneWay, FallbackValue=''}" />
-                            <FontIcon FontSize="10" Glyph="&#xE711;" />
-                        </StackPanel>
-                    </Button>
-                    <Grid ColumnSpacing="2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.AutomationId="ContentSortByName" Command="{x:Bind ViewModel.Content.SortByNameCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock x:Uid="Content_NameHeader" />
-                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.NameSortGlyph, Mode=OneWay, FallbackValue=''}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="1" AutomationProperties.AutomationId="ContentSortBySize" Command="{x:Bind ViewModel.Content.SortBySizeCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock x:Uid="Content_SizeHeader" />
-                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.SizeSortGlyph, Mode=OneWay, FallbackValue=''}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="2" AutomationProperties.AutomationId="ContentSortByFiles" Command="{x:Bind ViewModel.Content.SortByFilesCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock x:Uid="Content_FilesHeader" />
-                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.FilesSortGlyph, Mode=OneWay, FallbackValue=''}" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="3" AutomationProperties.AutomationId="ContentSortByModified" Command="{x:Bind ViewModel.Content.SortByModifiedCommand, FallbackValue={x:Null}}" Style="{StaticResource SubtleButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock x:Uid="Content_ModifiedHeader" />
-                                <FontIcon FontSize="10" Glyph="{x:Bind ViewModel.Content.ModifiedSortGlyph, Mode=OneWay, FallbackValue=''}" />
-                            </StackPanel>
-                        </Button>
                     </Grid>
-                </StackPanel>
-                <ListView
-                    x:Uid="Results_ContentList"
-                    Grid.Row="3"
-                    AutomationProperties.AutomationId="ContentList"
-                    Visibility="{x:Bind ViewModel.IsContentTab, Mode=OneWay, FallbackValue=Visible}"
-                    b:HoverBehaviors.Command="{x:Bind ViewModel.Chart.HoverRowCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.Content.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:SelectionBehaviors.RowsTarget="{x:Bind ViewModel.Content, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:SelectionBehaviors.Pane="Content"
-                    b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
-                    ItemsSource="{x:Bind ViewModel.Content.Items, Mode=OneWay, FallbackValue={x:Null}}"
-                    SelectedItem="{x:Bind ViewModel.Content.SelectedItem, Mode=TwoWay, FallbackValue={x:Null}}"
-                    SelectionMode="Extended">
-                    <ListView.ContextFlyout>
-                        <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
-                        <MenuFlyout>
-                            <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="ContentMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE8E5;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="ContentMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE838;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="ContentMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE8C8;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="ContentMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE74D;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="ContentMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE946;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                        </MenuFlyout>
-                    </ListView.ContextFlyout>
-                    <ListView.ItemContainerStyle>
-                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                            <Setter Property="Padding" Value="8,4" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ContentRowViewModel">
-                            <Grid ColumnSpacing="8" ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneTime}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="20" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="52" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <FontIcon FontSize="14" Glyph="{x:Bind Glyph, Mode=OneTime}" />
-                                <TextBlock Grid.Column="1" Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
-                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText, Mode=OneTime}" />
-                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
-                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource AccentFillColorDefaultBrush}">
-                                    <Rectangle.RenderTransform>
-                                        <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
-                                    </Rectangle.RenderTransform>
-                                </Rectangle>
-                                <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="12">
-                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText, Mode=OneTime}" />
-                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ModifiedText, Mode=OneTime}" />
-                                </StackPanel>
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-                <!-- "Types" (FR-LIST-03, UX-07): colored tag, bar, size, count; click → "Large files" of the category. -->
-                <ListView
-                    x:Uid="Results_CategoriesList"
-                    AutomationProperties.AutomationId="CategoriesList"
-                    Grid.Row="2"
-                    Grid.RowSpan="2"
-                    Visibility="{x:Bind ViewModel.IsCategoriesTab, Mode=OneWay, FallbackValue=Collapsed}"
-                    b:ItemClickBehaviors.Command="{x:Bind ViewModel.Categories.ShowFilesCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                    ItemsSource="{x:Bind ViewModel.Categories.Items, Mode=OneWay, FallbackValue={x:Null}}"
-                    SelectionMode="None">
-                    <ListView.ItemContainerStyle>
-                        <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
-                            <Setter Property="Padding" Value="8,4" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CategoryRowViewModel">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="52" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Rectangle Width="12" Height="12" RadiusX="3" RadiusY="3" Fill="{x:Bind b:Visuals.Brush(Color), Mode=OneTime}" />
-                                <TextBlock Grid.Column="1" Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
-                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText, Mode=OneTime}" />
-                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{ThemeResource ControlStrokeColorDefaultBrush}" />
-                                <Rectangle Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Height="2" Margin="0,2" Fill="{x:Bind b:Visuals.Brush(Color), Mode=OneTime}">
-                                    <Rectangle.RenderTransform>
-                                        <ScaleTransform ScaleX="{x:Bind Fraction, Mode=OneTime}" />
-                                    </Rectangle.RenderTransform>
-                                </Rectangle>
-                                <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind FilesText, Mode=OneTime}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-                <!-- "Extensions" (FR-LIST-04, UX-07): sorting lives in the view model; click → "Large files" of the extension. -->
-                <tv:TableView
-                    x:Uid="Results_ExtensionsList"
-                    AutomationProperties.AutomationId="ExtensionsList"
-                    Grid.Row="2"
-                    Grid.RowSpan="2"
-                    AutoGenerateColumns="False"
-                    CanFilterColumns="False"
-                    CanReorderColumns="False"
-                    CornerButtonMode="None"
-                    HeadersVisibility="Columns"
-                    IsReadOnly="True"
-                    ItemsSource="{x:Bind ViewModel.Extensions.Items, Mode=OneWay, FallbackValue={x:Null}}"
-                    SelectionMode="None"
-                    ShowExportOptions="False"
-                    Visibility="{x:Bind ViewModel.IsExtensionsTab, Mode=OneWay, FallbackValue=Collapsed}"
-                    b:ItemClickBehaviors.Command="{x:Bind ViewModel.Extensions.ShowFilesCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:TableSortBehavior.Target="{x:Bind ViewModel.Extensions, Mode=OneWay, FallbackValue={x:Null}}">
-                    <tv:TableView.Columns>
-                        <tv:TableViewTemplateColumn x:Uid="Extensions_ExtensionColumn" CanSort="True" Width="*" SortMemberPath="Extension" Tag="Extension" MinWidth="60">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock Text="{x:Bind Extension, Mode=OneTime}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Extension, Mode=OneTime}" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="Extensions_CategoryColumn" CanSort="True" Width="*" SortMemberPath="Category" Tag="Category" MinWidth="60">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Rectangle Width="10" Height="10" VerticalAlignment="Center" RadiusX="2" RadiusY="2" Fill="{x:Bind b:Visuals.Brush(Color), Mode=OneTime}" />
-                                        <TextBlock Text="{x:Bind CategoryName, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="Extensions_SizeColumn" CanSort="True" Width="76" SortMemberPath="Size" Tag="Size">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="Extensions_CountColumn" CanSort="True" Width="64" SortMemberPath="Count" Tag="Count">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind CountText, Mode=OneTime}" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="Extensions_AverageColumn" CanSort="True" Width="76" SortMemberPath="Average" Tag="Average">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:ExtensionRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind AverageText, Mode=OneTime}" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                    </tv:TableView.Columns>
-                </tv:TableView>
-                <!-- "Large files" (FR-LIST-02, UX-07): sorting and filter live in the view model; the table's own are off. -->
-                <tv:TableView
-                    x:Uid="Results_LargeFilesList"
-                    AutomationProperties.AutomationId="LargeFilesList"
-                    Grid.Row="3"
-                    AutoGenerateColumns="False"
-                    CanFilterColumns="False"
-                    CanReorderColumns="False"
-                    CornerButtonMode="None"
-                    HeadersVisibility="Columns"
-                    IsReadOnly="True"
-                    ItemsSource="{x:Bind ViewModel.LargeFiles.Items, Mode=OneWay, FallbackValue={x:Null}}"
-                    SelectionMode="Extended"
-                    SelectionUnit="Row"
-                    ShowExportOptions="False"
-                    Visibility="{x:Bind ViewModel.IsLargeFilesTab, Mode=OneWay, FallbackValue=Collapsed}"
-                    b:TableSortBehavior.Target="{x:Bind ViewModel.LargeFiles, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:HoverBehaviors.Command="{x:Bind ViewModel.Chart.HoverRowCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:ListBehaviors.ActivateCommand="{x:Bind ViewModel.LargeFiles.ActivateSelectedCommand, Mode=OneWay, FallbackValue={x:Null}}"
-                    b:SelectionBehaviors.Pane="LargeFiles"
-                    b:SelectionBehaviors.Results="{x:Bind ViewModel, Mode=OneWay}"
-                    b:SelectionBehaviors.RowsTarget="{x:Bind ViewModel.LargeFiles, Mode=OneWay, FallbackValue={x:Null}}">
-                    <tv:TableView.Columns>
-                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_NameColumn" CanSort="True" Width="2*" MinWidth="120" SortMemberPath="Name" Tag="Name">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon FontSize="14" Glyph="{x:Bind Glyph, Mode=OneTime}" />
-                                        <TextBlock Text="{x:Bind Name, Mode=OneTime}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name, Mode=OneTime}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_SizeColumn" CanSort="True" Width="76" SortMemberPath="Size" Tag="Size">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock HorizontalAlignment="Right" Text="{x:Bind SizeText, Mode=OneTime}" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_PathColumn" CanSort="True" Width="*" MinWidth="60" SortMemberPath="Path" Tag="Path">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Path, Mode=OneTime}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path, Mode=OneTime}" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_TypeColumn" CanSort="True" Width="60" SortMemberPath="Type" Tag="Type">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock Text="{x:Bind Type, Mode=OneTime}" TextTrimming="CharacterEllipsis" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                        <tv:TableViewTemplateColumn x:Uid="LargeFiles_ModifiedColumn" CanSort="True" Width="84" SortMemberPath="LastWrite" Tag="Modified">
-                            <tv:TableViewTemplateColumn.CellTemplate>
-                                <DataTemplate x:DataType="vm:LargeFileRowViewModel">
-                                    <TextBlock Text="{x:Bind ModifiedText, Mode=OneTime}" />
-                                </DataTemplate>
-                            </tv:TableViewTemplateColumn.CellTemplate>
-                        </tv:TableViewTemplateColumn>
-                    </tv:TableView.Columns>
-                    <tv:TableView.ContextFlyout>
-                        <!-- Object menu (FR-VIZ-08): right click, Menu, Shift+F10. Delete is I3.2, Rescan is I7.3. -->
-                        <MenuFlyout>
-                            <MenuFlyoutItem x:Uid="Menu_Open" AutomationProperties.AutomationId="LargeFilesMenuOpen" Command="{x:Bind ViewModel.Actions.OpenCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE8E5;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_ShowInExplorer" AutomationProperties.AutomationId="LargeFilesMenuShowInExplorer" Command="{x:Bind ViewModel.Actions.ShowInExplorerCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE838;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem x:Uid="Menu_CopyPath" AutomationProperties.AutomationId="LargeFilesMenuCopyPath" Command="{x:Bind ViewModel.Actions.CopyPathCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE8C8;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Delete" AutomationProperties.AutomationId="LargeFilesMenuDelete" Command="{x:Bind ViewModel.Actions.DeleteCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE74D;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Menu_Properties" AutomationProperties.AutomationId="LargeFilesMenuProperties" Command="{x:Bind ViewModel.Actions.PropertiesCommand, Mode=OneWay, FallbackValue={x:Null}}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE946;" />
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                        </MenuFlyout>
-                    </tv:TableView.ContextFlyout>
-                </tv:TableView>
-            </Grid>
+                </Grid>
+            </Border>
         </Grid>
 
-        <!-- Status bar (UX-02): scan totals, ⚠ access errors with a list (FR-SCAN-05). "Deferred" is I5. -->
-        <Grid Grid.Row="3" Padding="12,4" ColumnSpacing="12" Background="{ThemeResource LayerFillColorDefaultBrush}">
+        <!-- Status bar (UX-02), on the background: under the cursor or selected; scan summary, ⚠ access errors (FR-SCAN-05). -->
+        <Grid Grid.Row="2" Padding="8,4,0,4" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="StatusLabel"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.StatusDetail.Label, Mode=OneWay, FallbackValue=''}" />
+                <!-- The full path for Narrator and the tooltip; the shown one has a middle ellipsis (UX-10). -->
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="StatusName"
+                    AutomationProperties.Name="{x:Bind ViewModel.StatusDetail.Name, Mode=OneWay, FallbackValue=''}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.StatusDetail.ShortName, Mode=OneWay, FallbackValue=''}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.StatusDetail.Name, Mode=OneWay, FallbackValue=''}" />
+                <TextBlock
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="StatusDetails"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.StatusDetail.Details, Mode=OneWay, FallbackValue=''}"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" />
             <Button
                 x:Uid="Results_ErrorsStatusButton"
+                AutomationProperties.Name="{x:Bind ViewModel.ErrorsStatusText, Mode=OneWay}"
                 AutomationProperties.AutomationId="ErrorsStatusButton"
-                Grid.Column="1"
+                Grid.Column="2"
                 Padding="8,2"
                 Style="{StaticResource SubtleButtonStyle}"
                 Visibility="{x:Bind ViewModel.HasErrors, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" Glyph="&#xE7BA;" />
-                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.ErrorCountText, Mode=OneWay}" />
+                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind ViewModel.ErrorsStatusText, Mode=OneWay}" />
                 </StackPanel>
                 <Button.Flyout>
                     <Flyout Placement="TopEdgeAlignedRight">

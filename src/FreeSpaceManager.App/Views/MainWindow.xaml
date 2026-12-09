@@ -16,23 +16,28 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-
-        <TitleBar
-            x:Name="AppTitleBar"
-            x:Uid="AppTitleBar"
-            Subtitle="{x:Bind ViewModel.Version, Mode=OneTime}">
+        <!-- Title bar = command bar (UX-02). Its content is stretched so that the drag area takes all the free room. TitleBar
+             takes its whole content for controls unless the content says it is a drag region; its buttons stay clickable. -->
+        <TitleBar x:Name="AppTitleBar" SizeChanged="OnTitleBarSizeChanged">
+            <TitleBar.Resources>
+                <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>
+            </TitleBar.Resources>
             <TitleBar.IconSource>
-                <FontIconSource Glyph="&#xEDA2;" />
+                <!-- The app mark (UX-11), the variant for small sizes. -->
+                <ImageIconSource ImageSource="ms-appx:///Assets/AppIcon-small.svg" />
             </TitleBar.IconSource>
+            <TitleBar.Content>
+                <views:TitleBarCommands x:Name="Commands" Main="{x:Bind ViewModel, Mode=OneTime}" TitleBar.IsDragRegion="True" />
+            </TitleBar.Content>
         </TitleBar>
 
         <InfoBar
             Grid.Row="1"
             Margin="8,0"
+            b:LayoutBehaviors.GapBelowWhenShown="True"
             IsOpen="{x:Bind ViewModel.HasNotice, Mode=TwoWay}"
             Message="{x:Bind ViewModel.Notice, Mode=OneWay}"
             Severity="Warning" />
-
         <views:StartView
             Grid.Row="2"
             Main="{x:Bind ViewModel, Mode=OneTime}"
@@ -43,9 +48,11 @@
             Main="{x:Bind ViewModel, Mode=OneTime}"
             ViewModel="{x:Bind ViewModel.Progress, Mode=OneTime}"
             Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}" />
+        <!-- Disabled while hidden: the kept result must not take Del and the other keys of a screen that is not shown. -->
         <views:ResultsView
             x:Name="Results"
             Grid.Row="2"
+            IsEnabled="{x:Bind ViewModel.IsResults, Mode=OneWay}"
             Main="{x:Bind ViewModel, Mode=OneTime}"
             ViewModel="{x:Bind ViewModel.Results, Mode=OneWay}"
             Visibility="{x:Bind ViewModel.IsResults, Mode=OneWay}" />
