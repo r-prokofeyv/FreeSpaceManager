@@ -62,6 +62,9 @@ Open:
 Present before this item, not changed: Enter does nothing in "Contents" (the same one-line setting would fix it); at 720 px the chart card is cut off and the status bar grows tall.
 Not checked: High Contrast, Narrator itself, 100 % and 150 % scaling, an English UI on screen, the manual items with "Files" in `checklists/file-actions.md` and `deletion.md`.
 
+## Owner decision (2026-12-09): Store release 1.0.0 and open source
+At the owner's request, ahead of I6.5–I6.7: version 1.0.0; the window title is "Free Space Manager" (was "FreeSpaceManager"); Store listing texts in five languages in `src/FreeSpaceManager.App/Store/Listing/`; the repository goes public under MIT with `README.md` and `PRIVACY.md` (the privacy policy URL the Store requires for `runFullTrust`). Before the submission: 781 of 784 tests passed, 2 skipped (no `FSM_USB_DRIVE`), 1 UI test (`RightClickOnOtherRow_SelectsOnlyIt`) failed once and passed 21 of 21 reruns. The Store package was built with `dotnet publish -p:FsmStoreBuild=true -p:GenerateAppxPackageOnBuild=true -p:UapAppxPackageBuildMode=StoreUpload`: the `.msix` is fine, the `.msixupload` step fails under the `dotnet` CLI (missing `System.Security.Permissions`). WACK was not run (needs administrator). Commit emails in the history were rewritten to the GitHub noreply address by the owner.
+
 ## I6.3 Languages — awaiting confirmation (2026-12-09)
 Owner decision (2026-12-09): five languages — English, Russian, Ukrainian, French, German; written into NFR-L10N-01 and plan I6.3. ARC-14 got one exception for checks: `FSM_UI_LANGUAGE` (e.g. `de-DE`) picks the language before the Windows list, because the owner's Windows 11 Home Single Language cannot switch its display language.
 - `UiLanguage.Supported` has the five; regional variants match by language (`fr-CA` → fr-FR); `uk,ru-UA` now gives Ukrainian (was Russian).
