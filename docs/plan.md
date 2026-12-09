@@ -227,7 +227,6 @@ The single list; the log and checklists only link here.
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |
 | USB drive without a Recycle Bin — `checklists/deletion.md` item 8 | optional |
-| Confirm ADR-008 | when convenient |
 
 ---
 
