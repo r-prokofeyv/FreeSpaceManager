@@ -13,6 +13,7 @@
     <!-- RID in the lock files of all projects: publish -r win-x64 passes the RID into references, otherwise locked mode fails (NU1004). -->
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <SatelliteResourceLanguages>en-US;ru-RU</SatelliteResourceLanguages>
+    <!-- The UI languages (NFR-L10N-01, UiLanguage.Supported): also filters the .resw files that reach the app PRI. -->
+    <SatelliteResourceLanguages>en-US;ru-RU;uk-UA;fr-FR;de-DE</SatelliteResourceLanguages>
   </PropertyGroup>
 </Project>

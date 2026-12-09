@@ -137,9 +137,9 @@ Why this stage: bring the program to the "copy the folder — use it" state.
 The settings page and recent paths are in the Backlog below; the numbers stay free.
 
 #### I6.3 Languages
-- What: Russian and English by the Windows display language (no own switch — owner, 2026-12-07), numbers and dates in the language's format.
+- What: English, Russian, Ukrainian, French and German by the Windows display language (no own switch — owner, 2026-12-07; five languages — owner, 2026-12-09), numbers and dates in the language's format; the Store package declares the five.
 - Why: the program speaks the user's language.
-- Done when: with either Windows display language, all labels are in that language.
+- Done when: run in each of the five languages (`FSM_UI_LANGUAGE`, ARC-14), all labels are in that language and none is clipped at the minimum window width; the Store package lists the five languages.
 - Where to look: NFR-L10N-01; ARC-14 (language at startup); UX-10; ADR-003.
 
 #### I6.4 Store build and the "Analyze disk usage" item in the File Explorer menu
@@ -215,6 +215,7 @@ The single list; the log and checklists only link here.
 | OneDrive with files not downloaded — `checklists/cloud-files.md`, `file-actions.md` item 11 | I6 |
 | Cold start after reboot — `perf.md` "Cold start" | I6 |
 | Store build: the item, the AppData folder, the UI language and `runFullTrust` in a package signed and installed by the Store (after the owner's submission) | I6.4 |
+| Ukrainian, French and German strings: a native speaker's look before the Store submission (translated by the agent) | I6.3 |
 | Test VHD for "unaccounted space" — `docs/perf.md` | optional |
 | USB drive without a Recycle Bin — `checklists/deletion.md` item 8 | optional |
 

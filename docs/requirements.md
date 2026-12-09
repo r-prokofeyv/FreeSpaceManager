@@ -315,8 +315,8 @@ Everything is keyboard-accessible; lists and buttons are announced by Narrator; 
 - Verification: Accessibility Insights for Windows, checklist
 
 ### NFR-L10N-01 Localization
-All UI strings — in `Strings/{ru-RU,en-US}/Resources.resw`; numbers/dates — per the UI culture
-- Verification: Review + Windows display language switched between Russian and English
+Languages: English (fallback), Russian, Ukrainian, French, German (owner, 2026-12-09). All UI strings — in `Strings/{en-US,ru-RU,uk-UA,fr-FR,de-DE}/Resources.resw`, the same keys and placeholders in each; numbers/dates — per the UI culture. The Store package declares the five languages and has a localized description.
+- Verification: Review + tests (key and placeholder parity) + the app run in each language with the `FSM_UI_LANGUAGE` override (ARC-14), the Windows display language left as is
 
 ### NFR-UX-01 Fluent
 Fluent: Mica, layered cards (UX-01), system theme, Segoe UI Variable, monospaced digits for sizes
