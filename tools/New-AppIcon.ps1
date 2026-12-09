@@ -91,3 +91,12 @@ $writer.Flush()
 $target = Join-Path (Resolve-Path $assets) 'AppIcon.ico'
 [IO.File]::WriteAllBytes($target, $output.ToArray())
 Write-Output "$target ($($output.Length) bytes: $($sizes -join ', ') px)"
+
+# Logos of the Microsoft Store package (ADR-020): the manifest of the Store build names these three files.
+$store = Join-Path (Resolve-Path $assets) 'Store'
+New-Item -ItemType Directory -Force $store | Out-Null
+$logos = [ordered]@{ 'StoreLogo.png' = 50; 'Square44x44Logo.png' = 44; 'Square150x150Logo.png' = 150 }
+foreach ($name in $logos.Keys) {
+    [IO.File]::WriteAllBytes((Join-Path $store $name), [byte[]](New-PngBytes $large $logos[$name]))
+    Write-Output (Join-Path $store $name)
+}

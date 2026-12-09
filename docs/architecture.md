@@ -7,7 +7,7 @@
 - **WinUI 3, Windows App SDK 2.x** (ADR-001). TFM `net10.0-windows10.0.26100.0`, `TargetPlatformMinVersion` `10.0.22621.0` (ADR-002).
 - `win-x64` — primary; `win-arm64` builds, not tested.
 - **Unpackaged, self-contained** (ADR-003): `WindowsPackageType=None`, `WindowsAppSDKSelfContained=true`, `SelfContained=true`, `EnableMsixTooling=true` (without it the PRI does not get into publish → `XamlParseException`). Published as a folder, `PublishReadyToRun=true`; Native AOT — P2 experiment.
-- **The Store build** (ADR-020): the same code packaged as MSIX (stage I6.4); the folder build above stays the main one.
+- **The Store build** (ADR-020): the same code packaged as MSIX (stage I6.4); the folder build above stays the main one. `dotnet build src/FreeSpaceManager.App -c Debug -p:Platform=x64 -p:FsmStoreBuild=true` sets `WindowsPackageType=MSIX`, writes the output to `bin\store` and fills `Store/Package.appxmanifest.in` with the owner's Store identity from the git-ignored `tools/local/store-identity.props` (no identity values in the repository). Test: `Add-AppxPackage -Register <output>\AppxManifest.xml` (Developer Mode, no admin), start with `IApplicationActivationManager`, remove with `Remove-AppxPackage`.
 - `app.manifest`: `asInvoker`, `longPathAware=true`, DPI `PerMonitorV2`.
 - App version — `Version` in `Directory.Build.props` (NFR-BUILD-01).
 
