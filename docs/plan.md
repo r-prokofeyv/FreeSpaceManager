@@ -236,6 +236,7 @@ Known work postponed by the owner, not yet assigned to an item.
 | What | Details |
 |---|---|
 | Race after deletion: a background list build may read the tree while `RemoveSubtrees` changes it (single writer, ARC-04) | Found by reading `ResultsViewModel.ApplyDeletionAsync`, not reproduced. It awaits only the builds that exist when the wait starts; navigation, sorting and tab switches do not check `IsDeleting`. Postponed 2026-12-05 |
+| Alt+Enter (Properties, UX-09) does nothing when an item is selected in a list; it works when the item is selected on the chart | Reported by the owner after trying the app by hand; everything else works. Cause not investigated. `progress.md` already notes the same symptom as present before I6.0 (a "Contents" row). Postponed 2026-12-09 |
 
 ---
 
