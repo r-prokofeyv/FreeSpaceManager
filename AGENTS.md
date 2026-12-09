@@ -35,11 +35,13 @@ Each fact is written in one place; the others refer to it by key. Documents (`do
 - Code and document disagree in meaning — stop and ask.
 
 ## Hard prohibitions (user data safety)
+A rule marked **[build]** is enforced by `BannedSymbols.txt` (build error RS0030). When the build blocks you, do not work around it (no `#pragma` or suppression, no edits to the ban list) — report it to the owner.
+
 - **Reading and scanning** real paths (incl. `C:\`) is allowed. **Modifying operations** (create, write, move, delete) — only in temp folders created by a test/spike (`Path.GetTempPath()` + `Fsm*-<GUID>`) and in the app data folder (`%LOCALAPPDATA%\FreeSpaceManager`).
-- **Do not open files with data access** (`GENERIC_READ`, `FILE_READ_DATA`, `File.Open*`, `FileStream`) in the scanner and UI. Opening with `FILE_READ_ATTRIBUTES` (+ `FILE_FLAG_OPEN_REPARSE_POINT`) is allowed, except for cloud files (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) — never open those.
+- **Do not open files with data access** (`GENERIC_READ`, `FILE_READ_DATA`, `File.Open*`, `FileStream`) in the scanner and UI. **[build]** Opening with `FILE_READ_ATTRIBUTES` (+ `FILE_FLAG_OPEN_REPARSE_POINT`) is allowed, except for cloud files (`RECALL_ON_DATA_ACCESS`, `RECALL_ON_OPEN`, `OFFLINE`) — never open those.
 - **Windows Recycle Bin:** do not empty it, restore from it or delete anything from it. A test/spike may put only its own `Fsm*-<GUID>` file there and must tell the owner.
-- No deletions outside an explicit user command; the deletion pipeline strictly per ARC-11 (never suppress Windows windows: no `FOF_NOCONFIRMATION`, `FOF_SILENT`, `FOF_NOERRORUI`); do not use `Microsoft.VisualBasic.FileIO` or `SHFileOperation`.
+- No deletions outside an explicit user command; the deletion pipeline strictly per ARC-11 (never suppress Windows windows: no `FOF_NOCONFIRMATION`, `FOF_SILENT`, `FOF_NOERRORUI`); do not use `Microsoft.VisualBasic.FileIO` or `SHFileOperation`. **[build]** except `SHFileOperation`, which is kept out only by not being listed in `NativeMethods.txt`.
 - Registry: write only to keys from ARC-13; registering a sync root, services or scheduler tasks is forbidden.
-- No calls to internet services and no telemetry (SMB to a path the user chose is allowed).
+- No calls to internet services and no telemetry (SMB to a path the user chose is allowed). **[build]** for the .NET network types (`HttpClient`, `Socket`, …).
 - Do not run the app or spikes as administrator unless the owner asks.
 - Do not copy code from GPL projects (WinDirStat etc.) — ideas only.
