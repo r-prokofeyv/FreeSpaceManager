@@ -1,8 +1,5 @@
 <Solution>
   <Folder Name="/spikes/">
-    <Project Path="spikes/Spike.S1.Controls/Spike.S1.Controls.csproj">
-      <Platform Project="x64" />
-    </Project>
     <Project Path="spikes/Spike.S2.Delete/Spike.S2.Delete.csproj" />
   </Folder>
   <Folder Name="/src/">
