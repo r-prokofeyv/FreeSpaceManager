@@ -487,3 +487,6 @@ artifacts/
 
 # SonarScanner for .NET working directory
 .sonarqube/
+
+# Local-only tools (SonarQube scripts): run on the owner machine, not part of the repository
+tools/local/
