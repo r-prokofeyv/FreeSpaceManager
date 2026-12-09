@@ -44,6 +44,6 @@ public sealed class UiLanguageTests
     public void Supported_starts_with_the_fallback_and_has_five_languages()
     {
         Assert.AreEqual(UiLanguage.Fallback, UiLanguage.Supported[0]);
-        Assert.AreSequenceEqual(new[] { "en-US", "ru-RU", "uk-UA", "fr-FR", "de-DE" }, UiLanguage.Supported);
+        Assert.AreSequenceEqual(["en-US", "ru-RU", "uk-UA", "fr-FR", "de-DE"], UiLanguage.Supported);
     }
 }
