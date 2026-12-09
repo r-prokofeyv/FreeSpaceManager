@@ -22,10 +22,16 @@ internal sealed partial class AnalyzeCommand(string title, Action touched) : IEx
         return PInvoke.SHStrDup(title, out *ppszName);
     }
 
+    /// <summary>The app's own icon: the first icon of the exe this server runs from (UX-11).</summary>
     public unsafe HRESULT GetIcon(IShellItemArray? psiItemArray, PWSTR* ppszIcon)
     {
-        *ppszIcon = default;
-        return HRESULT.E_NOTIMPL;
+        if (Environment.ProcessPath is not { Length: > 0 } exe)
+        {
+            *ppszIcon = default;
+            return HRESULT.E_NOTIMPL;
+        }
+
+        return PInvoke.SHStrDup(exe + ",0", out *ppszIcon);
     }
 
     public unsafe HRESULT GetToolTip(IShellItemArray? psiItemArray, PWSTR* ppszInfotip)
