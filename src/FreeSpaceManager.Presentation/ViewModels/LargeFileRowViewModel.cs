@@ -70,9 +70,19 @@ public sealed class LargeFileRowViewModel : CommunityToolkit.Mvvm.ComponentModel
 
     public string TileText => string.Empty;
 
-    public string DetailText => Path.Length > SplitFrom ? Path[..^TailChars] : Path;
+    public string DetailText => Path.Length > SplitFrom ? Path[..TailStart] : Path;
 
-    public string DetailTail => Path.Length > SplitFrom ? Path[^TailChars..] : string.Empty;
+    public string DetailTail => Path.Length > SplitFrom ? Path[TailStart..] : string.Empty;
+
+    /// <summary>Start of the visible tail, moved off the middle of a surrogate pair.</summary>
+    private int TailStart
+    {
+        get
+        {
+            int start = Path.Length - TailChars;
+            return char.IsLowSurrogate(Path[start]) ? start + 1 : start;
+        }
+    }
 
     public string RightText => ModifiedText;
 

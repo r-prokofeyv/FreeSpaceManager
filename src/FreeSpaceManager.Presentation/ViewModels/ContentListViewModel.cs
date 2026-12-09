@@ -117,7 +117,7 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         _ => _display.Strings.GetString("Content_SortBySize"),
     };
 
-    public string SortGlyph => SortDescending ? "" : ""; // an arrow: the menu button has its own chevron
+    public string SortGlyph => NodeVisuals.SortGlyph(SortDescending);
 
     public string SizeSortGlyph => GlyphFor(ContentSortColumn.Size);
 
@@ -359,13 +359,5 @@ public sealed partial class ContentListViewModel : ObservableObject, IRowSelecti
         }
     }
 
-    private string GlyphFor(ContentSortColumn column)
-    {
-        if (column != SortColumn)
-        {
-            return string.Empty;
-        }
-
-        return SortDescending ? "" : "";
-    }
+    private string GlyphFor(ContentSortColumn column) => column == SortColumn ? NodeVisuals.SortMarkGlyph(SortDescending) : string.Empty;
 }

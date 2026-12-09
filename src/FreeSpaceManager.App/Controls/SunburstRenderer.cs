@@ -156,23 +156,17 @@ internal sealed partial class SunburstRenderer : IDisposable
     }
 
     /// <summary>
-    /// Dims every segment outside <paramref name="path"/> (UX-06): one translucent ring over all rings, then the cached
-    /// <paramref name="scene"/> replayed through the path's shapes. Nothing in High Contrast (outlines only) or without a path
-    /// (the center or no hover). One extra replay per frame (NFR-PERF-05).
+    /// Dims every segment outside <paramref name="path"/> (UX-06): a translucent fill of the rings' area without the
+    /// path's shapes, so nothing in the scene is blended twice. Nothing in High Contrast (outlines only) or without a path
+    /// (the center or no hover).
     /// </summary>
     public static void DrawDim(
-        CanvasDrawingSession ds, ICanvasImage scene, SunburstLayout layout, SunburstGeometry geometry, ChartPalette palette, ReadOnlySpan<int> path)
+        CanvasDrawingSession ds, SunburstLayout layout, SunburstGeometry geometry, ChartPalette palette, ReadOnlySpan<int> path)
     {
         if (geometry.IsEmpty || palette.IsHighContrast || path.IsEmpty)
         {
             return;
         }
-
-        ds.DrawCircle(
-            Center(geometry),
-            (float)((geometry.Radius + geometry.CenterRadius) / 2),
-            ToColor(palette.Dim),
-            (float)(geometry.Radius - geometry.CenterRadius));
 
         var shapes = new CanvasGeometry[path.Length];
         try
@@ -182,11 +176,13 @@ internal sealed partial class SunburstRenderer : IDisposable
                 shapes[i] = CreateSegment(ds, geometry, layout[path[i]]);
             }
 
-            using var clip = CanvasGeometry.CreateGroup(ds, shapes);
-            using (ds.CreateLayer(1f, clip))
-            {
-                ds.DrawImage(scene);
-            }
+            var center = Center(geometry);
+            using var outer = CanvasGeometry.CreateCircle(ds, center, (float)geometry.Radius);
+            using var inner = CanvasGeometry.CreateCircle(ds, center, (float)geometry.CenterRadius);
+            using var ring = outer.CombineWith(inner, System.Numerics.Matrix3x2.Identity, CanvasGeometryCombine.Exclude);
+            using var kept = CanvasGeometry.CreateGroup(ds, shapes);
+            using var dimmed = ring.CombineWith(kept, System.Numerics.Matrix3x2.Identity, CanvasGeometryCombine.Exclude);
+            ds.FillGeometry(dimmed, ToColor(palette.Dim));
         }
         finally
         {

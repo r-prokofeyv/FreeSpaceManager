@@ -1,3 +1,5 @@
+using FreeSpaceManager.Core.Model;
+
 namespace FreeSpaceManager.Presentation.ViewModels;
 
 /// <summary>
@@ -44,4 +46,8 @@ internal static class PathCrumbs
             ? name[(name.LastIndexOf(Separator) + 1)..]
             : name;
     }
+
+    /// <summary>The focus folder's name; the scan root — as <see cref="NameOf"/>.</summary>
+    public static string FocusName(FileTree tree, NodeId focus) =>
+        focus == tree.Root ? NameOf(tree.RootPath) : tree.GetName(focus).ToString();
 }

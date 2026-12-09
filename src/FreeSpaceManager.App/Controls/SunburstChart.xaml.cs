@@ -427,7 +427,7 @@ public sealed partial class SunburstChart : UserControl
         int hovered = model.HoveredIndex;
         int count = hovered < 0 ? 0 : SunburstHighlight.PathToCenter(layout, hovered, _path);
         var path = _path.AsSpan(0, count);
-        SunburstRenderer.DrawDim(ds, _scene!, layout, geometry, palette, path);
+        SunburstRenderer.DrawDim(ds, layout, geometry, palette, path);
         SunburstRenderer.DrawSelection(ds, layout, geometry, palette, model.SelectedIndex);
         if (hovered != SunburstHitTest.None)
         {
