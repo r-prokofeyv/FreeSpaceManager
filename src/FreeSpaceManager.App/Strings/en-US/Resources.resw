@@ -100,6 +100,7 @@ Details are written to the log: {1}</value></data>
   <data name="Node_CloudNotLoadedHint" xml:space="preserve"><value>Cloud folder is not downloaded — size unknown.</value></data>
   <data name="Node_IncompleteHint" xml:space="preserve"><value>Not fully scanned (access denied) — actual size may be larger.</value></data>
   <data name="Node_HardLinkHint" xml:space="preserve"><value>Hard link: size is counted elsewhere.</value></data>
+  <data name="ExplorerItem_Title" xml:space="preserve"><value>Analyze disk usage</value></data>
   <data name="Settings_CorruptReset" xml:space="preserve"><value>The settings file was damaged and has been reset to defaults (copy saved as settings.json.bak).</value></data>
   <data name="Menu_Open.Text" xml:space="preserve"><value>Open</value></data>
   <data name="Menu_Open.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Enter</value></data>

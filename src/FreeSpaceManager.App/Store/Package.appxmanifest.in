@@ -7,7 +7,10 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  IgnorableNamespaces="uap rescap desktop4 desktop5 com">
 
   <Identity Name="@@IDENTITY_NAME@@" Publisher="@@PUBLISHER@@" Version="@@VERSION@@" ProcessorArchitecture="x64" />
 
@@ -34,6 +37,27 @@
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Store\Square150x150Logo.png"
         Square44x44Logo="Assets\Store\Square44x44Logo.png" />
+      <Extensions>
+        <!-- The item "Analyze disk usage" in File Explorer's top-level menu (FR-INT-02, ARC-13): a folder and the background of a folder. The schema has no "Drive" type (spike 2). -->
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type="Directory">
+              <desktop5:Verb Id="FsmAnalyze" Clsid="7b6f2d5a-3c84-4e1b-9a0d-5e2f81c4d7a3" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type="Directory\Background">
+              <desktop5:Verb Id="FsmAnalyzeBackground" Clsid="7b6f2d5a-3c84-4e1b-9a0d-5e2f81c4d7a3" />
+            </desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+        <!-- The command's COM server is this exe with a switch: no window, ExplorerCommandServer in FreeSpaceManager.Windows. -->
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="FreeSpaceManager.exe" Arguments="-ExplorerCommandServer" DisplayName="Analyze disk usage">
+              <com:Class Id="7b6f2d5a-3c84-4e1b-9a0d-5e2f81c4d7a3" DisplayName="Analyze disk usage" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

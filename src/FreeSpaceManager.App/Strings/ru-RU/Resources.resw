@@ -100,6 +100,7 @@
   <data name="Node_CloudNotLoadedHint" xml:space="preserve"><value>Облачная папка не загружена — размер неизвестен.</value></data>
   <data name="Node_IncompleteHint" xml:space="preserve"><value>Просканировано не полностью (нет доступа) — размер может быть больше.</value></data>
   <data name="Node_HardLinkHint" xml:space="preserve"><value>Жёсткая ссылка: размер учтён в другом месте.</value></data>
+  <data name="ExplorerItem_Title" xml:space="preserve"><value>Анализ использования диска</value></data>
   <data name="Settings_CorruptReset" xml:space="preserve"><value>Файл настроек был повреждён и заменён настройками по умолчанию (копия — settings.json.bak).</value></data>
   <data name="Menu_Open.Text" xml:space="preserve"><value>Открыть</value></data>
   <data name="Menu_Open.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Enter</value></data>
