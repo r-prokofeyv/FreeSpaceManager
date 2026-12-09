@@ -148,7 +148,7 @@ public sealed class LargeFilesTests
 
         list.CustomMegabytes = 0.0002;
         Assert.AreEqual(0.0002, list.CustomMegabytes);
-        Assert.IsFalse(list.SizePresets.Any(p => p.IsSelected));
+        Assert.DoesNotContain(p => p.IsSelected, list.SizePresets);
         Assert.HasCount(2, list.Items);
 
         list.CustomMegabytes = double.NaN;

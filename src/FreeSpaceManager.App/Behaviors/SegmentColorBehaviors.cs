@@ -72,15 +72,9 @@ public static class SegmentColorBehaviors
 
         public void Attach(ChartViewModel? chart)
         {
-            if (_chart is not null)
-            {
-                _chart.PropertyChanged -= OnChartPropertyChanged;
-            }
+            _chart?.PropertyChanged -= OnChartPropertyChanged;
 
-            _chart = chart;
-            if (chart is not null)
-            {
-                chart.PropertyChanged += OnChartPropertyChanged;
+            chart?.PropertyChanged += OnChartPropertyChanged;
             }
 
             PaintAll();
