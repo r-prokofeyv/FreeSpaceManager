@@ -220,27 +220,26 @@ After deletion, nodes are removed from the model, sizes are subtracted along the
 
 ### FR-INT-01 Command line (P1)
 - `FreeSpaceManager.exe [<path>]` — start scanning immediately; the path is normalized per FR-SCAN-02.
-- `FreeSpaceManager.exe --register-shell` / `--unregister-shell` — register/remove the context menu (FR-INT-02) without UI, exit code 0/1.
 - Each launch is a separate process and window (consequences — NFR-REL-04).
 
-### FR-INT-02 File Explorer context menu (P1)
-The settings toggle "Add to File Explorer context menu" registers the item "Analyze disk usage" for a folder, folder background and drive (keys and format — ARC-13), only in `HKCU`. In Windows 11 the item is under "Show more options" (ADR-005). The item launches one process even with multiple selection. The item text is re-registered when the language changes.
-- AC1: After enabling, the item works on a folder, folder background and drive (`C:\`); after disabling it disappears; no keys are created outside `HKCU`.
-- AC2: At startup, if the exe path in the registry ≠ the current one, the app offers to update the registration.
-- AC3: The toggle's description asks to turn the item off before deleting the program folder; if it was left behind, `--unregister-shell` (run from any copy of the program) removes it — described in the README, not shown in the app (owner, 2026-12-07).
+### FR-INT-02 File Explorer context menu — Store build only (P1)
+The Store build (ADR-020) adds the item "Analyze disk usage" to the Windows 11 top-level context menu of a folder and a folder background (not a drive: the manifest has no type for it — owner, 2026-12-09; a drive is analyzed from the app); it starts the analysis of that path. The item is declared in the package manifest (ARC-13): no registry writes, no settings toggle, no command-line switches (owner, 2026-12-09); it goes away when the app is uninstalled. The folder build has no item. The item text is in the UI language. With several items selected the item is hidden (the app analyzes one path).
+- AC1: In the Store build the item is in the top-level menu (not under "Show more options") and works on a folder and a folder background; with several items selected it is hidden.
+- AC2: The folder build adds nothing to File Explorer; neither build writes to the registry.
 
 ### FR-INT-03 Administrator mode (P2) — `asInvoker` by default; "Restart as administrator" (`Verb="runas"`, current path as argument); the title is marked "Administrator"; drag&drop hints are hidden.
-### FR-INT-04 Top-level Win11 menu (P3) — sparse package + `IExplorerCommand` + self-signed certificate.
 
 ---
 
 ## FR-SET — Settings and state
 
 ### FR-SET-01 Settings (P1)
+Postponed (owner, 2026-12-09): the settings page, hard link accounting switch, "About", log folder and remembered color scheme are in the `plan.md` backlog. The File Explorer menu switch is dropped (ADR-020). Window size, position and panel widths are already saved.
 Settings page — opened by the gear in the title bar (UX-02, `SettingsCard`), only (owner, 2026-12-07): hard link accounting (FR-SCAN-09); File Explorer context menu (FR-INT-02); open the log folder; "About" (name and version; no exe path, no commands). The size mode and the chart color scheme are switched where they are shown and the last choice is remembered. Not settings — the app follows Windows: theme, language, animations (`UISettings.AnimationsEnabled`); fixed: 5 rings, 1° aggregation threshold, 1000 large files, units as in File Explorer, cloud folders always enumerated.
 Window size/position and panel widths (in DIP) are also saved. At startup, a window that does not fall on any monitor is moved to the primary one.
 
 ### FR-SET-02 Recent paths (P1)
+Postponed (owner, 2026-12-09): in the `plan.md` backlog.
 The last 5 scanned paths on the start screen with the time of the last analysis (UX-03); stored in settings; "Clear" button; unavailable paths are shown grayed out with the reason.
 
 ### FR-SET-03 Storage reliability (P1)

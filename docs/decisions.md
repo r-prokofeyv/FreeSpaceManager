@@ -9,17 +9,17 @@
 ### ADR-002 Windows 11 only (22H2+) — Accepted
 **Decision:** `TargetPlatformMinVersion=10.0.22621.0`. Newer APIs (`GetFileInformationByName`) — with an availability check and fallback.
 
-### ADR-003 Unpackaged self-contained, no MSIX — Accepted
+### ADR-003 The folder build: unpackaged, self-contained — Accepted; a second, packaged build — ADR-020
 **Decision:** folder publish with ReadyToRun (ARC-01). Single-file is not used (extraction slows the first start). Native AOT — a P2 experiment.
-**Consequences:** no package identity → no Win11 top-level menu (ADR-005); the language follows Windows (ARC-14).
+**Consequences:** the folder build has no package identity → no File Explorer menu item (ADR-020); the language follows Windows (ARC-14).
 
 ### ADR-004 Sunburst and Treemap — own implementation on Win2D — Accepted
 **Context:** there are no ready-made WinUI sunburst/treemap libraries with the needed interactivity; XAML Path is slow; SkiaSharp renders on the CPU. Sunburst conveys depth better (in the Stasko et al., 2000 comparison, users preferred it to treemap — 51 vs 9 **[not verified]**), treemap uses area better.
 **Decision:** layouts and hit-test — pure C# in Core; rendering — Win2D `CanvasControl`.
 
-### ADR-005 File Explorer context menu via HKCU — Accepted
+### ADR-005 File Explorer context menu via HKCU — Superseded by ADR-020
 **Context:** the Win11 top-level menu requires `IExplorerCommand` + package identity.
-**Decision:** P1 — classic `HKCU` keys (ARC-13), `MultiSelectModel=Single`, CLI for removal. P3 — optionally a sparse package.
+**Decision (superseded, kept for the record):** P1 — classic `HKCU` keys, `MultiSelectModel=Single`, CLI for removal. P3 — optionally a sparse package.
 
 ### ADR-006 Scanner: Win32 in P1, MFT in P2 via a shared `IScanner` — Accepted
 **Decision:** P1 — `GetFileInformationByHandleEx(FileIdExtdDirectoryInfo)` + a parallel queue (`FileSystemEnumerable` does not return AllocationSize and FileId). P2 — `MftScanner`. Do not copy code from GPL projects.
@@ -85,3 +85,11 @@
 **Context:** with "Display delete confirmation dialog" off, an object goes to the Recycle Bin without any question; a mistaken target (the whole Downloads folder) was stopped only by a Windows error.
 **Decision:** before each deletion the app reads the setting (`SHGetSetSettings(SSF_NOCONFIRMRECYCLE)`, read only). On — Windows asks, the app does not. Off or unreadable — the app asks (default "Cancel"). `IFileOperation` flags are unchanged (ADR-017); everything else in ADR-017 stands.
 **Consequences:** one confirmation, never two for moving to the Recycle Bin. Where Windows asks "Delete permanently?" regardless of the setting, it follows the app's question: accepted, it is a different and graver question; so the app's dialog does not promise the Recycle Bin.
+
+### ADR-020 Two builds: the folder and the Microsoft Store — Accepted (owner, 2026-12-09)
+**Context:** the classic `HKCU` item (ADR-005) sits under "Show more options" in Windows 11. The top-level menu needs package identity, and the app is to be published in the Microsoft Store, which requires MSIX.
+**Decision:** one code base, two builds. The folder build (ADR-003) stays the main one, with no File Explorer item. The Store build is the same app packaged as MSIX; it adds the item "Analyze disk usage" to the top-level menu through an `IExplorerCommand` component declared in the package manifest (ARC-13). Neither build writes to the registry; the CLI switches `--register-shell` / `--unregister-shell` and the settings toggle are dropped. The Store signs the package; no own certificate.
+**Consequences:** ADR-005 superseded; FR-INT-04 merged into FR-INT-02 and moved from P3 to stage I6.
+**Spike 1 (I6.4, 2026-12-09; Windows 11 build 26300, Debug package registered loose with Developer Mode, `-p:FsmStoreBuild=true`):** the packaged build, self-contained, with `runFullTrust`, starts and works. (1) Settings and logs: `%LOCALAPPDATA%\FreeSpaceManager` was not redirected — `settings.json` and `fsm-*.log` were written there and nothing appeared in the package's own `LocalCache\Local`; the Store build shares the folder with the folder build. (2) Disk access: a scan of `C:\Windows` gave the same result as the folder build (189,226 files, 49,810 folders, 51 errors). (3) A path passed as the activation argument arrives through `Environment.GetCommandLineArgs` and starts the scan. (4) First start after registering took 20 s, the next 1.4 s (Debug, no ReadyToRun; not a cold-start measurement, NFR-PERF-03). The package family name equals the one Partner Center shows.
+**Spike 2 (I6.4, 2026-12-09, same setup):** the item works. The command is an out-of-process COM server: the app's own exe started with `-ExplorerCommandServer` (declared in the manifest as `com:ExeServer`), so no managed code runs inside File Explorer and no second exe is packaged. It answers `GetTitle` (UI language), `GetIcon` (the exe's icon), `GetState` (hidden for more than one selected item) and `Invoke`, which starts the packaged app through `IApplicationActivationManager` with the path as the argument; it exits after a minute without use. Checked through COM and by the owner in File Explorer: the item appears in the top-level menu of a folder and of a folder's background and starts the analysis, with the app icon. **A drive does not get the item**: the manifest schema allows only `Directory`, `Directory\Background`, `*` and file extensions (no `Drive`), and `Directory` did not cover a drive in the owner's check. Hiding for several selected items is written and was called directly with no or one item, but not tried with several in File Explorer **[not verified]**.
+**Still to verify, the owner's submission** **[not verified]**: that a Store-installed (signed) package keeps the AppData behavior of spike 1; the UI language in the package; that the Store accepts `runFullTrust`.
