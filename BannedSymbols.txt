@@ -1,9 +1,36 @@
-T:System.IO.FileStream
+// Banned APIs (Microsoft.CodeAnalysis.BannedApiAnalyzers). Rules and reasons: AGENTS.md "Hard prohibitions".
+// A hit is RS0030 (an error: warnings = errors). Do not suppress it and do not edit this list without the owner.
+
+// --- Data access: never open file contents in the scanner and UI. Allowed: FILE_READ_ATTRIBUTES (+ FILE_FLAG_OPEN_REPARSE_POINT).
+T:System.IO.FileStream;Opens file data. Use CreateFile(FILE_READ_ATTRIBUTES) via FreeSpaceManager.Windows.
 M:System.IO.File.Open(System.String,System.IO.FileMode)
 M:System.IO.File.Open(System.String,System.IO.FileMode,System.IO.FileAccess)
 M:System.IO.File.Open(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare)
+M:System.IO.File.Open(System.String,System.IO.FileStreamOptions)
 M:System.IO.File.OpenRead(System.String)
 M:System.IO.File.OpenText(System.String)
-T:Microsoft.VisualBasic.FileIO.FileSystem
-T:Microsoft.VisualBasic.FileIO.RecycleOption
-T:Microsoft.VisualBasic.FileIO.UICancelOption
+M:System.IO.File.OpenHandle(System.String,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,System.IO.FileOptions,System.Int64)
+M:System.IO.FileInfo.Open(System.IO.FileMode)
+M:System.IO.FileInfo.Open(System.IO.FileMode,System.IO.FileAccess)
+M:System.IO.FileInfo.Open(System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare)
+M:System.IO.FileInfo.Open(System.IO.FileStreamOptions)
+M:System.IO.FileInfo.OpenRead
+M:System.IO.FileInfo.OpenText
+F:Windows.Win32.Storage.FileSystem.FILE_ACCESS_RIGHTS.FILE_READ_DATA;Data access. Use FILE_READ_ATTRIBUTES (directories: FILE_LIST_DIRECTORY).
+F:Windows.Win32.Storage.FileSystem.FILE_ACCESS_RIGHTS.FILE_GENERIC_READ;Data access. Use FILE_READ_ATTRIBUTES.
+
+// --- Deletion: only the ARC-11 pipeline (IFileOperation); Windows windows are never suppressed.
+T:Microsoft.VisualBasic.FileIO.FileSystem;Forbidden by ARC-11.
+T:Microsoft.VisualBasic.FileIO.RecycleOption;Forbidden by ARC-11.
+T:Microsoft.VisualBasic.FileIO.UICancelOption;Forbidden by ARC-11.
+F:Windows.Win32.UI.Shell.FILEOPERATION_FLAGS.FOF_NOCONFIRMATION;Never suppress Windows confirmation (ARC-11, ADR-017).
+F:Windows.Win32.UI.Shell.FILEOPERATION_FLAGS.FOF_SILENT;Never suppress Windows progress UI (ARC-11).
+F:Windows.Win32.UI.Shell.FILEOPERATION_FLAGS.FOF_NOERRORUI;Never suppress Windows error UI (ARC-11).
+
+// --- No internet and no telemetry (SMB to a user-chosen path goes through System.IO, not here).
+T:System.Net.Http.HttpClient;No network calls (AGENTS.md).
+T:System.Net.WebClient;No network calls (AGENTS.md).
+T:System.Net.WebRequest;No network calls (AGENTS.md).
+T:System.Net.Sockets.Socket;No network calls (AGENTS.md).
+T:System.Net.Sockets.TcpClient;No network calls (AGENTS.md).
+T:System.Net.Sockets.UdpClient;No network calls (AGENTS.md).
