@@ -593,7 +593,7 @@ public sealed partial class ResultsViewModel : ObservableObject, IChartHost
     private void UpdateFocusSummary()
     {
         var info = Tree.GetInfo(Focus);
-        FocusName = Focus == Tree.Root ? PathCrumbs.NameOf(Tree.RootPath) : Tree.GetName(Focus).ToString();
+        FocusName = PathCrumbs.FocusName(Tree, Focus);
         FocusSizeText = _display.Size(info.Allocated);
         FocusFilesText = info.Allocated > 0
             ? _display.Strings.Format("Focus_FilesFormat", _display.Count(info.FileCount))

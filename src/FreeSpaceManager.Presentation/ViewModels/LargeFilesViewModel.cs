@@ -336,7 +336,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     /// <summary>The category's color, or the color of the extension's category; 0 — no filter.</summary>
     private uint FilterColorOf(FileCategory? category, int? extension)
     {
-        var shown = extension is { } id ? _classifier.MapExtensions(_tree)[id] : category;
+        var shown = extension is { } id ? _classifier.ClassifyExtension(_tree.GetExtensionAt(id)) : category;
         return shown is { } known ? _classifier.GetColor(known) : 0;
     }
 
@@ -424,7 +424,7 @@ public sealed partial class LargeFilesViewModel : ObservableObject, IRowSelectio
     }
 
     /// <summary>The focus folder's name; the scan root — as its breadcrumb.</summary>
-    private string FocusName() => Focus == _tree.Root ? PathCrumbs.NameOf(_tree.RootPath) : _tree.GetName(Focus).ToString();
+    private string FocusName() => PathCrumbs.FocusName(_tree, Focus);
 
     /// <summary><see cref="MinSizeMegabytes"/> in bytes of the current units; 0 — no filter.</summary>
     private long MinSizeBytes()

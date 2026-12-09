@@ -228,7 +228,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ScanResult result, string? volumeRoot, bool isVolumeRoot, WeakReference<Core.Model.FileTree>? previousTree)
     {
         Progress.MarkFinishing();
-        var volume = volumeRoot is null ? null : await TryGetVolumeInfoAsync(volumeRoot);
+        var volume = volumeRoot is null || result.Cancelled ? null : await TryGetVolumeInfoAsync(volumeRoot);
         if (volumeRoot is not null && isVolumeRoot && !result.Cancelled)
         {
             await ApplyUnaccountedAsync(result, volumeRoot, volume);

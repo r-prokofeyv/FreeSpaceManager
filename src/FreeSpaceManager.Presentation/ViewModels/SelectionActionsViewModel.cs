@@ -106,9 +106,13 @@ public sealed partial class SelectionActionsViewModel : ObservableObject
 
     private void OnVolumeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(VolumeWatch.IsUnavailable) && Volume.IsUnavailable)
+        if (e.PropertyName == nameof(VolumeWatch.IsUnavailable))
         {
-            IsActionErrorOpen = false; // the volume InfoBar explains it (UX-05)
+            if (Volume.IsUnavailable)
+            {
+                IsActionErrorOpen = false; // the volume InfoBar explains it (UX-05)
+            }
+
             UpdateDeleteHint();
             NotifyCommands();
         }
