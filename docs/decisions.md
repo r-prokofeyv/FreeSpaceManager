@@ -28,7 +28,7 @@
 **Context:** without accounting, `WinSxS` looks twice as large (19.1 instead of 10.6 GB). Measurement (`docs/perf.md`): accounting slows a `C:\` scan by 85% with ByName and by 286% with ByHandle — above the 30% threshold.
 **Decision (owner, 2026-11-21):** off by default on all volumes; `WinSxS` shows a hint about the setting. When enabled — ByName (`HardLinkMethod.Auto`), ByHandle only if `GetFileInformationByName` is unavailable or the FS does not support the class. Attribution is deterministic (minimum path).
 
-### ADR-008 P/Invoke and COM via CsWin32 — Needs verification (awaiting owner confirmation)
+### ADR-008 P/Invoke and COM via CsWin32 — Accepted
 **Decision:** all Win32/COM — via CsWin32 with COM source generators, no manual `ComImport`. Configuration in `FreeSpaceManager.Windows`: `CsWin32RunAsBuildTask=true`, `DisableRuntimeMarshalling`, `CsWin32PlatformTarget=x64` (otherwise structs with architecture-specific packing, e.g. `SHQUERYRBINFO`, are not generated; x64 and arm64 packing is the same); `NativeMethods.json`: `allowMarshaling: true`, `comInterop.useComSourceGenerators: true`, `preserveSigMethods: ["*"]`. Sink — `[GeneratedComClass] partial class`; CLSID — `FileOperation.CreateInstance<IFileOperation>()`.
 **Consequences:** trimmed build — 0 warnings from our code and CsWin32; 35 IL2081 warnings from the Windows SDK projection — to be considered in the AOT experiment (P2).
 
